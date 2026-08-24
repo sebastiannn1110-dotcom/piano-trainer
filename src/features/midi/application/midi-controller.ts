@@ -100,6 +100,8 @@ export interface MidiSnapshot {
   readonly preferredInput: MidiInputPreference | null;
   readonly selectedInput: MidiInputDescriptor | null;
   readonly activeInput: MidiInputDescriptor | null;
+  /** True only while the controller owns the message subscription for activeInput. */
+  readonly listenerActive: boolean;
   readonly lastNote: MidiNoteReading | null;
   readonly lastEvent: MidiDiagnosticEvent | null;
   readonly recentEvents: readonly MidiDiagnosticEvent[];
@@ -142,6 +144,7 @@ export const INITIAL_MIDI_SNAPSHOT: MidiSnapshot = {
   preferredInput: null,
   selectedInput: null,
   activeInput: null,
+  listenerActive: false,
   lastNote: null,
   lastEvent: null,
   recentEvents: [],
@@ -241,6 +244,33 @@ function inputCloseDiagnostic(): MidiControllerError {
       "No pudimos confirmar el cierre de la entrada MIDI anterior. Vuelve a intentar.",
     ),
   );
+}
+
+function inputUnavailableDiagnostic(id: string): MidiControllerError {
+  return {
+    code: "MIDI_INPUT_NOT_FOUND",
+    message: "Esa entrada MIDI ya no está disponible.",
+    detail: `Input ${id} was not present in the current MIDIAccess input map`,
+  };
+}
+
+function inputDidNotOpenError(input: MidiInputDescriptor): AppError {
+  return new AppError(
+    "MIDI_INPUT_OPEN_FAILED",
+    `MIDI input ${input.id} did not become operational (state=${input.state}, connection=${input.connection})`,
+    "El navegador no confirmó que la entrada MIDI quedara abierta. Vuelve a intentar.",
+  );
+}
+
+function isOperationalInput(input: MidiInputDescriptor | null): input is MidiInputDescriptor {
+  return input?.state === "connected" && input.connection === "open";
+}
+
+function replaceInputDescriptor(
+  inputs: readonly MidiInputDescriptor[],
+  descriptor: MidiInputDescriptor,
+): readonly MidiInputDescriptor[] {
+  return inputs.map((input) => (input.id === descriptor.id ? descriptor : input));
 }
 
 function preferenceFor(input: MidiInputDescriptor): MidiInputPreference {
@@ -381,13 +411,23 @@ interface PendingVisualSnapshot {
   latestSourceTimestamp: number | null;
 }
 
+interface MidiOpeningAttempt {
+  readonly handle: MidiInputHandle;
+  readonly operation: number;
+  readonly cancelled: Promise<void>;
+  cancel(): void;
+}
+
 export class MidiController {
   private snapshot: MidiSnapshot = INITIAL_MIDI_SNAPSHOT;
   private readonly listeners = new Set<() => void>();
   private readonly eventListeners = new Set<(event: MidiEvent) => void>();
   private readonly pendingInputClosures = new Set<MidiInputHandle>();
+  private readonly inputClosuresInFlight = new Map<MidiInputHandle, Promise<boolean>>();
+  private readonly openingInputs = new Map<number, MidiOpeningAttempt>();
   private access: MidiAccessHandle | null = null;
   private activeInput: MidiInputHandle | null = null;
+  private openingInput: MidiOpeningAttempt | null = null;
   private unsubscribeFromAccess: Unsubscribe | null = null;
   private unsubscribeFromInput: Unsubscribe | null = null;
   private preference: MidiInputPreference | null = null;
@@ -580,6 +620,8 @@ export class MidiController {
       return;
     }
     const lifecycle = this.lifecycle;
+    this.inputOperation += 1;
+    const pendingOpenClosePromises = this.cancelOpeningInputs(null);
     // Closing a MIDIPort may itself emit a statechange event. Keep that event
     // from immediately selecting and persisting the same sole/NUX input again.
     this.suppressAutomaticSelection = true;
@@ -594,6 +636,7 @@ export class MidiController {
       preferredInput: null,
       selectedInput: null,
       activeInput: null,
+      listenerActive: false,
       error: null,
       readingIsHistorical: false,
     });
@@ -607,16 +650,20 @@ export class MidiController {
       storageWarning =
         "Se desconectó para esta sesión, pero no pudimos olvidar la selección guardada; puede reaparecer al recargar.";
     }
-    const inputClosed = await detachPromise;
+    const closeResults = await Promise.all([
+      detachPromise,
+      ...pendingOpenClosePromises,
+    ]);
     if (!this.isCurrentLifecycle(lifecycle)) {
       return;
     }
-    if (!inputClosed) {
+    if (!closeResults.every(Boolean)) {
       storageWarning ??=
         "Se dejó de escuchar el piano, pero el navegador no confirmó el cierre del puerto; vuelve a buscar dispositivos para reintentarlo.";
     }
     this.setSnapshot({
       ...this.snapshot,
+      inputs: this.access?.inputs ?? this.snapshot.inputs,
       storageWarning,
     });
   }
@@ -628,6 +675,8 @@ export class MidiController {
     }
     this.started = false;
     this.lifecycle += 1;
+    this.inputOperation += 1;
+    const pendingOpeningCloses = this.cancelOpeningInputs(null);
     this.pendingInputs = null;
     this.cancelVisualFrame();
 
@@ -646,7 +695,7 @@ export class MidiController {
 
     const trackedTeardown = (async () => {
       await previousTeardown;
-      await detachPromise;
+      await Promise.all([detachPromise, ...pendingOpeningCloses]);
       await Promise.allSettled(
         [reconcileInFlight].filter(
           (operation): operation is Promise<void> => operation !== null,
@@ -660,6 +709,7 @@ export class MidiController {
         });
         if (accessClosed) {
           this.pendingInputClosures.clear();
+          this.inputClosuresInFlight.clear();
         }
       }
     })().finally(() => {
@@ -756,24 +806,32 @@ export class MidiController {
     }
   }
 
-  private async reconcileInputs(inputs: readonly MidiInputDescriptor[]): Promise<void> {
+  private async reconcileInputs(reportedInputs: readonly MidiInputDescriptor[]): Promise<void> {
     const lifecycle = this.lifecycle;
+    const reconciliationOperation = this.inputOperation;
     if (!this.isCurrentLifecycle(lifecycle)) {
       return;
     }
     if (
-      !inputs.some((input) => input.state === "connected") &&
+      !reportedInputs.some((input) => input.state === "connected") &&
       (await this.releaseAccessIfPermissionWasRevoked(lifecycle))
     ) {
       return;
     }
-    if (!this.isCurrentLifecycle(lifecycle)) {
+    if (
+      !this.isCurrentLifecycle(lifecycle) ||
+      reconciliationOperation !== this.inputOperation
+    ) {
       return;
     }
     const pendingInputsClosed = await this.retryPendingInputClosures();
-    if (!this.isCurrentLifecycle(lifecycle)) {
+    if (
+      !this.isCurrentLifecycle(lifecycle) ||
+      reconciliationOperation !== this.inputOperation
+    ) {
       return;
     }
+    const inputs = this.access?.inputs ?? reportedInputs;
     const connectedInputs = inputs.filter((input) => input.state === "connected");
     if (!pendingInputsClosed) {
       this.setSnapshot({
@@ -781,6 +839,7 @@ export class MidiController {
         inputs,
         selectedInput: null,
         activeInput: null,
+        listenerActive: false,
         status:
           this.preference === null
             ? connectedInputs.length === 0
@@ -792,32 +851,110 @@ export class MidiController {
       });
       return;
     }
-    const liveActiveDescriptor = this.activeInput?.descriptor ?? null;
+
+    // Opening a MIDIPort can itself emit one or more statechange events while
+    // the port moves through pending/open. Those events update diagnostics but
+    // must not start a second open operation or replace a manual selection.
+    if (this.snapshot.status === "opening" && this.activeInput === null) {
+      const pendingSelection = this.snapshot.selectedInput;
+      const currentSelection =
+        pendingSelection === null
+          ? null
+          : (inputs.find((input) => input.id === pendingSelection.id) ?? null);
+      if (currentSelection?.state === "connected") {
+        const trackedOpening =
+          this.openingInput?.operation === this.inputOperation &&
+          this.openingInput.handle.descriptor.id === currentSelection.id
+            ? this.openingInput
+            : null;
+        const currentHandle = this.access?.getInput(currentSelection.id) ?? null;
+        if (trackedOpening !== null && currentHandle !== trackedOpening.handle) {
+          await this.openInput(currentSelection, true);
+          return;
+        }
+
+        this.setSnapshot({
+          ...this.snapshot,
+          inputs,
+          selectedInput: currentSelection,
+          activeInput: null,
+          listenerActive: false,
+          status: "opening",
+          error: null,
+        });
+        return;
+      }
+
+      this.inputOperation += 1;
+      this.cancelOpeningInputs(null);
+      const disconnectedSelection =
+        currentSelection ??
+        (pendingSelection === null
+          ? null
+          : {
+              ...pendingSelection,
+              state: "disconnected" as const,
+              connection: "closed" as const,
+            });
+      this.setSnapshot({
+        ...this.snapshot,
+        inputs,
+        selectedInput: disconnectedSelection,
+        activeInput: null,
+        listenerActive: false,
+        status: "disconnected",
+        error: null,
+        readingIsHistorical: this.snapshot.lastNote !== null,
+      });
+      return;
+    }
+
+    const activeHandle = this.activeInput;
+    const liveActiveDescriptor = activeHandle?.descriptor ?? null;
     const activeId = liveActiveDescriptor?.id ?? null;
     const activeDescriptor =
       activeId === null ? null : (inputs.find((input) => input.id === activeId) ?? null);
+    const currentActiveHandle =
+      activeId === null ? null : (this.access?.getInput(activeId) ?? null);
 
     if (
+      activeHandle !== null &&
+      currentActiveHandle === activeHandle &&
       activeDescriptor !== null &&
       activeDescriptor.state === "connected" &&
-      liveActiveDescriptor?.state === "connected" &&
-      liveActiveDescriptor.connection === "open"
+      isOperationalInput(liveActiveDescriptor) &&
+      this.unsubscribeFromInput !== null
     ) {
       this.setSnapshot({
         ...this.snapshot,
         status: "connected",
-        inputs,
+        inputs: replaceInputDescriptor(inputs, liveActiveDescriptor),
         selectedInput: liveActiveDescriptor,
         activeInput: liveActiveDescriptor,
+        listenerActive: true,
         error: null,
         readingIsHistorical: this.snapshot.readingIsHistorical,
       });
       return;
     }
 
-    if (this.activeInput !== null) {
+    let decisionOperation = reconciliationOperation;
+    if (activeHandle !== null) {
+      decisionOperation = ++this.inputOperation;
+      this.setSnapshot({
+        ...this.snapshot,
+        inputs,
+        status: activeDescriptor?.state === "disconnected" ? "disconnected" : "opening",
+        activeInput: null,
+        listenerActive: false,
+        error: null,
+        readingIsHistorical: this.snapshot.lastNote !== null,
+      });
       const inputClosed = await this.detachActiveInput();
-      if (!this.isCurrentLifecycle(lifecycle)) {
+      if (
+        !this.isCurrentLifecycle(lifecycle) ||
+        decisionOperation !== this.inputOperation
+      ) {
         return;
       }
       if (!inputClosed) {
@@ -826,6 +963,7 @@ export class MidiController {
           inputs,
           selectedInput: null,
           activeInput: null,
+          listenerActive: false,
           status: activeDescriptor?.state === "disconnected" ? "disconnected" : "error",
           error: inputCloseDiagnostic(),
           readingIsHistorical: this.snapshot.lastNote !== null,
@@ -834,20 +972,33 @@ export class MidiController {
       }
     }
 
+    if (
+      !this.isCurrentLifecycle(lifecycle) ||
+      decisionOperation !== this.inputOperation
+    ) {
+      return;
+    }
+
+    const currentInputs = this.access?.inputs ?? inputs;
+    const currentConnectedInputs = currentInputs.filter(
+      (input) => input.state === "connected",
+    );
+
     const candidate =
       this.preference === null
         ? this.suppressAutomaticSelection
           ? null
-          : resolveFirstInput(inputs)
-        : resolveRememberedInput(inputs, this.preference);
+          : resolveFirstInput(currentInputs)
+        : resolveRememberedInput(currentInputs, this.preference);
 
     this.setSnapshot({
       ...this.snapshot,
-      inputs,
+      inputs: currentInputs,
       selectedInput: candidate,
       activeInput: null,
+      listenerActive: false,
       status:
-        connectedInputs.length === 0
+        currentConnectedInputs.length === 0
           ? this.preference === null
             ? "no-inputs"
             : "disconnected"
@@ -870,74 +1021,181 @@ export class MidiController {
     if (!this.isCurrentLifecycle(lifecycle) || this.access === null) {
       return;
     }
-    if (this.activeInput?.descriptor.id === descriptor.id) {
-      return;
-    }
-
-    if (!(await this.retryPendingInputClosures())) {
-      this.setSnapshot({
-        ...this.snapshot,
-        status: "error",
-        activeInput: null,
-        error: inputCloseDiagnostic(),
-      });
-      return;
-    }
-    const inputClosed = await this.detachActiveInput();
-    if (!inputClosed) {
-      this.setSnapshot({
-        ...this.snapshot,
-        status: "error",
-        activeInput: null,
-        error: inputCloseDiagnostic(),
-      });
-      return;
-    }
-    if (!this.isCurrentLifecycle(lifecycle) || this.access === null) {
-      return;
-    }
     const operation = ++this.inputOperation;
-    const handle = this.access.getInput(descriptor.id);
-    if (handle === null) {
+    const access = this.access;
+    const initiallyResolvedHandle = access.getInput(descriptor.id);
+    this.cancelOpeningInputs(initiallyResolvedHandle);
+    if (
+      initiallyResolvedHandle !== null &&
+      this.activeInput === initiallyResolvedHandle &&
+      isOperationalInput(initiallyResolvedHandle.descriptor) &&
+      this.unsubscribeFromInput !== null
+    ) {
+      const activeDescriptor = initiallyResolvedHandle.descriptor;
+      this.setSnapshot({
+        ...this.snapshot,
+        inputs: replaceInputDescriptor(access.inputs, activeDescriptor),
+        status: "connected",
+        selectedInput: activeDescriptor,
+        activeInput: activeDescriptor,
+        listenerActive: true,
+        error: null,
+      });
       return;
     }
 
     this.setSnapshot({
       ...this.snapshot,
       status: "opening",
-      selectedInput: descriptor,
+      selectedInput: initiallyResolvedHandle?.descriptor ?? descriptor,
       activeInput: null,
+      listenerActive: false,
       error: null,
     });
 
+    const pendingInputsClosed = await this.retryPendingInputClosures();
+    if (operation !== this.inputOperation || !this.isCurrentLifecycle(lifecycle)) {
+      return;
+    }
+    if (!pendingInputsClosed) {
+      this.setSnapshot({
+        ...this.snapshot,
+        status: "error",
+        activeInput: null,
+        listenerActive: false,
+        error: inputCloseDiagnostic(),
+      });
+      return;
+    }
+    const inputClosed = await this.detachActiveInput();
+    if (operation !== this.inputOperation || !this.isCurrentLifecycle(lifecycle)) {
+      return;
+    }
+    if (!inputClosed) {
+      this.setSnapshot({
+        ...this.snapshot,
+        status: "error",
+        activeInput: null,
+        listenerActive: false,
+        error: inputCloseDiagnostic(),
+      });
+      return;
+    }
+    if (!this.isCurrentLifecycle(lifecycle) || this.access !== access) {
+      return;
+    }
+    const handle = access.getInput(descriptor.id);
+    if (handle === null) {
+      this.setSnapshot({
+        ...this.snapshot,
+        inputs: access.inputs,
+        status: "disconnected",
+        selectedInput: null,
+        activeInput: null,
+        listenerActive: false,
+        error: inputUnavailableDiagnostic(descriptor.id),
+        readingIsHistorical: this.snapshot.lastNote !== null,
+      });
+      return;
+    }
+
+    const resolvedDescriptor = handle.descriptor;
+    this.setSnapshot({
+      ...this.snapshot,
+      inputs: replaceInputDescriptor(access.inputs, resolvedDescriptor),
+      status: "opening",
+      selectedInput: resolvedDescriptor,
+      activeInput: null,
+      listenerActive: false,
+      error: null,
+    });
+
+    let unsubscribe: Unsubscribe | null = null;
+    const openingAttempt = this.beginOpeningInput(handle, operation);
     try {
-      await handle.open();
-      if (operation !== this.inputOperation || !this.isCurrentLifecycle(lifecycle)) {
-        // A newer lifecycle may already have opened the same native port via a
-        // fresh wrapper. Closing by id in that case would tear down its owner.
-        if (this.activeInput?.descriptor.id !== descriptor.id) {
-          try {
-            await handle.close();
-          } catch (error) {
-            this.pendingInputClosures.add(handle);
-            logger.warn("Could not close a stale MIDI input cleanly", {
-              error: String(error),
-            });
+      const nativeOpenOutcome = Promise.resolve()
+        .then(() => handle.open())
+        .then(
+          () => ({ kind: "opened" as const }),
+          (error: unknown) => ({ kind: "failed" as const, error }),
+        );
+      const openOutcome = await Promise.race([
+        nativeOpenOutcome,
+        openingAttempt.cancelled.then(() => ({ kind: "cancelled" as const })),
+      ]);
+      if (openOutcome.kind === "cancelled") {
+        this.finishOpeningInput(openingAttempt);
+        void nativeOpenOutcome.then((lateOutcome) => {
+          if (lateOutcome.kind === "opened") {
+            return this.closeStaleInput(handle, access, lifecycle);
           }
-        }
+        });
+        return;
+      }
+      if (openOutcome.kind === "failed") {
+        throw openOutcome.error;
+      }
+      if (operation !== this.inputOperation || !this.isCurrentLifecycle(lifecycle)) {
+        this.finishOpeningInput(openingAttempt);
+        await this.closeStaleInput(handle, access, lifecycle);
+        return;
+      }
+      if (
+        await this.handOffReplacedOpeningInput(
+          access,
+          handle,
+          operation,
+          lifecycle,
+          persist,
+        )
+      ) {
         return;
       }
 
-      this.activeInput = handle;
-      this.unsubscribeFromInput = handle.subscribeToMessages((packet) => {
-        this.handlePacket(descriptor.id, packet);
+      const openedDescriptor = handle.descriptor;
+      if (!isOperationalInput(openedDescriptor)) {
+        throw inputDidNotOpenError(openedDescriptor);
+      }
+
+      unsubscribe = handle.subscribeToMessages((packet) => {
+        this.handlePacket(handle, packet);
       });
-      const activeDescriptor = { ...handle.descriptor, connection: "open" as const };
+      if (operation !== this.inputOperation || !this.isCurrentLifecycle(lifecycle)) {
+        unsubscribe();
+        unsubscribe = null;
+        this.finishOpeningInput(openingAttempt);
+        await this.closeStaleInput(handle, access, lifecycle);
+        return;
+      }
+      if (access.getInput(descriptor.id) !== handle) {
+        unsubscribe();
+        unsubscribe = null;
+        await this.handOffReplacedOpeningInput(
+          access,
+          handle,
+          operation,
+          lifecycle,
+          persist,
+        );
+        return;
+      }
+
+      const activeDescriptor = handle.descriptor;
+      if (!isOperationalInput(activeDescriptor)) {
+        throw inputDidNotOpenError(activeDescriptor);
+      }
+
+      this.activeInput = handle;
+      this.unsubscribeFromInput = unsubscribe;
+      unsubscribe = null;
+      this.finishOpeningInput(openingAttempt);
       this.setSnapshot({
         ...this.snapshot,
+        inputs: replaceInputDescriptor(access.inputs, activeDescriptor),
         status: "connected",
         selectedInput: activeDescriptor,
         activeInput: activeDescriptor,
+        listenerActive: true,
         error: null,
         readingIsHistorical: this.snapshot.lastNote !== null,
       });
@@ -966,43 +1224,117 @@ export class MidiController {
         }
       }
     } catch (error) {
+      unsubscribe?.();
+      const descriptorAtFailure = handle.descriptor;
+      if (this.activeInput === handle) {
+        this.unsubscribeFromInput?.();
+        this.unsubscribeFromInput = null;
+        this.activeInput = null;
+      }
+      if (operation !== this.inputOperation || !this.isCurrentLifecycle(lifecycle)) {
+        this.finishOpeningInput(openingAttempt);
+        await this.closeStaleInput(handle, access, lifecycle);
+        return;
+      }
+      if (
+        await this.handOffReplacedOpeningInput(
+          access,
+          handle,
+          operation,
+          lifecycle,
+          persist,
+        )
+      ) {
+        return;
+      }
+      await this.closeInput(handle, "Could not close a MIDI input after open failure");
       if (operation !== this.inputOperation || !this.isCurrentLifecycle(lifecycle)) {
         return;
       }
       const appError = toControllerError(error, true);
       const denied = appError.code === "MIDI_PERMISSION_DENIED";
+      const failedDescriptor = handle.descriptor;
       this.setSnapshot({
         ...this.snapshot,
-        status: denied ? "permission-denied" : "error",
+        inputs: access.inputs,
+        status:
+          denied
+            ? "permission-denied"
+            : descriptorAtFailure.state === "disconnected"
+              ? "disconnected"
+              : "error",
         permission: denied
           ? { state: "denied", querySupported: this.snapshot.permission?.querySupported ?? false }
           : this.snapshot.permission,
+        selectedInput: failedDescriptor,
         activeInput: null,
+        listenerActive: false,
         error: diagnosticError(appError),
       });
+    } finally {
+      this.finishOpeningInput(openingAttempt);
     }
   }
 
+  private async handOffReplacedOpeningInput(
+    access: MidiAccessHandle,
+    openedHandle: MidiInputHandle,
+    operation: number,
+    lifecycle: number,
+    persist: boolean,
+  ): Promise<boolean> {
+    const inputId = openedHandle.descriptor.id;
+    const currentHandle = access.getInput(inputId);
+    if (currentHandle === openedHandle) {
+      return false;
+    }
+
+    await this.closeInput(
+      openedHandle,
+      "Could not close a replaced MIDI input cleanly",
+    );
+    if (
+      operation !== this.inputOperation ||
+      !this.isCurrentLifecycle(lifecycle) ||
+      this.access !== access
+    ) {
+      return true;
+    }
+
+    const replacement = access.getInput(inputId);
+    if (replacement !== null && replacement.descriptor.state === "connected") {
+      await this.openInput(replacement.descriptor, persist);
+      return true;
+    }
+
+    this.setSnapshot({
+      ...this.snapshot,
+      inputs: access.inputs,
+      status: "disconnected",
+      selectedInput: replacement?.descriptor ?? null,
+      activeInput: null,
+      listenerActive: false,
+      error: inputUnavailableDiagnostic(inputId),
+      readingIsHistorical: this.snapshot.lastNote !== null,
+    });
+    return true;
+  }
+
   private async detachActiveInput(): Promise<boolean> {
-    this.inputOperation += 1;
     this.unsubscribeFromInput?.();
     this.unsubscribeFromInput = null;
     const input = this.activeInput;
     this.activeInput = null;
+    this.setSnapshot({
+      ...this.snapshot,
+      status: this.snapshot.status === "connected" ? "opening" : this.snapshot.status,
+      activeInput: null,
+      listenerActive: false,
+    });
     this.resetPerformanceState();
-    if (input !== null) {
-      try {
-        await input.close();
-        this.pendingInputClosures.delete(input);
-      } catch (error) {
-        this.pendingInputClosures.add(input);
-        logger.warn("Could not close the previous MIDI input cleanly", {
-          error: String(error),
-        });
-        return false;
-      }
-    }
-    return true;
+    return input === null
+      ? true
+      : this.closeInput(input, "Could not close the previous MIDI input cleanly");
   }
 
   private async retryPendingInputClosures(): Promise<boolean> {
@@ -1011,20 +1343,118 @@ export class MidiController {
     }
 
     const results = await Promise.all(
-      [...this.pendingInputClosures].map(async (input) => {
-        try {
-          await input.close();
-          this.pendingInputClosures.delete(input);
-          return true;
-        } catch (error) {
-          logger.warn("Could not close an orphaned MIDI input cleanly", {
-            error: String(error),
-          });
-          return false;
-        }
-      }),
+      [...this.pendingInputClosures].map((input) =>
+        this.closeInput(input, "Could not close an orphaned MIDI input cleanly"),
+      ),
     );
     return results.every(Boolean);
+  }
+
+  private beginOpeningInput(
+    handle: MidiInputHandle,
+    operation: number,
+  ): MidiOpeningAttempt {
+    let resolveCancellation: (() => void) | null = null;
+    let wasCancelled = false;
+    const cancelled = new Promise<void>((resolve) => {
+      resolveCancellation = resolve;
+    });
+    const attempt: MidiOpeningAttempt = {
+      handle,
+      operation,
+      cancelled,
+      cancel() {
+        if (wasCancelled) {
+          return;
+        }
+        wasCancelled = true;
+        resolveCancellation?.();
+      },
+    };
+    this.openingInputs.set(operation, attempt);
+    this.openingInput = attempt;
+    return attempt;
+  }
+
+  private finishOpeningInput(attempt: MidiOpeningAttempt): void {
+    if (this.openingInputs.get(attempt.operation) === attempt) {
+      this.openingInputs.delete(attempt.operation);
+    }
+    if (this.openingInput === attempt) {
+      this.openingInput = null;
+    }
+  }
+
+  private cancelOpeningInputs(
+    retainedHandle: MidiInputHandle | null,
+  ): readonly Promise<boolean>[] {
+    const closeOperations: Promise<boolean>[] = [];
+    for (const attempt of this.openingInputs.values()) {
+      attempt.cancel();
+      this.finishOpeningInput(attempt);
+      if (attempt.handle !== retainedHandle && attempt.handle !== this.activeInput) {
+        closeOperations.push(
+          this.closeInput(
+            attempt.handle,
+            "Could not close a superseded opening MIDI input cleanly",
+          ),
+        );
+      }
+    }
+    return closeOperations;
+  }
+
+  private closeInput(input: MidiInputHandle, warning: string): Promise<boolean> {
+    const existing = this.inputClosuresInFlight.get(input);
+    if (existing !== undefined) {
+      return existing;
+    }
+
+    this.pendingInputClosures.add(input);
+    const closeOperation = Promise.resolve()
+      .then(() => input.close())
+      .then(() => {
+        this.pendingInputClosures.delete(input);
+        return true;
+      })
+      .catch((error: unknown) => {
+        logger.warn(warning, { error: String(error) });
+        return false;
+      })
+      .finally(() => {
+        if (this.inputClosuresInFlight.get(input) === closeOperation) {
+          this.inputClosuresInFlight.delete(input);
+        }
+      });
+    this.inputClosuresInFlight.set(input, closeOperation);
+    return closeOperation;
+  }
+
+  private async closeStaleInput(
+    input: MidiInputHandle,
+    sourceAccess: MidiAccessHandle,
+    sourceLifecycle: number,
+  ): Promise<void> {
+    const inputId = input.descriptor.id;
+    const ownedByCurrentLifecycle =
+      this.started &&
+      this.access !== null &&
+      (sourceAccess !== this.access || sourceLifecycle !== this.lifecycle) &&
+      (this.activeInput?.descriptor.id === inputId ||
+        [...this.openingInputs.values()].some(
+          (attempt) => attempt.handle.descriptor.id === inputId,
+        ) ||
+        (this.snapshot.status === "opening" &&
+          this.snapshot.selectedInput?.id === inputId));
+    const retainedByNewerOperation =
+      ownedByCurrentLifecycle ||
+      this.activeInput === input ||
+      [...this.openingInputs.values()].some((attempt) => attempt.handle === input);
+    if (retainedByNewerOperation) {
+      return;
+    }
+
+    await this.closeInput(input, "Could not close a stale MIDI input cleanly");
   }
 
   private async releaseAccessIfPermissionWasRevoked(lifecycle: number): Promise<boolean> {
@@ -1040,7 +1470,9 @@ export class MidiController {
     this.access = null;
     this.unsubscribeFromAccess?.();
     this.unsubscribeFromAccess = null;
-    await this.detachActiveInput();
+    this.inputOperation += 1;
+    const pendingOpeningCloses = this.cancelOpeningInputs(null);
+    await Promise.all([this.detachActiveInput(), ...pendingOpeningCloses]);
     if (access !== null) {
       await access.close().catch((error: unknown) => {
         logger.warn("Could not close MIDI access after permission revocation", {
@@ -1059,6 +1491,7 @@ export class MidiController {
       inputs: [],
       selectedInput: null,
       activeInput: null,
+      listenerActive: false,
       error: {
         code: "MIDI_PERMISSION_DENIED",
         message: "El permiso MIDI fue revocado en el navegador.",
@@ -1069,8 +1502,13 @@ export class MidiController {
     return true;
   }
 
-  private handlePacket(inputId: string, packet: MidiPacket): void {
-    if (this.activeInput?.descriptor.id !== inputId) {
+  private handlePacket(input: MidiInputHandle, packet: MidiPacket): void {
+    if (
+      this.activeInput !== input ||
+      this.snapshot.status !== "connected" ||
+      !this.snapshot.listenerActive ||
+      !isOperationalInput(input.descriptor)
+    ) {
       return;
     }
 
@@ -1296,7 +1734,29 @@ export class MidiController {
   }
 
   private setSnapshot(snapshot: MidiSnapshot): void {
-    this.snapshot = snapshot;
+    const operationalSnapshot =
+      isOperationalInput(snapshot.activeInput) &&
+      snapshot.listenerActive &&
+      this.activeInput !== null &&
+      this.unsubscribeFromInput !== null &&
+      this.activeInput.descriptor.id === snapshot.activeInput.id &&
+      isOperationalInput(this.activeInput.descriptor);
+    this.snapshot =
+      snapshot.status !== "connected" || operationalSnapshot
+        ? snapshot
+        : {
+            ...snapshot,
+            status: "error",
+            activeInput: null,
+            listenerActive: false,
+            error: diagnosticError(
+              new AppError(
+                "MIDI_INPUT_OPEN_FAILED",
+                "The controller attempted to publish connected without an open input and active listener",
+                "La entrada MIDI no está completamente abierta. Vuelve a intentar.",
+              ),
+            ),
+          };
     for (const listener of this.listeners) {
       listener();
     }

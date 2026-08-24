@@ -272,7 +272,10 @@ class BrowserMidiAccessHandle implements MidiAccessHandle {
       (input) => input.id === id,
     );
     if (port === undefined) {
-      return this.handles.get(id)?.handle ?? null;
+      const stale = this.handles.get(id);
+      stale?.handle.dispose();
+      this.handles.delete(id);
+      return null;
     }
 
     const existing = this.handles.get(id);
@@ -365,6 +368,18 @@ class BrowserMidiInputHandle implements MidiInputHandle {
         `Could not open MIDI input ${this.input.id}`,
         "No pudimos abrir la entrada MIDI seleccionada.",
         { cause: error },
+      );
+    }
+
+    const descriptor = this.descriptor;
+    if (
+      descriptor.state !== "connected" ||
+      descriptor.connection !== "open"
+    ) {
+      throw new AppError(
+        "MIDI_INPUT_OPEN_FAILED",
+        `MIDI input ${this.input.id} did not become operational after open() (state=${descriptor.state}, connection=${descriptor.connection})`,
+        "La entrada MIDI no quedó abierta. Vuelve a intentarlo.",
       );
     }
   }
