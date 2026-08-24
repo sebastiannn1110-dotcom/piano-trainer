@@ -66,7 +66,7 @@ npm run test:e2e
 
 La regresión completa se ejecuta con `npm run test:regression`.
 
-Las pruebas de navegador usan una implementación Web MIDI inyectada que comienza en el estado real `connected / closed` y solo entrega eventos después de `open()`. Con el NUX físico se validaron [USB, ALSA, mensajes y descubrimiento Web MIDI](./docs/MIDI-VALIDATION.md) en Linux y Chrome 151; la revalidación física dentro de la aplicación después de la corrección de apertura sigue pendiente.
+Las pruebas de navegador usan una implementación Web MIDI inyectada que comienza en el estado real `connected / closed` y solo entrega eventos después de `open()`. Con el NUX físico quedaron validadas las Fases 1 y 2: USB, ALSA, descubrimiento Web MIDI, apertura real, listener, eventos, acordes, sustain, teclado virtual y reconexión. La evidencia está en [docs/MIDI-VALIDATION.md](./docs/MIDI-VALIDATION.md).
 
 Estado de la entrega: 184 pruebas unitarias/de integración y 4 flujos E2E en Chromium. La cobertura V8 es 86.23% de statements, 77.46% de branches, 92.42% de funciones y 86.36% de líneas.
 

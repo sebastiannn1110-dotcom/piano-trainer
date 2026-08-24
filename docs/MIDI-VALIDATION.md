@@ -6,8 +6,8 @@
 
 La validación se realizó en Linux con un NUX NPK-10 físico y Chrome 151. Posteriormente, durante Fase 2, se descubrió que la aplicación publicaba «Piano conectado / Escuchando» sin comprobar que `MIDIInput.connection` fuera realmente `open`. Por tanto, la evidencia física anterior **no certifica el lifecycle operativo de la aplicación corregida**.
 
-- **Automated regression after `open()` fix: PASS.**
-- **Physical hardware re-validation after `open()` fix: PENDING.**
+- **Phase 1 physical validation: PASS.**
+- **Phase 2 physical validation after `open()` fix: PASS.**
 
 ## Evidencia física registrada
 
@@ -19,9 +19,9 @@ La validación se realizó en Linux con un NUX NPK-10 físico y Chrome 151. Post
 | Web MIDI | Chrome 151 concedió acceso al dispositivo. |
 | Aplicación anterior | La lista mostró `Digital Piano` y permitió seleccionarlo, pero el estado «Piano conectado» era un falso positivo: el puerto seguía `closed`. |
 | Apertura manual en Chrome | `await input.open()` cambió el puerto de `connected / closed` a `connected / open`; el listener manual recibió mensajes reales. |
-| Aplicación corregida | El software y sus regresiones exigen `connected / open` y listener activo; la comprobación posterior con el NUX real está pendiente. |
+| Aplicación corregida | El usuario confirmó con el NUX real `connected / open`, listener activo, Note On/Off, velocity, acordes, sustain, teclado virtual y desconexión/reconexión. |
 
-Resultado: **hardware, transporte, mensajes y descubrimiento físico APROBADOS; reapertura/escucha dentro de la aplicación corregida PENDIENTE de revalidación física.**
+Resultado: **Fase 1 y Fase 2 APROBADAS con hardware real.**
 
 ## Corrección del falso estado operativo
 
@@ -56,7 +56,7 @@ Si el identificador asignado por el navegador cambia, la selección se restaura 
 
 La regresión usa implementaciones deterministas de Web MIDI que comienzan en el estado físico observado `connected / closed`. Cubre tanto el alias comercial `NUX NPK-10` como la identidad real genérica `Digital Piano` / `DREAM S.A.S.`, e incluye apertura pendiente, confirmación `open`, fallo y reintento, listener único, mensajes, sustain, carreras asíncronas, desconexión, nueva instancia al reconectar y persistencia de extremo a extremo dentro del navegador.
 
-La simulación verifica el contrato de software; la evidencia física certifica por separado el cable, el dispositivo, ALSA, los mensajes y que Chrome puede abrir manualmente la entrada. Solo la nueva ejecución por el usuario puede certificar el recorrido completo dentro de la aplicación corregida. La métrica visual de latencia sigue siendo una estimación del navegador, no una medición acústica tecla-a-sonido.
+La simulación verifica el contrato de software y la ejecución posterior del usuario certifica el recorrido completo dentro de la aplicación corregida. La métrica visual de latencia sigue siendo una estimación del navegador, no una medición acústica tecla-a-sonido.
 
 ## Lista de comprobación física reutilizable
 

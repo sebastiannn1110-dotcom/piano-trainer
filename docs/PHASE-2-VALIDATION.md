@@ -4,9 +4,9 @@
 
 **Automated regression: PASS.**
 
-**Physical hardware re-validation after `open()` fix: PENDING.**
+**Physical hardware validation after `open()` fix: PASS.**
 
-La capa física de Fase 1 —USB, ALSA, mensajes reales y descubrimiento en Chrome— está validada en [MIDI-VALIDATION.md](./MIDI-VALIDATION.md). Esta guía debe confirmar por separado que la aplicación corregida abre el puerto, instala el listener y alimenta el teclado virtual. Solo el usuario puede cambiar este estado a aprobado.
+La capa física de Fase 1 —USB, ALSA, mensajes reales y descubrimiento en Chrome— está validada en [MIDI-VALIDATION.md](./MIDI-VALIDATION.md). El usuario confirmó además con su NUX NPK-10 real que la aplicación corregida abre el puerto, instala el listener, procesa Note On/Off, velocity, acordes y sustain, alimenta el teclado virtual y se recupera de una desconexión/reconexión.
 
 ## Preparación exacta
 
@@ -123,7 +123,7 @@ La matriz automatizada comienza con `Digital Piano` en `connected / closed` y cu
 ## Riesgos que permanecen
 
 - Web MIDI depende de Chrome/Edge, permiso del sitio y `localhost` o HTTPS.
-- La corrección aún no tiene aprobación física dentro de la aplicación; esta guía sigue pendiente de ejecución por el usuario.
+- La Fase 2 tiene aprobación física del usuario dentro de la aplicación corregida.
 - Dos entradas con el mismo nombre y fabricante requieren selección manual; la aplicación evita adivinar.
 - La actualización se alinea al siguiente frame de pantalla. No es una medición de latencia acústica total.
 - Esta fase visualiza MIDI; no genera audio, pentagrama, canciones, evaluación ni puntuación.

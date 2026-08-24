@@ -52,11 +52,11 @@ Entorno auditado: `/home/sebastian/Escritorio/nux piano`
 - Prueba Playwright del estado sin Web MIDI, accesibilidad automatizada y viewport de 320 px.
 - Total actual: 184 pruebas de Vitest y 4 flujos Playwright. Cobertura V8: 86.23% statements, 77.46% branches, 92.42% funciones y 86.36% líneas.
 
-## Evidencia física de Fase 1 y reapertura pendiente
+## Evidencia física de Fases 1 y 2
 
 El 24 de agosto de 2026 el usuario validó con un NUX NPK-10 real en Linux y Chrome 151 que USB lo anuncia como `DREAM S.A.S. Digital Piano`, ALSA como `Digital Piano`, `aseqdump` recibe Note On, Note Off y velocity reales, y Chrome descubre el puerto. Una apertura manual en consola confirmó `connected / open` y mensajes reales.
 
-La UI anterior mostró «Piano conectado / Escuchando» mientras el puerto seguía `closed`; por ello la aplicación corregida aún requiere revalidación física. La evidencia y el estado pendiente quedan en [docs/MIDI-VALIDATION.md](./docs/MIDI-VALIDATION.md). El hallazgo confirma tanto la apertura explícita como la decisión de no depender de una coincidencia exacta con `NUX NPK-10`.
+La UI anterior mostró «Piano conectado / Escuchando» mientras el puerto seguía `closed`. Tras la corrección, el usuario revalidó físicamente apertura real, listener, Note On/Off, velocity, acordes, sustain, teclado virtual y desconexión/reconexión. La evidencia queda en [docs/MIDI-VALIDATION.md](./docs/MIDI-VALIDATION.md) y confirma tanto la apertura explícita como la decisión de no depender de una coincidencia exacta con `NUX NPK-10`.
 
 ## Implementación de Fase 2
 
