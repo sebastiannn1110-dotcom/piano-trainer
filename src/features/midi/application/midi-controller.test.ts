@@ -1,0 +1,691 @@
+import { waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { SettingsRepository } from "@/core/storage/settings-repository";
+import { MemorySettingsRepository } from "@/core/storage/settings-repository";
+import {
+  type FrameScheduler,
+  MidiController,
+  type MonotonicClock,
+} from "@/features/midi/application/midi-controller";
+import {
+  FakeMidiAccessHandle,
+  FakeMidiGateway,
+  FakeMidiInputHandle,
+  getMidiDeviceIdentityKey,
+} from "@/features/midi/infrastructure";
+
+class ManualClock implements MonotonicClock {
+  value = 100;
+
+  now(): number {
+    return this.value;
+  }
+}
+
+class ManualFrameScheduler implements FrameScheduler {
+  private callback: ((frameTime: number) => void) | null = null;
+
+  request(callback: (frameTime: number) => void): () => void {
+    this.callback = callback;
+    return () => {
+      if (this.callback === callback) {
+        this.callback = null;
+      }
+    };
+  }
+
+  flush(frameTime: number): void {
+    const callback = this.callback;
+    this.callback = null;
+    callback?.(frameTime);
+  }
+}
+
+class DeferredRequestGateway extends FakeMidiGateway {
+  private rejectFirstRequest: ((reason?: unknown) => void) | null = null;
+  private markRequestStarted: (() => void) | null = null;
+  private readonly accessAfterRestart: FakeMidiAccessHandle;
+  readonly requestStarted = new Promise<void>((resolve) => {
+    this.markRequestStarted = resolve;
+  });
+
+  constructor(access: FakeMidiAccessHandle) {
+    super({ access });
+    this.accessAfterRestart = access;
+  }
+
+  override requestAccess(): Promise<FakeMidiAccessHandle> {
+    this.requestCount += 1;
+    if (this.requestCount > 1) {
+      return Promise.resolve(this.accessAfterRestart);
+    }
+    this.markRequestStarted?.();
+    return new Promise((_resolve, reject) => {
+      this.rejectFirstRequest = reject;
+    });
+  }
+
+  rejectFirst(error: unknown): void {
+    this.rejectFirstRequest?.(error);
+  }
+}
+
+class DeferredCloseMidiInput extends FakeMidiInputHandle {
+  private releaseClose: (() => void) | null = null;
+  private markCloseStarted: (() => void) | null = null;
+  private readonly closeGate = new Promise<void>((resolve) => {
+    this.releaseClose = resolve;
+  });
+  readonly closeStarted = new Promise<void>((resolve) => {
+    this.markCloseStarted = resolve;
+  });
+
+  override async close(): Promise<void> {
+    this.markCloseStarted?.();
+    await this.closeGate;
+    await super.close();
+  }
+
+  finishClose(): void {
+    this.releaseClose?.();
+  }
+}
+
+class DeferredClearRepository extends MemorySettingsRepository {
+  private releaseClear: (() => void) | null = null;
+  private markClearStarted: (() => void) | null = null;
+  private readonly clearGate = new Promise<void>((resolve) => {
+    this.releaseClear = resolve;
+  });
+  readonly clearStarted = new Promise<void>((resolve) => {
+    this.markClearStarted = resolve;
+  });
+
+  override async clearMidiInputPreference(): Promise<void> {
+    this.markClearStarted?.();
+    await this.clearGate;
+    await super.clearMidiInputPreference();
+  }
+
+  finishClear(): void {
+    this.releaseClear?.();
+  }
+}
+
+function nuxInput(id = "nux-1"): FakeMidiInputHandle {
+  return new FakeMidiInputHandle({
+    id,
+    name: "NUX NPK-10",
+    manufacturer: "Cherub Technology",
+  });
+}
+
+function createHarness(options?: {
+  readonly permission?: "granted" | "prompt" | "denied";
+  readonly inputs?: readonly FakeMidiInputHandle[];
+  readonly repository?: SettingsRepository;
+}) {
+  const access = new FakeMidiAccessHandle(options?.inputs ?? [nuxInput()]);
+  const gateway = new FakeMidiGateway({
+    access,
+    permission: {
+      state: options?.permission ?? "prompt",
+      querySupported: true,
+    },
+  });
+  const repository = options?.repository ?? new MemorySettingsRepository();
+  const clock = new ManualClock();
+  const frames = new ManualFrameScheduler();
+  const controller = new MidiController(gateway, repository, clock, frames);
+  return { access, gateway, repository, clock, frames, controller };
+}
+
+describe("MidiController", () => {
+  it("reports unsupported browsers without requesting access", async () => {
+    const gateway = new FakeMidiGateway({
+      capability: {
+        status: "unsupported",
+        supported: false,
+        secureContext: true,
+      },
+    });
+    const controller = new MidiController(gateway, new MemorySettingsRepository());
+
+    await controller.initialize();
+
+    expect(controller.getSnapshot().status).toBe("unsupported");
+    expect(gateway.requestCount).toBe(0);
+  });
+
+  it("waits for an explicit gesture, then opens and remembers the NUX", async () => {
+    const { controller, gateway, repository, access } = createHarness();
+
+    await controller.initialize();
+    expect(controller.getSnapshot().status).toBe("permission-required");
+    expect(gateway.requestCount).toBe(0);
+
+    await controller.connect();
+
+    const snapshot = controller.getSnapshot();
+    expect(snapshot.status).toBe("connected");
+    expect(snapshot.activeInput).toMatchObject({ id: "nux-1", isNuxNpk10: true });
+    expect(access.getInput("nux-1")?.openCount).toBe(1);
+    await expect(repository.getMidiInputPreference()).resolves.toMatchObject({
+      id: "nux-1",
+      name: "NUX NPK-10",
+    });
+  });
+
+  it("keeps the event stream synchronous while batching diagnostic renders", async () => {
+    const { controller, access, clock, frames } = createHarness();
+    await controller.initialize();
+    await controller.connect();
+    const events = vi.fn();
+    controller.subscribeToEvents(events);
+
+    clock.value = 105;
+    access.emit("nux-1", [0x90, 60, 87], 100);
+
+    expect(events).toHaveBeenCalledTimes(1);
+    expect(controller.getSnapshot().eventCount).toBe(0);
+    frames.flush(108);
+
+    expect(controller.getSnapshot()).toMatchObject({
+      eventCount: 1,
+      lastNote: {
+        noteName: "C4",
+        noteNumber: 60,
+        velocity: 87,
+        channel: 1,
+      },
+      metrics: {
+        deliveryMs: 5,
+        averageDeliveryMs: 5,
+        peakDeliveryMs: 5,
+        visualResponseMs: 8,
+      },
+    });
+  });
+
+  it("isolates event subscribers so one failure cannot drop MIDI or diagnostics", async () => {
+    const { controller, access, frames } = createHarness();
+    await controller.initialize();
+    await controller.connect();
+    const failingSubscriber = vi.fn(() => {
+      throw new Error("Consumer failure");
+    });
+    const healthySubscriber = vi.fn();
+    controller.subscribeToEvents(failingSubscriber);
+    controller.subscribeToEvents(healthySubscriber);
+
+    access.emit("nux-1", [0x90, 60, 87], 100);
+    frames.flush(101);
+
+    expect(failingSubscriber).toHaveBeenCalledOnce();
+    expect(healthySubscriber).toHaveBeenCalledOnce();
+    expect(controller.getSnapshot().lastNote?.noteName).toBe("C4");
+  });
+
+  it("tracks physical release separately from notes sustained by CC64", async () => {
+    const { controller, access, clock, frames } = createHarness();
+    await controller.initialize();
+    await controller.connect();
+
+    access.emit("nux-1", [0x90, 60, 87], 100);
+    access.emit("nux-1", [0xb0, 64, 127], 101);
+    access.emit("nux-1", [0x80, 60, 42], 102);
+    clock.value = 104;
+    frames.flush(105);
+
+    expect(controller.getSnapshot().pedal).toMatchObject({ engaged: true, value: 127 });
+    expect(controller.getSnapshot().pressedNotes).toHaveLength(0);
+    expect(controller.getSnapshot().soundingNotes).toHaveLength(1);
+
+    access.emit("nux-1", [0xb0, 64, 0], 106);
+    frames.flush(107);
+
+    expect(controller.getSnapshot().pedal.engaged).toBe(false);
+    expect(controller.getSnapshot().soundingNotes).toHaveLength(0);
+  });
+
+  it("maps permission denial to an actionable state", async () => {
+    const { controller, gateway } = createHarness();
+    gateway.setRequestError(new DOMException("Denied", "NotAllowedError"));
+    await controller.initialize();
+
+    await controller.connect();
+
+    expect(controller.getSnapshot().status).toBe("permission-denied");
+    expect(controller.getSnapshot().error?.code).toBe("MIDI_PERMISSION_DENIED");
+  });
+
+  it("reports permission granted with no available inputs", async () => {
+    const { controller } = createHarness({ permission: "granted", inputs: [] });
+
+    await controller.initialize();
+
+    expect(controller.getSnapshot().status).toBe("no-inputs");
+    expect(controller.getSnapshot().inputs).toHaveLength(0);
+  });
+
+  it("restores a remembered input by identity when its browser id changes", async () => {
+    const input = nuxInput("new-browser-id");
+    const repository = new MemorySettingsRepository({
+      id: "old-browser-id",
+      name: input.name,
+      manufacturer: input.manufacturer,
+      identityKey: getMidiDeviceIdentityKey(input),
+      lastSeenAt: 1,
+    });
+    const { controller } = createHarness({
+      permission: "granted",
+      inputs: [input],
+      repository,
+    });
+
+    await controller.initialize();
+
+    expect(controller.getSnapshot().status).toBe("connected");
+    expect(controller.getSnapshot().activeInput?.id).toBe("new-browser-id");
+    await expect(repository.getMidiInputPreference()).resolves.toMatchObject({
+      id: "new-browser-id",
+    });
+  });
+
+  it("does not choose silently when a remembered identity is ambiguous", async () => {
+    const first = nuxInput("nux-a");
+    const second = nuxInput("nux-b");
+    const repository = new MemorySettingsRepository({
+      id: "old-id",
+      name: first.name,
+      manufacturer: first.manufacturer,
+      identityKey: getMidiDeviceIdentityKey(first),
+      lastSeenAt: 1,
+    });
+    const { controller } = createHarness({
+      permission: "granted",
+      inputs: [first, second],
+      repository,
+    });
+
+    await controller.initialize();
+
+    expect(controller.getSnapshot().status).toBe("disconnected");
+    expect(controller.getSnapshot().activeInput).toBeNull();
+    expect(first.openCount).toBe(0);
+    expect(second.openCount).toBe(0);
+  });
+
+  it("does not reconnect an anonymous input by an empty fallback identity", async () => {
+    const anonymous = new FakeMidiInputHandle({ id: "new-anonymous" });
+    const repository = new MemorySettingsRepository({
+      id: "old-anonymous",
+      name: "",
+      manufacturer: "",
+      identityKey: "::",
+      lastSeenAt: 1,
+    });
+    const { controller } = createHarness({
+      permission: "granted",
+      inputs: [anonymous],
+      repository,
+    });
+
+    await controller.initialize();
+
+    expect(controller.getSnapshot().status).toBe("disconnected");
+    expect(controller.getSnapshot().activeInput).toBeNull();
+    expect(anonymous.openCount).toBe(0);
+  });
+
+  it("marks readings historical on unplug and reconnects the remembered identity", async () => {
+    const { controller, access, frames } = createHarness();
+    await controller.initialize();
+    await controller.connect();
+    access.emit("nux-1", [0x90, 64, 90], 100);
+    frames.flush(101);
+
+    access.disconnectInput("nux-1");
+    await waitFor(() => expect(controller.getSnapshot().status).toBe("disconnected"));
+    expect(controller.getSnapshot().readingIsHistorical).toBe(true);
+
+    access.connectInput(nuxInput("nux-new"));
+    await waitFor(() => expect(controller.getSnapshot().status).toBe("connected"));
+    expect(controller.getSnapshot().activeInput?.id).toBe("nux-new");
+    expect(controller.getSnapshot().readingIsHistorical).toBe(true);
+
+    access.emit("nux-new", [0x90, 67, 80], 102);
+    frames.flush(103);
+    expect(controller.getSnapshot().readingIsHistorical).toBe(false);
+  });
+
+  it("does not immediately reselect the same input after it is forgotten", async () => {
+    const { controller, access, repository } = createHarness();
+    await controller.initialize();
+    await controller.connect();
+    const input = access.getInput("nux-1");
+
+    await controller.forgetInput();
+    // Real browsers can announce the close() above as a MIDI statechange.
+    access.emitStateChange();
+    await waitFor(() => expect(controller.getSnapshot().status).toBe("ready"));
+
+    expect(controller.getSnapshot().activeInput).toBeNull();
+    expect(input?.openCount).toBe(1);
+    await expect(repository.getMidiInputPreference()).resolves.toBeNull();
+
+    await controller.selectInput("nux-1");
+    expect(controller.getSnapshot().status).toBe("connected");
+    expect(input?.openCount).toBe(2);
+  });
+
+  it("persists the decision not to auto-select after forgetting an input", async () => {
+    const repository = new MemorySettingsRepository();
+    const firstHarness = createHarness({ repository });
+    await firstHarness.controller.initialize();
+    await firstHarness.controller.connect();
+    await firstHarness.controller.forgetInput();
+    await firstHarness.controller.stop();
+
+    const returnedInput = nuxInput("nux-returned");
+    const secondHarness = createHarness({
+      permission: "granted",
+      inputs: [returnedInput],
+      repository,
+    });
+    await secondHarness.controller.initialize();
+
+    expect(secondHarness.controller.getSnapshot().status).toBe("ready");
+    expect(returnedInput.openCount).toBe(0);
+
+    await secondHarness.controller.selectInput(returnedInput.id);
+    expect(secondHarness.controller.getSnapshot().status).toBe("connected");
+    await expect(repository.getMidiAutoSelectionSuppressed()).resolves.toBe(false);
+  });
+
+  it("reopens an active port when a state change reports it physically closed", async () => {
+    const { controller, access } = createHarness();
+    await controller.initialize();
+    await controller.connect();
+    const input = access.getInput("nux-1");
+
+    input?.setConnection("closed");
+    access.emitStateChange();
+
+    await waitFor(() => expect(input?.openCount).toBe(2));
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      activeInput: { id: "nux-1", connection: "open" },
+    });
+  });
+
+  it("keeps stale request failures from overwriting a restarted lifecycle", async () => {
+    const access = new FakeMidiAccessHandle([nuxInput()]);
+    const gateway = new DeferredRequestGateway(access);
+    const controller = new MidiController(gateway, new MemorySettingsRepository());
+    await controller.initialize();
+
+    const staleConnect = controller.connect();
+    await gateway.requestStarted;
+    const stopping = controller.stop();
+    const restarting = controller.initialize();
+
+    await Promise.all([stopping, restarting]);
+    expect(controller.getSnapshot().status).toBe("permission-required");
+    expect(controller.getSnapshot().error).toBeNull();
+
+    gateway.rejectFirst(new DOMException("Old rejection", "NotAllowedError"));
+    await staleConnect;
+    expect(controller.getSnapshot().status).toBe("permission-required");
+
+    await Promise.all([controller.connect(), controller.connect()]);
+    expect(gateway.requestCount).toBe(2);
+    expect(controller.getSnapshot().status).toBe("connected");
+  });
+
+  it("finishes old teardown before opening access for a restarted lifecycle", async () => {
+    const oldInput = new DeferredCloseMidiInput({
+      id: "old-nux",
+      name: "NUX NPK-10",
+      manufacturer: "Cherub Technology",
+    });
+    const oldAccess = new FakeMidiAccessHandle([oldInput]);
+    const gateway = new FakeMidiGateway({ access: oldAccess });
+    const controller = new MidiController(gateway, new MemorySettingsRepository());
+    await controller.initialize();
+    await controller.connect();
+
+    const stopping = controller.stop();
+    await oldInput.closeStarted;
+    const newInput = nuxInput("new-nux");
+    gateway.setAccess(new FakeMidiAccessHandle([newInput]));
+    gateway.setPermission({ state: "granted", querySupported: true });
+    const restarting = controller.initialize();
+    oldInput.finishClose();
+
+    await Promise.all([stopping, restarting]);
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      activeInput: { id: "new-nux" },
+    });
+    expect(newInput.closeCount).toBe(0);
+  });
+
+  it("waits for a pending preference mutation before a restarted lifecycle reads it", async () => {
+    const repository = new DeferredClearRepository();
+    const { controller, gateway } = createHarness({ repository });
+    await controller.initialize();
+    await controller.connect();
+
+    const forgetting = controller.forgetInput();
+    await repository.clearStarted;
+    await controller.stop();
+    gateway.setAccess(new FakeMidiAccessHandle([nuxInput("nux-after-clear")]));
+    gateway.setPermission({ state: "granted", querySupported: true });
+    const restarting = controller.initialize();
+    expect(controller.getSnapshot().status).toBe("checking");
+
+    repository.finishClear();
+    await Promise.all([forgetting, restarting]);
+
+    expect(controller.getSnapshot().status).toBe("ready");
+    expect(controller.getSnapshot().activeInput).toBeNull();
+  });
+
+  it("clears diagnostics when the user switches to a different input", async () => {
+    const first = new FakeMidiInputHandle({ id: "first", name: "Keyboard A" });
+    const second = new FakeMidiInputHandle({ id: "second", name: "Keyboard B" });
+    const { controller, access, frames } = createHarness({ inputs: [first, second] });
+    await controller.initialize();
+    await controller.connect();
+    await controller.selectInput("first");
+    access.emit("first", [0x90, 60, 90], 100);
+    frames.flush(101);
+    expect(controller.getSnapshot().lastNote?.noteName).toBe("C4");
+
+    await controller.selectInput("second");
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      activeInput: { id: "second" },
+      lastNote: null,
+      recentEvents: [],
+      eventCount: 0,
+      metrics: { deliveryMs: null, averageDeliveryMs: null },
+    });
+  });
+
+  it("resets the visible sustain state on CC121 and System Reset", async () => {
+    const { controller, access, frames } = createHarness();
+    await controller.initialize();
+    await controller.connect();
+
+    access.emit("nux-1", [0xb0, 64, 127], 100);
+    frames.flush(101);
+    expect(controller.getSnapshot().pedal.engaged).toBe(true);
+    access.emit("nux-1", [0xb0, 121, 0], 102);
+    frames.flush(103);
+    expect(controller.getSnapshot().pedal).toEqual({
+      engaged: false,
+      value: 0,
+      channel: null,
+    });
+
+    access.emit("nux-1", [0xb0, 64, 127], 104);
+    frames.flush(105);
+    access.emit("nux-1", [0xff], 106);
+    frames.flush(107);
+    expect(controller.getSnapshot().pedal.engaged).toBe(false);
+  });
+
+  it("does not open another input when the previous connected port fails to close", async () => {
+    const first = new FakeMidiInputHandle({ id: "first", name: "Keyboard A" });
+    const second = new FakeMidiInputHandle({ id: "second", name: "Keyboard B" });
+    const { controller } = createHarness({ inputs: [first, second] });
+    await controller.initialize();
+    await controller.connect();
+    await controller.selectInput("first");
+    first.setCloseError(new Error("Port busy"));
+
+    await controller.selectInput("second");
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "error",
+      activeInput: null,
+      error: { code: "MIDI_INPUT_CLOSE_FAILED" },
+    });
+    expect(second.openCount).toBe(0);
+  });
+
+  it("retries an orphaned pending port on reconnect while auto-selection is suppressed", async () => {
+    const { controller, access } = createHarness();
+    await controller.initialize();
+    await controller.connect();
+    const input = access.getInput("nux-1");
+    input?.setCloseError(new Error("Disconnected port cannot close yet"));
+
+    access.disconnectInput("nux-1");
+    await waitFor(() => expect(controller.getSnapshot().status).toBe("disconnected"));
+    await controller.forgetInput();
+    input?.setCloseError();
+    input?.setConnection("open");
+    if (input !== null) {
+      access.connectInput(input);
+    }
+
+    await waitFor(() => expect(controller.getSnapshot().status).toBe("ready"));
+    expect(input?.descriptor.connection).toBe("closed");
+    expect(controller.getSnapshot().activeInput).toBeNull();
+  });
+
+  it("detects permission revocation while access is active", async () => {
+    const { controller, gateway } = createHarness();
+    await controller.initialize();
+    await controller.connect();
+    gateway.setPermission({ state: "denied", querySupported: true });
+
+    await controller.refresh();
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "permission-denied",
+      permission: { state: "denied" },
+      activeInput: null,
+      error: { code: "MIDI_PERMISSION_DENIED" },
+    });
+  });
+
+  it("surfaces input-open errors without claiming a connection", async () => {
+    const failingInput = nuxInput();
+    failingInput.setOpenError(new DOMException("Busy", "InvalidAccessError"));
+    const { controller } = createHarness({ inputs: [failingInput] });
+    await controller.initialize();
+
+    await controller.connect();
+
+    expect(controller.getSnapshot().status).toBe("error");
+    expect(controller.getSnapshot().activeInput).toBeNull();
+    expect(controller.getSnapshot().error?.code).toBe("MIDI_INPUT_OPEN_FAILED");
+  });
+
+  it("maps permission revocation while opening an input to a repairable state", async () => {
+    const input = nuxInput();
+    input.setOpenError(new DOMException("Revoked", "NotAllowedError"));
+    const { controller } = createHarness({ inputs: [input] });
+    await controller.initialize();
+
+    await controller.connect();
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "permission-denied",
+      permission: { state: "denied" },
+      error: { code: "MIDI_PERMISSION_DENIED" },
+    });
+  });
+
+  it("keeps MIDI usable when saving the selection fails", async () => {
+    const repository: SettingsRepository = {
+      getMidiInputPreference: async () => null,
+      getMidiAutoSelectionSuppressed: async () => false,
+      saveMidiInputPreference: async () => {
+        throw new Error("IndexedDB unavailable");
+      },
+      clearMidiInputPreference: async () => undefined,
+    };
+    const { controller } = createHarness({ repository });
+    await controller.initialize();
+
+    await controller.connect();
+
+    expect(controller.getSnapshot().status).toBe("connected");
+    expect(controller.getSnapshot().storageWarning).toContain("no pudimos recordar");
+  });
+
+  it("warns when forgetting cannot be persisted instead of claiming durable success", async () => {
+    const preference = {
+      id: "nux-1",
+      name: "NUX NPK-10",
+      manufacturer: "Cherub Technology",
+      identityKey: "cherub technology::nux npk 10",
+      lastSeenAt: 1,
+    };
+    const repository: SettingsRepository = {
+      getMidiInputPreference: async () => preference,
+      getMidiAutoSelectionSuppressed: async () => false,
+      saveMidiInputPreference: async () => undefined,
+      clearMidiInputPreference: async () => {
+        throw new Error("IndexedDB blocked");
+      },
+    };
+    const { controller } = createHarness({ permission: "granted", repository });
+    await controller.initialize();
+
+    await controller.forgetInput();
+
+    expect(controller.getSnapshot().activeInput).toBeNull();
+    expect(controller.getSnapshot().storageWarning).toContain("puede reaparecer al recargar");
+  });
+
+  it("deduplicates concurrent permission requests", async () => {
+    const { controller, gateway } = createHarness();
+    await controller.initialize();
+
+    await Promise.all([controller.connect(), controller.connect(), controller.connect()]);
+
+    expect(gateway.requestCount).toBe(1);
+  });
+
+  it("removes message listeners when stopped", async () => {
+    const { controller, access, frames } = createHarness();
+    await controller.initialize();
+    await controller.connect();
+    access.emit("nux-1", [0x90, 60, 50], 100);
+    frames.flush(101);
+    expect(controller.getSnapshot().eventCount).toBe(1);
+
+    await controller.stop();
+    access.emit("nux-1", [0x90, 62, 50], 102);
+    frames.flush(103);
+
+    expect(controller.getSnapshot().eventCount).toBe(1);
+  });
+});
