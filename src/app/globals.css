@@ -223,7 +223,7 @@ select {
   position: relative;
   z-index: 5;
   display: flex;
-  width: min(100% - 40px, 1220px);
+  width: min(100% - 40px, 1480px);
   min-height: 84px;
   align-items: center;
   justify-content: space-between;
@@ -340,10 +340,69 @@ select {
 }
 
 .workspace {
-  width: min(100% - 40px, 1220px);
+  width: min(100% - 40px, 1480px);
   flex: 1;
   margin: 0 auto;
-  padding: 64px 0 44px;
+  padding: 42px 0 44px;
+}
+
+.midi-diagnostics {
+  margin-top: 2rem;
+  border-top: 1px solid var(--border);
+}
+
+.midi-diagnostics > summary {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.midi-diagnostics > summary::-webkit-details-marker {
+  display: none;
+}
+
+.midi-diagnostics > summary > span:first-child {
+  display: grid;
+  gap: 0.2rem;
+  font-weight: 760;
+}
+
+.midi-diagnostics > summary small {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.diagnostic-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 720;
+}
+
+.diagnostic-status::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--warning);
+  content: "";
+}
+
+.diagnostic-status.is-live::before {
+  background: var(--positive);
+}
+
+.midi-diagnostics-content {
+  display: grid;
+  gap: 1.1rem;
+  padding: 0.25rem 0 1rem;
 }
 
 .hero {
@@ -1171,7 +1230,7 @@ select {
 
 .site-footer {
   display: flex;
-  width: min(100% - 40px, 1220px);
+  width: min(100% - 40px, 1480px);
   min-height: 76px;
   align-items: center;
   justify-content: space-between;

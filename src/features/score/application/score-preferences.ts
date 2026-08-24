@@ -8,11 +8,18 @@ import {
 const SCORE_PREFERENCES_KEY = "score.practice.preferences";
 
 export const SCORE_ZOOM_LEVELS = [80, 100, 120, 140] as const;
+/** Phase 3 exposes the first two; the third is a typed extension point only. */
+export const PLANNED_SCORE_VIEW_MODES = [
+  "score",
+  "score-keyboard",
+  "score-roll-keyboard",
+] as const;
 export const SCORE_VIEW_MODES = ["score", "score-keyboard"] as const;
 export const SCORE_HAND_FOCUSES = ["both", "right", "left"] as const;
 
 export type ScoreZoom = (typeof SCORE_ZOOM_LEVELS)[number];
 export type ScoreViewMode = (typeof SCORE_VIEW_MODES)[number];
+export type PlannedScoreViewMode = (typeof PLANNED_SCORE_VIEW_MODES)[number];
 export type ScoreHandFocus = (typeof SCORE_HAND_FOCUSES)[number];
 
 export interface ScorePreferences {

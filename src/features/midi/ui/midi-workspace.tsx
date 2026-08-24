@@ -14,16 +14,18 @@ import {
 } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { IndexedDbSettingsRepository } from "@/core/storage/settings-repository";
-import { VirtualKeyboard } from "@/features/keyboard/ui/virtual-keyboard";
 import {
   MidiController,
   type MidiSnapshot,
   type MidiUiStatus,
 } from "@/features/midi/application/midi-controller";
 import { WebMidiGateway } from "@/features/midi/infrastructure";
+import type { ScoreSession } from "@/features/score/application/score-session";
+import { ScorePracticeWorkspace } from "@/features/score/ui/score-practice-workspace";
 
 interface MidiWorkspaceProps {
   readonly controller?: MidiController;
+  readonly scoreSession?: ScoreSession;
 }
 
 interface StatusCopy {
@@ -581,7 +583,10 @@ function EventLog({ snapshot }: { readonly snapshot: MidiSnapshot }) {
   );
 }
 
-export function MidiWorkspace({ controller: injectedController }: MidiWorkspaceProps) {
+export function MidiWorkspace({
+  controller: injectedController,
+  scoreSession,
+}: MidiWorkspaceProps) {
   const [ownedController] = useState(
     () => new MidiController(new WebMidiGateway(), new IndexedDbSettingsRepository()),
   );
@@ -614,54 +619,48 @@ export function MidiWorkspace({ controller: injectedController }: MidiWorkspaceP
         </a>
         <div className="header-actions">
           <span className={`phase-pill ${listening ? "is-live" : ""}`}>
-            <span aria-hidden="true" /> MIDI · Fase 2
+            <span aria-hidden="true" /> Partitura · Fase 3
           </span>
           <ThemeToggle />
         </div>
       </header>
 
       <main id="main-content" className="workspace">
-        <section className="hero">
-          <div>
-            <p className="eyebrow">NUX NPK-10 / Digital Piano · En tiempo real</p>
-            <h1>Escucha cada nota.</h1>
-            <p>
-              Comprueba cada nota, su intensidad y el pedal directamente desde el navegador.
-              Todo permanece en este dispositivo.
-            </p>
-          </div>
-          <div
-            className={`hero-signal ${listening ? "is-live" : ""}`}
-            aria-hidden="true"
-          >
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-          </div>
-        </section>
-
-        <div className="primary-grid">
-          <ConnectionPanel snapshot={snapshot} controller={controller} />
-          <NoteMonitor snapshot={snapshot} listening={listening} />
-        </div>
-
-        <VirtualKeyboard controller={controller} />
-        <MetricsPanel snapshot={snapshot} />
+        <ScorePracticeWorkspace
+          midiController={controller}
+          {...(scoreSession === undefined ? {} : { session: scoreSession })}
+        />
         <AccessibleMidiUpdate snapshot={snapshot} />
-        <EventLog snapshot={snapshot} />
 
-        <aside className="latency-note">
-          <InfoIcon />
-          <p>
-            <strong>Sobre la latencia.</strong> “Entrega a la app” estima el tiempo desde que el
-            navegador marca el evento hasta que JavaScript lo procesa; no incluye todo el recorrido
-            físico de tecla, USB y pantalla.
-          </p>
-        </aside>
+        <details className="midi-diagnostics" open>
+          <summary>
+            <span>
+              Diagnóstico MIDI
+              <small>Conexión, monitor y eventos de Fases 1–2</small>
+            </span>
+            <span className={`diagnostic-status ${listening ? "is-live" : ""}`}>
+              {listening ? "MIDI activo" : "Revisar conexión"}
+            </span>
+          </summary>
+          <div className="midi-diagnostics-content">
+            <div className="primary-grid">
+              <ConnectionPanel snapshot={snapshot} controller={controller} />
+              <NoteMonitor snapshot={snapshot} listening={listening} />
+            </div>
+
+            <MetricsPanel snapshot={snapshot} />
+            <EventLog snapshot={snapshot} />
+
+            <aside className="latency-note">
+              <InfoIcon />
+              <p>
+                <strong>Sobre la latencia.</strong> “Entrega a la app” estima el tiempo desde que el
+                navegador marca el evento hasta que JavaScript lo procesa; no incluye todo el recorrido
+                físico de tecla, USB y pantalla.
+              </p>
+            </aside>
+          </div>
+        </details>
       </main>
 
       <footer className="site-footer">

@@ -1,0 +1,411 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MemorySettingsRepository } from "@/core/storage/settings-repository";
+import {
+  DEFAULT_SCORE_PREFERENCES,
+  MemoryScorePreferencesRepository,
+  type ScorePreferences,
+} from "@/features/score/application/score-preferences";
+import { ScoreSession } from "@/features/score/application/score-session";
+import type {
+  ExpectedEvent,
+  Score,
+  ScoreHandSelection,
+} from "@/features/score/domain";
+import {
+  parseMusicXml,
+  validateMusicXmlFile,
+} from "@/features/score/infrastructure";
+import { MidiController } from "@/features/midi/application/midi-controller";
+import {
+  FakeMidiAccessHandle,
+  FakeMidiGateway,
+  FakeMidiInputHandle,
+} from "@/features/midi/infrastructure";
+import { ScorePracticeWorkspace } from "./score-practice-workspace";
+
+interface MockOsmdScoreViewProps {
+  readonly score: Score;
+  readonly expectedEvent: ExpectedEvent | null;
+  readonly zoomPercent: number;
+  readonly hand: ScoreHandSelection;
+}
+
+vi.mock("./osmd-score-view", () => ({
+  OsmdScoreView({
+    score,
+    expectedEvent,
+    zoomPercent,
+    hand,
+  }: MockOsmdScoreViewProps) {
+    return (
+      <div
+        data-testid="mock-score-view"
+        data-score-title={score.title}
+        data-expected-midi={expectedEvent?.midiNumbers.join(",") ?? ""}
+        data-zoom={zoomPercent}
+        data-hand={hand}
+      >
+        Partitura renderizada: {score.title}
+      </div>
+    );
+  },
+}));
+
+function fixture(name: string): string {
+  return readFileSync(resolve(process.cwd(), "public", "scores", name), "utf8");
+}
+
+const DO_RE_MI_XML = fixture("do-re-mi.musicxml");
+const DO_MI_SOL_XML = fixture("do-mi-sol.musicxml");
+const GRAND_STAFF_XML = fixture("grand-staff.musicxml");
+
+class RecordingScorePreferencesRepository extends MemoryScorePreferencesRepository {
+  readonly saves: ScorePreferences[] = [];
+
+  override async save(preferences: ScorePreferences): Promise<void> {
+    this.saves.push(Object.freeze({ ...preferences }));
+    await super.save(preferences);
+  }
+}
+
+function createScoreHarness(options: {
+  readonly preferences?: RecordingScorePreferencesRepository;
+  readonly defaultBuiltInXml?: string;
+} = {}) {
+  const preferences =
+    options.preferences ??
+    new RecordingScorePreferencesRepository({ ...DEFAULT_SCORE_PREFERENCES });
+  const session = new ScoreSession({
+    preferences,
+    parse: (xml, sourceName) => parseMusicXml(xml, { sourceName }),
+    readFile: validateMusicXmlFile,
+    loadBuiltIn: async (definition) => {
+      if (definition.id === "do-re-mi") {
+        return options.defaultBuiltInXml ?? DO_RE_MI_XML;
+      }
+      return DO_MI_SOL_XML;
+    },
+  });
+  return { preferences, session };
+}
+
+const midiControllers: MidiController[] = [];
+
+async function createMidiHarness() {
+  const piano = new FakeMidiInputHandle({
+    id: "score-workspace-piano",
+    name: "Digital Piano",
+    manufacturer: "DREAM S.A.S.",
+  });
+  const access = new FakeMidiAccessHandle([piano]);
+  const controller = new MidiController(
+    new FakeMidiGateway({
+      access,
+      permission: { state: "granted", querySupported: true },
+    }),
+    new MemorySettingsRepository(),
+  );
+  await controller.initialize();
+  midiControllers.push(controller);
+  return { access, controller, piano };
+}
+
+function pianoKey(noteNumber: number): HTMLElement {
+  const key = document.querySelector<HTMLElement>(
+    `[data-midi-note="${noteNumber}"]`,
+  );
+  if (key === null) {
+    throw new Error(`Virtual piano key ${noteNumber} was not rendered`);
+  }
+  return key;
+}
+
+async function waitForBuiltInScore(title: string): Promise<void> {
+  await screen.findByRole("heading", { level: 1, name: title });
+  await waitFor(() => {
+    expect(screen.getByTestId("mock-score-view")).toHaveAttribute(
+      "data-score-title",
+      title,
+    );
+  });
+}
+
+afterEach(async () => {
+  const controllers = midiControllers.splice(0);
+  await Promise.all(controllers.map((controller) => controller.stop()));
+});
+
+describe("ScorePracticeWorkspace", () => {
+  it("starts on C4, advances C to D manually and ignores physical Note On", async () => {
+    const user = userEvent.setup();
+    const { access, controller, piano } = await createMidiHarness();
+    const { session } = createScoreHarness();
+    render(
+      <ScorePracticeWorkspace midiController={controller} session={session} />,
+    );
+
+    await waitForBuiltInScore("Ejercicio de prueba — Do Re Mi");
+    await waitFor(() => {
+      expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
+    });
+    expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([60]);
+    expect(screen.getByTestId("mock-score-view")).toHaveAttribute(
+      "data-expected-midi",
+      "60",
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Siguiente nota o acorde" }),
+    );
+    await waitFor(() => {
+      expect(pianoKey(60)).toHaveAttribute("data-expected", "false");
+      expect(pianoKey(62)).toHaveAttribute("data-expected", "true");
+    });
+    expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([62]);
+
+    await user.click(
+      screen.getByRole("button", { name: "Nota o acorde anterior" }),
+    );
+    await waitFor(() => {
+      expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
+    });
+    const positionBeforeMidi = session.getSnapshot().position;
+    const positionLabelBeforeMidi = screen.getByTestId("score-position").textContent;
+
+    act(() => {
+      access.emit(piano.id, [0x90, 60, 91], performance.now());
+    });
+    await waitFor(() => {
+      expect(pianoKey(60)).toHaveAttribute("data-physical", "pressed");
+      expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
+    });
+    expect(pianoKey(60)).toHaveAttribute("data-feedback", "none");
+    expect(session.getSnapshot().position).toEqual(positionBeforeMidi);
+    expect(screen.getByTestId("score-position").textContent).toBe(
+      positionLabelBeforeMidi,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Compás siguiente" }));
+    await waitFor(() => {
+      expect(session.getSnapshot().position).toMatchObject({ measureIndex: 1 });
+      expect(pianoKey(67)).toHaveAttribute("data-expected", "true");
+    });
+    expect(screen.getByTestId("score-position")).toHaveTextContent("Compás 2");
+
+    await user.click(screen.getByRole("button", { name: "Compás anterior" }));
+    await waitFor(() => {
+      expect(session.getSnapshot().position).toMatchObject({ measureIndex: 0 });
+      expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
+    });
+
+    await user.selectOptions(
+      screen.getByLabelText("Ir al compás"),
+      screen.getByRole("option", { name: "2" }),
+    );
+    await waitFor(() => {
+      expect(session.getSnapshot().position).toMatchObject({ measureIndex: 1 });
+      expect(pianoKey(67)).toHaveAttribute("data-expected", "true");
+    });
+  });
+
+  it("treats C-E-G as one event and restores all expected keys after view changes", async () => {
+    const user = userEvent.setup();
+    const { controller } = await createMidiHarness();
+    const { session } = createScoreHarness();
+    render(
+      <ScorePracticeWorkspace midiController={controller} session={session} />,
+    );
+    await waitForBuiltInScore("Ejercicio de prueba — Do Re Mi");
+
+    await user.selectOptions(
+      screen.getByLabelText("Ejercicio MusicXML"),
+      "do-mi-sol",
+    );
+    await waitForBuiltInScore("Ejercicio de prueba — Do Mi Sol");
+
+    expect(session.getSnapshot().visibleTimeline).toHaveLength(1);
+    expect(session.getSnapshot().expectedEvent).toMatchObject({
+      midiNumbers: [60, 64, 67],
+    });
+    await waitFor(() => {
+      for (const note of [60, 64, 67]) {
+        expect(pianoKey(note)).toHaveAttribute("data-expected", "true");
+        expect(pianoKey(note)).toHaveAttribute("data-feedback", "none");
+      }
+    });
+    expect(screen.getByTestId("expected-note-summary")).toHaveTextContent(
+      "Esperadas: C4, E4, G4.",
+    );
+
+    await user.click(screen.getByRole("radio", { name: "Pentagrama" }));
+    expect(screen.queryByTestId("virtual-keyboard")).not.toBeInTheDocument();
+    expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([60, 64, 67]);
+
+    await user.click(
+      screen.getByRole("radio", { name: "Pentagrama + teclado" }),
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("virtual-keyboard")).toBeInTheDocument();
+      for (const note of [60, 64, 67]) {
+        expect(pianoKey(note)).toHaveAttribute("data-expected", "true");
+      }
+    });
+  });
+
+  it("filters both, right and left hands using parsed grand-staff metadata", async () => {
+    const user = userEvent.setup();
+    const { controller } = await createMidiHarness();
+    const { session } = createScoreHarness({
+      defaultBuiltInXml: GRAND_STAFF_XML,
+    });
+    render(
+      <ScorePracticeWorkspace midiController={controller} session={session} />,
+    );
+
+    await waitForBuiltInScore("Gran pentagrama — Manos separadas");
+    expect(screen.getByRole("radio", { name: "Ambas" })).toBeChecked();
+    expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([48, 72]);
+    await waitFor(() => {
+      expect(pianoKey(48)).toHaveAttribute("data-expected", "true");
+      expect(pianoKey(72)).toHaveAttribute("data-expected", "true");
+    });
+
+    await user.click(screen.getByRole("radio", { name: "Derecha" }));
+    await waitFor(() => {
+      expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([72]);
+      expect(pianoKey(48)).toHaveAttribute("data-expected", "false");
+      expect(pianoKey(72)).toHaveAttribute("data-expected", "true");
+    });
+    expect(screen.getByTestId("mock-score-view")).toHaveAttribute(
+      "data-hand",
+      "right",
+    );
+
+    await user.click(screen.getByRole("radio", { name: "Izquierda" }));
+    await waitFor(() => {
+      expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([48]);
+      expect(pianoKey(48)).toHaveAttribute("data-expected", "true");
+      expect(pianoKey(72)).toHaveAttribute("data-expected", "false");
+    });
+    expect(screen.getByTestId("mock-score-view")).toHaveAttribute(
+      "data-hand",
+      "left",
+    );
+
+    await user.click(screen.getByRole("radio", { name: "Ambas" }));
+    await waitFor(() => {
+      expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([48, 72]);
+      expect(pianoKey(48)).toHaveAttribute("data-expected", "true");
+      expect(pianoKey(72)).toHaveAttribute("data-expected", "true");
+    });
+  });
+
+  it("persists zoom and view preferences and restores them in a new session", async () => {
+    const user = userEvent.setup();
+    const { controller } = await createMidiHarness();
+    const preferences = new RecordingScorePreferencesRepository({
+      ...DEFAULT_SCORE_PREFERENCES,
+    });
+    const first = createScoreHarness({ preferences });
+    const firstRender = render(
+      <ScorePracticeWorkspace midiController={controller} session={first.session} />,
+    );
+    await waitForBuiltInScore("Ejercicio de prueba — Do Re Mi");
+
+    await user.selectOptions(screen.getByLabelText("Zoom del pentagrama"), "120");
+    await user.click(screen.getByRole("radio", { name: "Pentagrama" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("mock-score-view")).toHaveAttribute(
+        "data-zoom",
+        "120",
+      );
+      expect(preferences.saves.at(-1)).toMatchObject({
+        zoom: 120,
+        viewMode: "score",
+      });
+    });
+    expect(screen.queryByTestId("virtual-keyboard")).not.toBeInTheDocument();
+
+    firstRender.unmount();
+    const restored = createScoreHarness({ preferences });
+    render(
+      <ScorePracticeWorkspace
+        midiController={controller}
+        session={restored.session}
+      />,
+    );
+    await waitForBuiltInScore("Ejercicio de prueba — Do Re Mi");
+
+    expect(screen.getByLabelText("Zoom del pentagrama")).toHaveValue("120");
+    expect(screen.getByRole("radio", { name: "Pentagrama" })).toBeChecked();
+    expect(screen.queryByTestId("virtual-keyboard")).not.toBeInTheDocument();
+  });
+
+  it("keeps the previous score and expected note after an invalid import", async () => {
+    const user = userEvent.setup();
+    const { controller } = await createMidiHarness();
+    const { session } = createScoreHarness();
+    render(
+      <ScorePracticeWorkspace midiController={controller} session={session} />,
+    );
+    await waitForBuiltInScore("Ejercicio de prueba — Do Re Mi");
+    await waitFor(() => {
+      expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
+    });
+    const documentBeforeImport = session.getSnapshot().document;
+    const eventBeforeImport = session.getSnapshot().expectedEvent;
+
+    await user.upload(
+      screen.getByLabelText("Archivo MusicXML"),
+      new File(["<score-partwise><broken>"], "rota.musicxml", {
+        type: "application/vnd.recordare.musicxml+xml",
+      }),
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("No pudimos interpretar esta partitura MusicXML.");
+    expect(alert).toHaveTextContent("La partitura anterior se mantiene sin cambios.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Ejercicio de prueba — Do Re Mi",
+    );
+    expect(session.getSnapshot().document).toBe(documentBeforeImport);
+    expect(session.getSnapshot().expectedEvent).toBe(eventBeforeImport);
+    expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
+    expect(pianoKey(60)).toHaveAttribute("data-feedback", "none");
+  });
+
+  it("imports a valid MusicXML fixture without restarting the workspace", async () => {
+    const user = userEvent.setup();
+    const { controller } = await createMidiHarness();
+    const { session } = createScoreHarness();
+    render(
+      <ScorePracticeWorkspace midiController={controller} session={session} />,
+    );
+    await waitForBuiltInScore("Ejercicio de prueba — Do Re Mi");
+
+    await user.upload(
+      screen.getByLabelText("Archivo MusicXML"),
+      new File([DO_MI_SOL_XML], "acorde.musicxml", {
+        type: "application/vnd.recordare.musicxml+xml",
+      }),
+    );
+    await waitForBuiltInScore("Ejercicio de prueba — Do Mi Sol");
+
+    expect(session.getSnapshot()).toMatchObject({
+      status: "ready",
+      selectedBuiltInId: null,
+      document: { sourceName: "acorde.musicxml" },
+      expectedEvent: { midiNumbers: [60, 64, 67] },
+    });
+    expect(screen.getByLabelText("Ejercicio MusicXML")).toHaveValue("imported");
+    await waitFor(() => {
+      for (const note of [60, 64, 67]) {
+        expect(pianoKey(note)).toHaveAttribute("data-expected", "true");
+      }
+    });
+  });
+});

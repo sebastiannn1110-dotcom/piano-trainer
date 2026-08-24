@@ -1,0 +1,398 @@
+.workspace {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.header > div {
+  min-width: 0;
+  max-width: 62rem;
+}
+
+.header h1 {
+  margin: 0.35rem 0 0.45rem;
+  font-size: clamp(2rem, 4.4vw, 4rem);
+  font-weight: 760;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+.header p:last-child {
+  max-width: 52rem;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.phaseBadge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.toolbar {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.35rem;
+  background: var(--surface);
+  box-shadow: 0 0.75rem 2.5rem rgba(25, 27, 36, 0.05);
+}
+
+.sourceControls,
+.segmentedGroups,
+.navigationButtons,
+.positionControls {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.sourceControls label,
+.zoomControl,
+.positionControls label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: min(22rem, 100%);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.sourceControls select,
+.zoomControl select,
+.positionControls select {
+  min-height: 2.75rem;
+  padding: 0 2.25rem 0 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface-solid);
+  color: var(--text);
+}
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.importButton,
+.navigation button {
+  min-height: 2.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface-solid);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 720;
+}
+
+.importButton {
+  padding: 0 1rem;
+}
+
+.segmentedGroups {
+  flex-wrap: wrap;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segmented legend,
+.zoomControl > span {
+  width: 100%;
+  margin-bottom: 0.25rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.segmented label {
+  position: relative;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: var(--surface-solid);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.segmented input {
+  position: absolute;
+  opacity: 0;
+}
+
+.segmented label:has(input:checked) {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: var(--purple-soft);
+  color: var(--accent-strong);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.segmented label:has(input:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--focus) 76%, transparent);
+  outline-offset: 2px;
+}
+
+.zoomControl {
+  min-width: 6.75rem;
+  margin-left: auto;
+}
+
+.navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.1rem;
+  background: var(--surface);
+}
+
+.navigationButtons {
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.navigation button {
+  display: inline-flex;
+  min-width: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0 0.75rem;
+}
+
+.navigation button:disabled {
+  cursor: not-allowed;
+}
+
+.navigation .playButton {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+}
+
+.positionControls {
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.positionControls p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.positionControls label {
+  min-width: 6.5rem;
+}
+
+.storageWarning,
+.loading,
+.importError,
+.parserWarnings,
+.emptyScore {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+.storageWarning,
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.importError {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.importError strong,
+.importError span {
+  display: block;
+}
+
+.importError span,
+.importError details {
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+}
+
+.parserWarnings {
+  padding: 0.8rem 1rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.parserWarnings summary {
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.parserWarnings ul {
+  margin: 0.7rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.emptyScore {
+  display: grid;
+  min-height: 24rem;
+  place-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.emptyScore svg {
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--accent);
+}
+
+.emptyScore strong {
+  color: var(--text);
+}
+
+@media (max-width: 1100px) {
+  .navigation {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .positionControls {
+    justify-content: space-between;
+  }
+
+  .positionControls p {
+    text-align: left;
+  }
+}
+
+@media (max-width: 720px) {
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  .phaseBadge {
+    align-self: flex-start;
+  }
+
+  .sourceControls,
+  .segmentedGroups {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sourceControls label,
+  .zoomControl {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+
+  .importButton {
+    width: 100%;
+  }
+
+  .navigationButtons {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .navigation button {
+    min-width: 0;
+    min-height: 3rem;
+    padding: 0;
+  }
+
+  .navigation button span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+
+@media (max-width: 420px) {
+  .header h1 {
+    font-size: 2.05rem;
+  }
+
+  .toolbar,
+  .navigation {
+    padding: 0.7rem;
+    border-radius: 1rem;
+  }
+
+  .segmented label {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 0.55rem;
+  }
+
+  .positionControls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .positionControls label {
+    width: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .segmented label:has(input:checked),
+  .navigation .playButton {
+    border: 2px solid Highlight;
+  }
+}
