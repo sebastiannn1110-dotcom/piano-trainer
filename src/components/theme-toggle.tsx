@@ -1,56 +1,17 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { MoonIcon, SunIcon } from "@/components/icons";
-
-type Theme = "light" | "dark";
-
-const THEME_STORAGE_KEY = "piano-trainer.theme";
-const THEME_CHANGE_EVENT = "piano-trainer:theme-change";
-
-function preferredTheme(): Theme {
-  let stored: string | null = null;
-  try {
-    stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-  } catch {
-    // Storage can be blocked by browser privacy settings; the in-memory theme
-    // must remain usable even when it cannot be restored.
-  }
-  if (stored === "light" || stored === "dark") {
-    return stored;
-  }
-
-  return typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
-}
-
-function applyTheme(theme: Theme): void {
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme;
-  window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
-}
-
-function getThemeSnapshot(): Theme {
-  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-}
-
-function getServerThemeSnapshot(): Theme {
-  return "light";
-}
-
-function subscribeToTheme(listener: () => void): () => void {
-  window.addEventListener(THEME_CHANGE_EVENT, listener);
-  return () => window.removeEventListener(THEME_CHANGE_EVENT, listener);
-}
+import {
+  applyTheme,
+  preferredTheme,
+  THEME_STORAGE_KEY,
+  type Theme,
+  useTheme,
+} from "@/components/theme-store";
 
 export function ThemeToggle() {
-  const theme = useSyncExternalStore(
-    subscribeToTheme,
-    getThemeSnapshot,
-    getServerThemeSnapshot,
-  );
+  const theme = useTheme();
 
   useEffect(() => {
     const initialTheme = preferredTheme();
