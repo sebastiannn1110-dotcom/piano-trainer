@@ -50,7 +50,7 @@ Entorno auditado: `/home/sebastian/Escritorio/nux piano`
 - Prueba Playwright independiente de fallo de `open()`, ausencia de estado optimista y reintento explícito.
 - Prueba Playwright independiente que conserva el reconocimiento del alias comercial `NUX NPK-10`.
 - Prueba Playwright del estado sin Web MIDI, accesibilidad automatizada y viewport de 320 px.
-- Total actual: 184 pruebas de Vitest y 4 flujos Playwright. Cobertura V8: 86.23% statements, 77.46% branches, 92.42% funciones y 86.36% líneas.
+- Línea base previa a Fase 3: 184 pruebas de Vitest y 4 flujos Playwright. Cobertura V8: 86.23% statements, 77.46% branches, 92.42% funciones y 86.36% líneas.
 
 ## Evidencia física de Fases 1 y 2
 
@@ -67,6 +67,21 @@ La UI anterior mostró «Piano conectado / Escuchando» mientras el puerto segu�
 - Teclado neutral al desconectar, scroll horizontal local en móvil, tema claro/oscuro y señales de forma/patrón además del color.
 - Regresiones para Note On, Note Off, velocity cero, acordes, sustain, extremos, ráfagas, hot-plug y reconexión.
 
+## Auditoría e implementación de Fase 3
+
+- No existía un modelo Song/Score/Measure/tempo/beat previo reutilizable. El dominio MIDI sólo describe performance física y no se mezcló con tiempo musical.
+- Se eligió OpenSheetMusicDisplay 2.1.2 fijado exactamente, detrás de un puerto propio y con carga dinámica sólo cliente. El wrapper React de ejemplo no ofrecía el control de mapping/cursor requerido.
+- MusicXML se parsea primero a un dominio propio con IDs deterministas y tiempo racional. OSMD sólo renderiza; futura evaluación consumirá `ExpectedEvent[]`.
+- El mapping semántico enlaza parte/compás/onset/MIDI/duración/staff/voz con objetos gráficos; nunca depende de IDs SVG ni de la convención de octava OSMD.
+- `ScoreSession` y su repositorio de preferencias son independientes de `MidiController` y del contrato de settings MIDI.
+- El store del teclado fue extendido mediante diferencia simétrica para expected; continúa notificando únicamente teclas afectadas por frame.
+- La carga OSMD usa una superficie staging y swap atómico. Parser/render fallido no elimina la partitura válida anterior.
+- La UI pasó a priorizar partitura, controles y teclado; el diagnóstico físico validado se conserva completo como sección secundaria.
+
+La arquitectura, subset, matriz de pruebas e instrucciones físicas están en [docs/PHASE-3-VALIDATION.md](./docs/PHASE-3-VALIDATION.md).
+
+Regresión final de Fase 3: lint/typecheck/build PASS, 257/257 pruebas Vitest y 7/7 flujos Playwright Chromium PASS, incluidos los cuatro flujos MIDI anteriores. Cobertura V8: 87.27% statements, 76.43% branches, 92.94% funciones y 87.36% líneas. Axe WCAG 2 A/AA pasa en temas claro/oscuro y la regresión de 320 px confirma overflow local. La validación visual/física de Fase 3 permanece pendiente del usuario.
+
 ## Límite de esta entrega
 
-Solo Fases 0, 1 y 2. No se implementan pentagrama, canciones, evaluación, puntuación, OMR ni biblioteca.
+Solo Fases 0–3. No se implementan evaluación MIDI, correcta/incorrecta, puntuación, biblioteca, OMR, PDF/fotos, reconocimiento de partituras ni profesor IA.

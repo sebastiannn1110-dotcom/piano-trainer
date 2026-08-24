@@ -1,6 +1,6 @@
 # Piano Trainer
 
-Aplicación local de aprendizaje de piano optimizada para un NUX NPK-10 por USB MIDI. Esta entrega cubre exclusivamente las fases 0, 1 y 2: base técnica, conexión Web MIDI, diagnóstico y teclado virtual en tiempo real. No incluye pentagrama, canciones, biblioteca ni evaluación musical.
+Aplicación local de aprendizaje de piano optimizada para un NUX NPK-10 por USB MIDI. Esta entrega cubre exclusivamente las fases 0–3: base técnica, Web MIDI, teclado virtual y pentagrama MusicXML interactivo. No incluye evaluación musical, puntuación, biblioteca, OMR ni profesor IA.
 
 ## Qué funciona
 
@@ -17,6 +17,11 @@ Aplicación local de aprendizaje de piano optimizada para un NUX NPK-10 por USB 
 - Capas visuales reservadas para nota esperada, correcta e incorrecta, sin implementar todavía evaluación musical.
 - Diagnóstico visible de dispositivo, fabricante, estado físico, puerto, listener y contador de eventos.
 - Tema claro/oscuro, diseño adaptable y estados de error accionables.
+- Parser MusicXML propio con Score/Part/Staff/Measure, notas/silencios, tiempo racional e IDs estables.
+- Pentagrama real mediante OSMD, gran pentagrama, cursor esperado, navegación manual/automática por tempo, compases, manos y zoom persistido.
+- Timeline `ExpectedEvent[]` renderer-independent que agrupa acordes y prepara Fase 4 sin implementarla.
+- Importación segura `.musicxml`/`.xml`, ejercicios originales incluidos y preservación transaccional del score anterior ante error.
+- Sincronización de expected con el teclado virtual, independiente de pressed/sustain y sin correct/incorrect.
 
 La aplicación no envía MIDI, no escucha salidas y no usa SysEx.
 
@@ -47,7 +52,12 @@ src/features/midi/ui                 Interfaz de conexión y diagnóstico
 src/features/keyboard/domain         Rango, geometría y capas visuales
 src/features/keyboard/application    Store MIDI incremental por tecla
 src/features/keyboard/ui             Teclado React responsive y accesible
+src/features/score/domain            Modelo musical, tiempo, timeline y navegación
+src/features/score/infrastructure    Parser/validador y adaptador OSMD aislado
+src/features/score/application       Sesión de práctica, catálogo y preferencias
+src/features/score/ui                Pentagrama, controles e integración expected
 src/core/storage                     Repositorio y schema de IndexedDB
+public/scores                        Fixtures y ejercicios MusicXML originales
 e2e                                 Flujos completos de navegador
 ```
 
@@ -68,12 +78,12 @@ La regresión completa se ejecuta con `npm run test:regression`.
 
 Las pruebas de navegador usan una implementación Web MIDI inyectada que comienza en el estado real `connected / closed` y solo entrega eventos después de `open()`. Con el NUX físico quedaron validadas las Fases 1 y 2: USB, ALSA, descubrimiento Web MIDI, apertura real, listener, eventos, acordes, sustain, teclado virtual y reconexión. La evidencia está en [docs/MIDI-VALIDATION.md](./docs/MIDI-VALIDATION.md).
 
-Estado de la entrega: 184 pruebas unitarias/de integración y 4 flujos E2E en Chromium. La cobertura V8 es 86.23% de statements, 77.46% de branches, 92.42% de funciones y 86.36% de líneas.
+Estado de la entrega: 257 pruebas unitarias/de integración en 24 archivos y 7 flujos E2E en Chromium, todos aprobados. La cobertura V8 es 87.27% de statements, 76.43% de branches, 92.94% de funciones y 87.36% de líneas. Fase 3 tiene validación automatizada PASS y queda pendiente de aprobación visual/física del usuario.
 
-Para verificar la Fase 2 con el piano físico, sigue [la secuencia exacta de validación](./docs/PHASE-2-VALIDATION.md).
+Para verificar la Fase 2 con el piano físico, sigue [la secuencia exacta de validación](./docs/PHASE-2-VALIDATION.md). Para validar visualmente la nueva Fase 3, usa [PHASE-3-VALIDATION.md](./docs/PHASE-3-VALIDATION.md).
 
 ## Privacidad
 
-No hay login, backend remoto ni telemetría. La preferencia del dispositivo MIDI se guarda en IndexedDB dentro del navegador. Los eventos interpretados permanecen en memoria y se conservan como máximo 24 filas en el panel visual.
+No hay login, backend remoto ni telemetría. Las preferencias MIDI y de partitura se guardan localmente en IndexedDB; los XML importados no se persisten. Los eventos interpretados permanecen en memoria y se conservan como máximo 24 filas en el panel visual.
 
 Consulta [AUDIT.md](./AUDIT.md) para las decisiones, limitaciones y hallazgos iniciales.
