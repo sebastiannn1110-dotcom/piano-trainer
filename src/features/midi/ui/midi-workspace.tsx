@@ -74,8 +74,8 @@ const STATUS_COPY: Readonly<Record<MidiUiStatus, StatusCopy>> = {
     tone: "neutral",
   },
   opening: {
-    title: "Abriendo la entrada",
-    description: "Preparando el canal MIDI de baja latencia.",
+    title: "Abriendo entrada MIDI…",
+    description: "Esperando a que el navegador confirme la apertura real del puerto.",
     tone: "neutral",
   },
   connected: {
@@ -106,6 +106,46 @@ function displayDeviceName(name: string): string {
   return name.trim() || "Entrada MIDI sin nombre";
 }
 
+function isListeningSnapshot(snapshot: MidiSnapshot): boolean {
+  return (
+    snapshot.status === "connected" &&
+    snapshot.activeInput?.state === "connected" &&
+    snapshot.activeInput.connection === "open" &&
+    snapshot.listenerActive
+  );
+}
+
+function connectionStatusCopy(snapshot: MidiSnapshot): StatusCopy {
+  if (snapshot.status === "connected" && !isListeningSnapshot(snapshot)) {
+    const port = snapshot.activeInput?.connection ?? snapshot.selectedInput?.connection;
+    return port === "closed"
+      ? {
+          title: "Entrada MIDI cerrada",
+          description: "El dispositivo existe, pero su puerto todavía no está abierto.",
+          tone: "warning",
+        }
+      : {
+          title: "La entrada aún no está escuchando",
+          description: "Falta confirmar el puerto abierto y el listener MIDI activo.",
+          tone: "warning",
+        };
+  }
+
+  if (snapshot.status === "ready") {
+    const connectedInputs = snapshot.inputs.filter((input) => input.state === "connected");
+    if (connectedInputs.length === 1) {
+      const input = connectedInputs[0];
+      return {
+        title: `${displayDeviceName(input?.name ?? "")} encontrado`,
+        description: "Está físicamente conectado, con el puerto cerrado hasta que lo selecciones.",
+        tone: "neutral",
+      };
+    }
+  }
+
+  return STATUS_COPY[snapshot.status];
+}
+
 function StatusIcon({ tone }: Pick<StatusCopy, "tone">) {
   if (tone === "positive") {
     return <CheckIcon />;
@@ -127,12 +167,24 @@ function ConnectionActions({
     snapshot.status === "permission-required" ||
     snapshot.status === "permission-denied" ||
     (snapshot.status === "error" && snapshot.inputs.length === 0);
+  const retryInput =
+    snapshot.status === "error" && snapshot.selectedInput?.state === "connected"
+      ? snapshot.selectedInput
+      : null;
 
-  if (snapshot.status === "checking" || snapshot.status === "requesting-permission") {
+  if (
+    snapshot.status === "checking" ||
+    snapshot.status === "requesting-permission" ||
+    snapshot.status === "opening"
+  ) {
     return (
       <button className="primary-button" type="button" disabled aria-busy="true">
         <span className="button-spinner" aria-hidden="true" />
-        {snapshot.status === "checking" ? "Comprobando" : "Esperando permiso"}
+        {snapshot.status === "checking"
+          ? "Comprobando"
+          : snapshot.status === "opening"
+            ? "Abriendo entrada"
+            : "Esperando permiso"}
       </button>
     );
   }
@@ -146,6 +198,19 @@ function ConnectionActions({
       <button className="primary-button" type="button" onClick={() => void controller.connect()}>
         <UsbIcon />
         {snapshot.status === "permission-denied" ? "Volver a intentar" : "Permitir acceso MIDI"}
+      </button>
+    );
+  }
+
+  if (retryInput !== null) {
+    return (
+      <button
+        className="primary-button"
+        type="button"
+        onClick={() => void controller.selectInput(retryInput.id)}
+      >
+        <RefreshIcon />
+        Reintentar apertura
       </button>
     );
   }
@@ -165,9 +230,19 @@ function ConnectionPanel({
   readonly snapshot: MidiSnapshot;
   readonly controller: MidiController;
 }) {
-  const status = STATUS_COPY[snapshot.status];
+  const status = connectionStatusCopy(snapshot);
   const selectedId = snapshot.selectedInput?.id ?? snapshot.activeInput?.id ?? "";
   const nuxDetected = snapshot.inputs.some((input) => input.isNuxNpk10);
+  const selectedDescriptor = snapshot.activeInput ?? snapshot.selectedInput;
+  const currentSelectedDescriptor =
+    selectedDescriptor === null
+      ? null
+      : (snapshot.inputs.find((input) => input.id === selectedDescriptor.id) ?? null);
+  const diagnosticInput =
+    (isListeningSnapshot(snapshot) ? snapshot.activeInput : null) ??
+    currentSelectedDescriptor ??
+    selectedDescriptor ??
+    (snapshot.inputs.length === 1 ? (snapshot.inputs[0] ?? null) : null);
 
   return (
     <section className="panel connection-panel" aria-labelledby="connection-title">
@@ -202,6 +277,10 @@ function ConnectionPanel({
           <div>
             <strong>{snapshot.error.message}</strong>
             <span>Código: {snapshot.error.code}</span>
+            <details className="technical-error">
+              <summary>Detalle técnico</summary>
+              <code>{snapshot.error.detail}</code>
+            </details>
           </div>
         </div>
       ) : null}
@@ -227,7 +306,6 @@ function ConnectionPanel({
               id="midi-input"
               value={selectedId}
               onChange={(event) => void controller.selectInput(event.currentTarget.value)}
-              disabled={snapshot.status === "opening"}
             >
               <option value="" disabled>
                 Selecciona un dispositivo
@@ -253,7 +331,7 @@ function ConnectionPanel({
         </div>
       ) : null}
 
-      {snapshot.activeInput !== null ? (
+      {snapshot.activeInput !== null && isListeningSnapshot(snapshot) ? (
         <div className="active-device">
           <span className="device-dot" aria-hidden="true" />
           <div>
@@ -265,6 +343,45 @@ function ConnectionPanel({
           {snapshot.activeInput.isNuxNpk10 ? <span className="nux-badge">NUX</span> : null}
         </div>
       ) : null}
+
+      <dl className="connection-diagnostics" aria-label="Diagnóstico técnico MIDI">
+        <div>
+          <dt>Dispositivo</dt>
+          <dd data-testid="midi-device">
+            {diagnosticInput === null ? "—" : displayDeviceName(diagnosticInput.name)}
+          </dd>
+        </div>
+        <div>
+          <dt>Fabricante</dt>
+          <dd data-testid="midi-manufacturer">
+            {diagnosticInput?.manufacturer.trim() || "—"}
+          </dd>
+        </div>
+        <div>
+          <dt>Estado físico</dt>
+          <dd data-testid="midi-physical-state">
+            <code>{diagnosticInput?.state ?? "—"}</code>
+          </dd>
+        </div>
+        <div>
+          <dt>Puerto</dt>
+          <dd data-testid="midi-port-connection">
+            <code>{diagnosticInput?.connection ?? "—"}</code>
+          </dd>
+        </div>
+        <div>
+          <dt>Listener</dt>
+          <dd data-testid="midi-listener-state">
+            {snapshot.listenerActive ? "activo" : "inactivo"}
+          </dd>
+        </div>
+        <div>
+          <dt>Eventos</dt>
+          <dd data-testid="midi-event-count">
+            {snapshot.eventCount.toLocaleString("es-CO")}
+          </dd>
+        </div>
+      </dl>
 
       <div className="panel-actions">
         <ConnectionActions snapshot={snapshot} controller={controller} />
@@ -278,7 +395,13 @@ function ConnectionPanel({
   );
 }
 
-function NoteMonitor({ snapshot }: { readonly snapshot: MidiSnapshot }) {
+function NoteMonitor({
+  snapshot,
+  listening,
+}: {
+  readonly snapshot: MidiSnapshot;
+  readonly listening: boolean;
+}) {
   const note = snapshot.lastNote;
 
   return (
@@ -287,12 +410,12 @@ function NoteMonitor({ snapshot }: { readonly snapshot: MidiSnapshot }) {
         <div>
           <p className="eyebrow">Prueba en vivo</p>
           <h2 id="monitor-title">
-            {snapshot.status === "connected" ? "Toca cualquier tecla" : "Monitor de notas"}
+            {listening ? "Toca cualquier tecla" : "Monitor de notas"}
           </h2>
         </div>
-        <span className={`live-indicator ${snapshot.status === "connected" ? "is-live" : ""}`}>
+        <span className={`live-indicator ${listening ? "is-live" : ""}`}>
           <span aria-hidden="true" />
-          {snapshot.status === "connected" ? "Escuchando" : "En espera"}
+          {listening ? "Escuchando" : "En espera"}
         </span>
       </div>
 
@@ -468,6 +591,7 @@ export function MidiWorkspace({ controller: injectedController }: MidiWorkspaceP
     controller.getSnapshot,
     controller.getServerSnapshot,
   );
+  const listening = isListeningSnapshot(snapshot);
 
   useEffect(() => {
     void controller.initialize();
@@ -489,7 +613,7 @@ export function MidiWorkspace({ controller: injectedController }: MidiWorkspaceP
           </span>
         </a>
         <div className="header-actions">
-          <span className={`phase-pill ${snapshot.status === "connected" ? "is-live" : ""}`}>
+          <span className={`phase-pill ${listening ? "is-live" : ""}`}>
             <span aria-hidden="true" /> MIDI · Fase 2
           </span>
           <ThemeToggle />
@@ -507,7 +631,7 @@ export function MidiWorkspace({ controller: injectedController }: MidiWorkspaceP
             </p>
           </div>
           <div
-            className={`hero-signal ${snapshot.status === "connected" ? "is-live" : ""}`}
+            className={`hero-signal ${listening ? "is-live" : ""}`}
             aria-hidden="true"
           >
             <span />
@@ -522,7 +646,7 @@ export function MidiWorkspace({ controller: injectedController }: MidiWorkspaceP
 
         <div className="primary-grid">
           <ConnectionPanel snapshot={snapshot} controller={controller} />
-          <NoteMonitor snapshot={snapshot} />
+          <NoteMonitor snapshot={snapshot} listening={listening} />
         </div>
 
         <VirtualKeyboard controller={controller} />

@@ -529,6 +529,24 @@ select {
   gap: 2px;
 }
 
+.technical-error {
+  margin-top: 5px;
+  color: currentColor;
+}
+
+.technical-error summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.technical-error code {
+  display: block;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .inline-alert-warning {
   background: var(--warning-bg);
   color: var(--warning);
@@ -622,6 +640,51 @@ select {
 .active-device div span {
   color: var(--muted);
   font-size: 0.75rem;
+}
+
+.connection-diagnostics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 18px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--surface-subtle);
+}
+
+.connection-diagnostics > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.connection-diagnostics > div:nth-child(odd) {
+  border-right: 1px solid var(--border);
+}
+
+.connection-diagnostics > div:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+
+.connection-diagnostics dt {
+  color: var(--muted);
+  font-size: 0.69rem;
+}
+
+.connection-diagnostics dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.connection-diagnostics code {
+  font-size: inherit;
 }
 
 .device-dot {
