@@ -14,6 +14,7 @@ import {
 } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { IndexedDbSettingsRepository } from "@/core/storage/settings-repository";
+import { VirtualKeyboard } from "@/features/keyboard/ui/virtual-keyboard";
 import {
   MidiController,
   type MidiSnapshot,
@@ -64,7 +65,7 @@ const STATUS_COPY: Readonly<Record<MidiUiStatus, StatusCopy>> = {
   },
   "no-inputs": {
     title: "Esperando un teclado",
-    description: "Conecta el NUX por USB. Aparecerá aquí sin recargar la página.",
+    description: "Conecta el piano por USB. Puede aparecer con un nombre genérico como Digital Piano.",
     tone: "warning",
   },
   ready: {
@@ -246,7 +247,7 @@ function ConnectionPanel({
                 <CheckIcon /> NUX NPK-10 identificado
               </>
             ) : (
-              "Se muestran únicamente entradas; las salidas MIDI no se escuchan."
+              "Digital Piano también es una entrada válida; no hace falta que el nombre incluya NUX."
             )}
           </span>
         </div>
@@ -489,7 +490,7 @@ export function MidiWorkspace({ controller: injectedController }: MidiWorkspaceP
         </a>
         <div className="header-actions">
           <span className={`phase-pill ${snapshot.status === "connected" ? "is-live" : ""}`}>
-            <span aria-hidden="true" /> MIDI · Fase 1
+            <span aria-hidden="true" /> MIDI · Fase 2
           </span>
           <ThemeToggle />
         </div>
@@ -498,7 +499,7 @@ export function MidiWorkspace({ controller: injectedController }: MidiWorkspaceP
       <main id="main-content" className="workspace">
         <section className="hero">
           <div>
-            <p className="eyebrow">NUX NPK-10 · Diagnóstico en tiempo real</p>
+            <p className="eyebrow">NUX NPK-10 / Digital Piano · En tiempo real</p>
             <h1>Escucha cada nota.</h1>
             <p>
               Comprueba cada nota, su intensidad y el pedal directamente desde el navegador.
@@ -524,6 +525,7 @@ export function MidiWorkspace({ controller: injectedController }: MidiWorkspaceP
           <NoteMonitor snapshot={snapshot} />
         </div>
 
+        <VirtualKeyboard controller={controller} />
         <MetricsPanel snapshot={snapshot} />
         <AccessibleMidiUpdate snapshot={snapshot} />
         <EventLog snapshot={snapshot} />

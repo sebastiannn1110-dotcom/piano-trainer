@@ -1,0 +1,408 @@
+.keyboardPanel {
+  --keyboard-pressed: #6d4aff;
+  --keyboard-pressed-strong: #4d2dd1;
+  --keyboard-expected: #0879b9;
+  --keyboard-correct: #11855f;
+  --keyboard-incorrect: #c43745;
+  margin-top: 18px;
+  overflow: hidden;
+  padding: 26px 0 22px;
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 26px;
+}
+
+.heading h2 {
+  margin: 6px 0 0;
+  font-size: 1.25rem;
+  letter-spacing: -0.035em;
+}
+
+.rangeBadge {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.supportRow {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 16px;
+  padding: 0 26px;
+}
+
+.summary {
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.summary strong {
+  color: var(--text);
+}
+
+.legend {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 13px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legendMark {
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 2px solid var(--keyboard-pressed);
+  border-radius: 6px;
+  color: var(--keyboard-pressed-strong);
+  font-size: 0.625rem;
+  font-style: normal;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.sustainMark {
+  border-style: dashed;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--keyboard-pressed) 20%, transparent) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 8px 26px 14px;
+  scrollbar-color: color-mix(in srgb, var(--accent) 35%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+.scroll:focus-visible {
+  border-radius: 10px;
+  outline-offset: -2px;
+}
+
+.bed {
+  position: relative;
+  width: 100%;
+  min-width: 1118px;
+  height: 218px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--text) 22%, var(--border));
+  border-radius: 12px;
+  background: #22242b;
+  box-shadow:
+    inset 0 4px 11px rgba(0, 0, 0, 0.3),
+    0 14px 26px rgba(25, 27, 36, 0.12);
+  user-select: none;
+}
+
+.key {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border: 0;
+  transition:
+    background-color 70ms linear,
+    box-shadow 70ms linear,
+    transform 60ms ease-out;
+}
+
+.whiteKey {
+  z-index: 1;
+  height: 100%;
+  border-right: 1px solid #bfc2ca;
+  border-bottom: 5px solid #d5d7dd;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfbfc 76%, #edeef2 100%);
+  color: #34363d;
+  box-shadow: inset 0 -8px 13px rgba(35, 38, 48, 0.08);
+}
+
+.whiteKey:first-child {
+  border-left: 0;
+}
+
+.blackKey {
+  z-index: 4;
+  height: 63%;
+  border: 1px solid #090a0d;
+  border-bottom: 7px solid #08090c;
+  border-radius: 0 0 7px 7px;
+  background: linear-gradient(105deg, #090a0d 0%, #292c34 57%, #0c0d11 100%);
+  color: #f7f7f9;
+  box-shadow:
+    inset 0 -7px 8px rgba(255, 255, 255, 0.05),
+    0 7px 8px rgba(0, 0, 0, 0.38);
+}
+
+.key[data-physical="pressed"] {
+  z-index: 3;
+  outline: 3px solid var(--keyboard-pressed-strong);
+  outline-offset: -4px;
+  transform: translateY(3px);
+}
+
+.whiteKey[data-physical="pressed"] {
+  border-bottom-width: 2px;
+  background: linear-gradient(180deg, #f1edff 0%, #cfc3ff 100%);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--keyboard-pressed) 42%, transparent),
+    inset 0 -8px 15px color-mix(in srgb, var(--keyboard-pressed) 20%, transparent);
+}
+
+.blackKey[data-physical="pressed"] {
+  border-bottom-width: 3px;
+  background: linear-gradient(150deg, #8b71ff 0%, #4023b8 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+.key[data-physical="sustained"] {
+  z-index: 3;
+  outline: 3px dashed var(--keyboard-pressed-strong);
+  outline-offset: -5px;
+}
+
+.whiteKey[data-physical="sustained"] {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--keyboard-pressed) 18%, transparent) 0 7px,
+      transparent 7px 14px
+    ),
+    linear-gradient(180deg, #ffffff 0%, #e8e3ff 100%);
+}
+
+.blackKey[data-physical="sustained"] {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, white 18%, transparent) 0 6px,
+      transparent 6px 12px
+    ),
+    linear-gradient(150deg, #55468c 0%, #221754 100%);
+}
+
+.key[data-expected="true"] {
+  outline: 3px dashed var(--keyboard-expected);
+  outline-offset: -6px;
+}
+
+.key[data-feedback="correct"] {
+  outline: 4px double var(--keyboard-correct);
+  outline-offset: -6px;
+}
+
+.key[data-feedback="incorrect"] {
+  outline: 4px solid var(--keyboard-incorrect);
+  outline-offset: -6px;
+}
+
+.blackKey[data-physical="pressed"],
+.blackKey[data-physical="sustained"] {
+  z-index: 5;
+}
+
+.stateMarker {
+  position: absolute;
+  right: 50%;
+  bottom: 37px;
+  display: none;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 2px;
+  place-items: center;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--keyboard-pressed-strong);
+  font-size: 0.625rem;
+  font-weight: 950;
+  line-height: 1;
+  transform: translateX(50%);
+}
+
+.blackKey .stateMarker {
+  bottom: 31px;
+  background: #171820;
+  color: #cabfff;
+}
+
+.key:not([data-physical="idle"]) .stateMarker,
+.key[data-expected="true"] .stateMarker,
+.key:not([data-feedback="none"]) .stateMarker {
+  display: grid;
+}
+
+.key[data-physical="sustained"] .stateMarker {
+  border-style: dashed;
+  border-radius: 5px;
+}
+
+.key[data-feedback="correct"] .stateMarker {
+  color: var(--keyboard-correct);
+}
+
+.key[data-feedback="incorrect"] .stateMarker {
+  color: var(--keyboard-incorrect);
+}
+
+.key[data-expected="true"][data-feedback="none"] .stateMarker {
+  color: var(--keyboard-expected);
+}
+
+.noteLabel {
+  position: absolute;
+  bottom: 12px;
+  overflow: hidden;
+  max-width: calc(100% - 2px);
+  color: #6d7079;
+  font-size: 0.625rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.blackKey .noteLabel {
+  bottom: 8px;
+  color: #d6d7dc;
+}
+
+.key:not([data-physical="idle"]) .noteLabel {
+  color: currentColor;
+}
+
+.scrollHint {
+  display: none;
+  margin: 2px 26px 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+:global(:root[data-theme="dark"]) .keyboardPanel {
+  --keyboard-pressed: #a894ff;
+  --keyboard-pressed-strong: #d1c7ff;
+  --keyboard-expected: #65c7ff;
+  --keyboard-correct: #75d7ad;
+  --keyboard-incorrect: #ff949c;
+}
+
+:global(:root[data-theme="dark"]) .whiteKey {
+  border-right-color: #575a63;
+  border-bottom-color: #777a83;
+  background: linear-gradient(180deg, #f5f5f7 0%, #d9dbe0 100%);
+  color: #24262c;
+}
+
+:global(:root[data-theme="dark"]) .whiteKey[data-physical="pressed"] {
+  border-bottom-color: #8a77e8;
+  background: linear-gradient(180deg, #eeeaff 0%, #b9a9f7 100%);
+}
+
+:global(:root[data-theme="dark"]) .whiteKey[data-physical="sustained"] {
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, #765ee0 25%, transparent) 0 7px,
+      transparent 7px 14px
+    ),
+    linear-gradient(180deg, #f5f5f7 0%, #cdc5ef 100%);
+}
+
+@media (max-width: 1180px) {
+  .scrollHint {
+    display: block;
+  }
+}
+
+@media (max-width: 620px) {
+  .keyboardPanel {
+    padding-top: 20px;
+  }
+
+  .heading,
+  .supportRow {
+    padding-inline: 20px;
+  }
+
+  .supportRow {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .legend {
+    justify-content: flex-start;
+  }
+
+  .scroll {
+    padding-inline: 20px;
+  }
+
+  .bed {
+    min-width: 1144px;
+    height: 204px;
+  }
+
+  .scrollHint {
+    margin-inline: 20px;
+  }
+}
+
+@media (forced-colors: active) {
+  .key[data-physical="pressed"] {
+    outline-color: Highlight;
+    outline-style: solid;
+    outline-width: 4px;
+  }
+
+  .key[data-physical="sustained"] {
+    outline-color: LinkText;
+    outline-style: dashed;
+  }
+
+  .key[data-expected="true"] {
+    outline-color: Highlight;
+    outline-style: dashed;
+  }
+
+  .key[data-feedback="correct"] {
+    outline-color: Highlight;
+  }
+
+  .key[data-feedback="incorrect"] {
+    outline-color: Mark;
+  }
+}

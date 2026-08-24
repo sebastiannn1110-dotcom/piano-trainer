@@ -176,6 +176,88 @@ describe("MidiController", () => {
     });
   });
 
+  it("manually selects, persists and restores a generic Digital Piano identity", async () => {
+    const repository = new MemorySettingsRepository();
+    const otherInput = new FakeMidiInputHandle({
+      id: "other-1",
+      name: "Controller Keyboard",
+      manufacturer: "Acme",
+    });
+    const digitalPiano = new FakeMidiInputHandle({
+      id: "dream-1",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+    });
+    const firstHarness = createHarness({
+      inputs: [otherInput, digitalPiano],
+      repository,
+    });
+
+    await firstHarness.controller.initialize();
+    await firstHarness.controller.connect();
+
+    expect(firstHarness.controller.getSnapshot()).toMatchObject({
+      status: "ready",
+      activeInput: null,
+    });
+    expect(digitalPiano.openCount).toBe(0);
+
+    await firstHarness.controller.selectInput("dream-1");
+
+    expect(firstHarness.controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      activeInput: {
+        id: "dream-1",
+        name: "Digital Piano",
+        manufacturer: "DREAM S.A.S.",
+        isNuxNpk10: false,
+      },
+    });
+    await expect(repository.getMidiInputPreference()).resolves.toMatchObject({
+      id: "dream-1",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+      identityKey: "dream s a s::digital piano",
+      lastSeenAt: expect.any(Number),
+    });
+
+    await firstHarness.controller.stop();
+
+    const returnedOtherInput = new FakeMidiInputHandle({
+      id: "other-2",
+      name: "Controller Keyboard",
+      manufacturer: "Acme",
+    });
+    const returnedDigitalPiano = new FakeMidiInputHandle({
+      id: "dream-2",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+    });
+    const restartedHarness = createHarness({
+      permission: "granted",
+      inputs: [returnedOtherInput, returnedDigitalPiano],
+      repository,
+    });
+
+    await restartedHarness.controller.initialize();
+
+    expect(restartedHarness.controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      activeInput: {
+        id: "dream-2",
+        name: "Digital Piano",
+        manufacturer: "DREAM S.A.S.",
+        isNuxNpk10: false,
+      },
+    });
+    expect(returnedOtherInput.openCount).toBe(0);
+    expect(returnedDigitalPiano.openCount).toBe(1);
+    await expect(repository.getMidiInputPreference()).resolves.toMatchObject({
+      id: "dream-2",
+      identityKey: "dream s a s::digital piano",
+    });
+  });
+
   it("keeps the event stream synchronous while batching diagnostic renders", async () => {
     const { controller, access, clock, frames } = createHarness();
     await controller.initialize();
@@ -188,6 +270,13 @@ describe("MidiController", () => {
 
     expect(events).toHaveBeenCalledTimes(1);
     expect(controller.getSnapshot().eventCount).toBe(0);
+    const performanceState = controller.getPerformanceStateSnapshot();
+    expect(performanceState.channels[0]?.pressedNotes).toEqual(new Set([60]));
+    expect(performanceState.channels[0]?.soundingNotes).toEqual(new Set([60]));
+    expect(controller.getPerformanceStateSnapshot()).not.toBe(performanceState);
+    expect(controller.getPerformanceStateSnapshot().channels[0]?.pressedNotes).not.toBe(
+      performanceState.channels[0]?.pressedNotes,
+    );
     frames.flush(108);
 
     expect(controller.getSnapshot()).toMatchObject({

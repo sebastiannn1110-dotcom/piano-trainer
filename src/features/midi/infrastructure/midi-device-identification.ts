@@ -20,7 +20,7 @@ export interface MidiDeviceIdentity {
 }
 
 /**
- * The Windows driver can expose labels such as "NUX NPK-10", "NPK10 MIDI"
+ * A driver can expose labels such as "NUX NPK-10", "NPK10 MIDI"
  * or just "NPK-10". The model token is more reliable than the manufacturer,
  * which is sometimes blank or reported as Cherub Technology.
  */

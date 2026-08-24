@@ -25,6 +25,22 @@ function createNux(id = "nux-ui"): FakeMidiInputHandle {
   });
 }
 
+function createDigitalPiano(id = "dream-ui"): FakeMidiInputHandle {
+  return new FakeMidiInputHandle({
+    id,
+    name: "Digital Piano",
+    manufacturer: "DREAM S.A.S.",
+  });
+}
+
+function getPianoKey(note: number): HTMLElement {
+  const key = document.querySelector<HTMLElement>(`[data-midi-note="${note}"]`);
+  if (key === null) {
+    throw new Error(`Virtual piano key ${note} was not rendered`);
+  }
+  return key;
+}
+
 describe("MidiWorkspace", () => {
   it("connects the NUX and renders live note and sustain diagnostics", async () => {
     const user = userEvent.setup();
@@ -77,6 +93,89 @@ describe("MidiWorkspace", () => {
 
     expect(await screen.findByText("Piano conectado")).toBeInTheDocument();
     expect(controller.getSnapshot().activeInput?.id).toBe("second");
+  });
+
+  it("reflects chords, velocity-zero release, sustain, the full range and reconnection", async () => {
+    const user = userEvent.setup();
+    const digitalPiano = createDigitalPiano();
+    const { access, controller } = createUiHarness([digitalPiano]);
+    render(<MidiWorkspace controller={controller} />);
+
+    await user.click(await screen.findByRole("button", { name: "Permitir acceso MIDI" }));
+    expect(await screen.findByText("Piano conectado")).toBeInTheDocument();
+    expect(screen.getByTestId("virtual-keyboard").querySelectorAll("[data-midi-note]")).toHaveLength(
+      88,
+    );
+    expect(getPianoKey(60)).toHaveTextContent("C4");
+    expect(getPianoKey(61)).not.toHaveTextContent("C#4");
+    expect(screen.getByText(/Digital Piano también es una entrada válida/)).toBeInTheDocument();
+
+    act(() => {
+      access.emit(digitalPiano.id, [0x90, 60, 96], performance.now());
+    });
+    await waitFor(() => expect(getPianoKey(60)).toHaveAttribute("data-physical", "pressed"));
+
+    act(() => {
+      access.emit(digitalPiano.id, [0x80, 60, 32], performance.now());
+      access.emit(digitalPiano.id, [0x90, 60, 82], performance.now());
+      access.emit(digitalPiano.id, [0x90, 64, 84], performance.now());
+      access.emit(digitalPiano.id, [0x90, 67, 86], performance.now());
+    });
+    await waitFor(() => {
+      for (const note of [60, 64, 67]) {
+        expect(getPianoKey(note)).toHaveAttribute("data-physical", "pressed");
+      }
+    });
+
+    act(() => {
+      access.emit(digitalPiano.id, [0xb0, 64, 127], performance.now());
+      access.emit(digitalPiano.id, [0x80, 60, 0], performance.now());
+      access.emit(digitalPiano.id, [0x80, 64, 0], performance.now());
+      access.emit(digitalPiano.id, [0x90, 67, 0], performance.now());
+    });
+    await waitFor(() => {
+      for (const note of [60, 64, 67]) {
+        expect(getPianoKey(note)).toHaveAttribute("data-physical", "sustained");
+      }
+    });
+    expect(screen.getByText("Sostenidas:").parentElement).toHaveTextContent("C4, E4, G4");
+
+    act(() => {
+      access.emit(digitalPiano.id, [0xb0, 64, 0], performance.now());
+      access.emit(digitalPiano.id, [0x90, 21, 70], performance.now());
+      access.emit(digitalPiano.id, [0x90, 108, 71], performance.now());
+    });
+    await waitFor(() => {
+      expect(getPianoKey(60)).toHaveAttribute("data-physical", "idle");
+      expect(getPianoKey(21)).toHaveAttribute("data-physical", "pressed");
+      expect(getPianoKey(108)).toHaveAttribute("data-physical", "pressed");
+    });
+
+    act(() => {
+      access.emit(digitalPiano.id, [0x90, 21, 0], performance.now());
+      access.emit(digitalPiano.id, [0x90, 108, 0], performance.now());
+      for (let index = 0; index < 24; index += 1) {
+        access.emit(digitalPiano.id, [0x90, 62, 75], performance.now());
+        access.emit(digitalPiano.id, [0x90, 62, 0], performance.now());
+      }
+      access.emit(digitalPiano.id, [0x90, 62, 91], performance.now());
+    });
+    await waitFor(() => expect(getPianoKey(62)).toHaveAttribute("data-physical", "pressed"));
+
+    act(() => {
+      access.disconnectInput(digitalPiano.id);
+    });
+    expect(await screen.findByText("Piano desconectado")).toBeInTheDocument();
+    await waitFor(() => expect(getPianoKey(62)).toHaveAttribute("data-physical", "idle"));
+
+    act(() => {
+      access.connectInput(digitalPiano);
+    });
+    expect(await screen.findByText("Piano conectado")).toBeInTheDocument();
+    act(() => {
+      access.emit(digitalPiano.id, [0x90, 60, 99], performance.now());
+    });
+    await waitFor(() => expect(getPianoKey(60)).toHaveAttribute("data-physical", "pressed"));
   });
 
   it("explains unsupported browsers and does not show a fake connect action", async () => {

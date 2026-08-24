@@ -419,6 +419,15 @@ export class MidiController {
 
   readonly getServerSnapshot = (): MidiSnapshot => INITIAL_MIDI_SNAPSHOT;
 
+  /** Detached musical state for synchronous domain consumers joining mid-session. */
+  readonly getPerformanceStateSnapshot = (): MidiPerformanceState => ({
+    channels: this.performanceState.channels.map((channel) => ({
+      sustainEngaged: channel.sustainEngaged,
+      pressedNotes: new Set(channel.pressedNotes),
+      soundingNotes: new Set(channel.soundingNotes),
+    })),
+  });
+
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
