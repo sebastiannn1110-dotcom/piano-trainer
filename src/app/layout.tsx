@@ -7,9 +7,14 @@ export const metadata: Metadata = {
   description: "Entrenamiento de piano local con conexión MIDI de baja latencia.",
 };
 
+const INITIAL_THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("piano-trainer.theme");if(t!=="light"&&t!=="dark"){t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}catch(_){}})()`;
+
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="es" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INITIAL_THEME_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );
