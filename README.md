@@ -1,6 +1,6 @@
 # Piano Trainer
 
-Aplicación local de aprendizaje de piano optimizada para un NUX NPK-10 por USB MIDI. Esta entrega cubre exclusivamente las fases 0 y 1: base técnica, persistencia de preferencias, conexión Web MIDI y diagnóstico en vivo. Todavía no incluye pentagrama, biblioteca ni evaluación musical.
+Aplicación local de aprendizaje de piano optimizada para un NUX NPK-10 por USB MIDI. Esta entrega cubre exclusivamente las fases 0, 1 y 2: base técnica, conexión Web MIDI, diagnóstico y teclado virtual en tiempo real. No incluye pentagrama, canciones, biblioteca ni evaluación musical.
 
 ## Qué funciona
 
@@ -11,6 +11,10 @@ Aplicación local de aprendizaje de piano optimizada para un NUX NPK-10 por USB 
 - «Desconectar y olvidar» persiste la decisión y evita una reapertura automática hasta que se vuelva a elegir una entrada.
 - Lectura en tiempo real de notas, velocidad, canal, sustain, notas pulsadas/sonando, bytes y métricas del navegador.
 - Parser normalizado para mensajes de canal y sistema en tiempo real; Note On con velocidad cero se interpreta como Note Off.
+- Teclado completo de 88 teclas, A0–C8, con blancas/negras, acordes y nombres de referencia.
+- Distinción visual y accesible entre tecla físicamente pulsada y nota sostenida por pedal.
+- Actualización por tecla: los eventos se agrupan por frame y solo notifican a las notas cuyo estado cambió.
+- Capas visuales reservadas para nota esperada, correcta e incorrecta, sin implementar todavía evaluación musical.
 - Tema claro/oscuro, diseño adaptable y estados de error accionables.
 
 La aplicación no envía MIDI, no escucha salidas y no usa SysEx.
@@ -18,7 +22,7 @@ La aplicación no envía MIDI, no escucha salidas y no usa SysEx.
 ## Requisitos
 
 - Node.js 20.9 o superior.
-- Chrome o Edge reciente en Windows.
+- Chrome o Edge reciente en un sistema con Web MIDI disponible.
 - `localhost` o HTTPS; Web MIDI no funciona en un contexto HTTP inseguro.
 - NUX NPK-10 conectado por USB.
 
@@ -29,21 +33,24 @@ npm install
 npm run dev
 ```
 
-Abre `http://localhost:3000`, concede acceso MIDI y elige el NUX NPK-10. La selección se conserva solo en el perfil local del navegador.
+Abre `http://localhost:3000`, concede acceso MIDI y elige la entrada del piano. Puede aparecer como `Digital Piano` / `DREAM S.A.S.` en vez de `NUX NPK-10`; la selección se conserva solo en el perfil local del navegador.
 
 ## Arquitectura
 
 ```text
-src/app                         Página y shell de Next.js
-src/features/midi/domain        Parser y estado musical puros
-src/features/midi/infrastructure Adaptador Web MIDI y doble de pruebas
-src/features/midi/application   Controlador de conexión y diagnóstico
-src/features/midi/ui            Interfaz React
-src/core/storage                Repositorio y schema versionado de IndexedDB
-e2e                            Flujo completo de navegador
+src/app                              Página y shell de Next.js
+src/features/midi/domain             Parser y estado musical puros
+src/features/midi/infrastructure     Adaptador Web MIDI y doble de pruebas
+src/features/midi/application        Controlador de conexión y diagnóstico
+src/features/midi/ui                 Interfaz de conexión y diagnóstico
+src/features/keyboard/domain         Rango, geometría y capas visuales
+src/features/keyboard/application    Store MIDI incremental por tecla
+src/features/keyboard/ui             Teclado React responsive y accesible
+src/core/storage                     Repositorio y schema de IndexedDB
+e2e                                 Flujos completos de navegador
 ```
 
-El callback MIDI publica eventos de dominio de forma síncrona para futuros evaluadores. Solo el diagnóstico visual se agrupa con `requestAnimationFrame`, evitando renderizar React por cada mensaje.
+El callback MIDI publica eventos de dominio de forma síncrona. El teclado reutiliza el mismo reducer de performance, consolida ráfagas con `requestAnimationFrame` y mantiene una suscripción por nota; un acorde de tres notas no vuelve a renderizar las otras 85 teclas.
 
 ## Comprobaciones
 
@@ -51,15 +58,18 @@ El callback MIDI publica eventos de dominio de forma síncrona para futuros eval
 npm run lint
 npm run typecheck
 npm run test
+npm run test:coverage
 npm run build
 npm run test:e2e
 ```
 
 La regresión completa se ejecuta con `npm run test:regression`.
 
-Las pruebas de navegador usan una implementación Web MIDI inyectada y determinista: verifican el software sin fingir que certifican el cable, el driver o el teclado físico. Para cerrar esa validación, sigue [la lista de comprobación con hardware](./docs/MIDI-VALIDATION.md).
+Las pruebas de navegador usan una implementación Web MIDI inyectada y determinista. La Fase 1 también fue [validada con un NUX NPK-10 físico](./docs/MIDI-VALIDATION.md) en Linux y Chrome 151, donde el dispositivo se anunció como `Digital Piano`.
 
-Estado de la entrega: 136 pruebas unitarias/de integración y 2 flujos E2E en Chromium. La cobertura V8 es 83.77% de statements, 73.88% de branches, 90.49% de funciones y 84.11% de líneas.
+Estado de la entrega: 162 pruebas unitarias/de integración y 3 flujos E2E en Chromium. La cobertura V8 es 85.82% de statements, 76.30% de branches, 91.83% de funciones y 86.05% de líneas.
+
+Para verificar la Fase 2 con el piano físico, sigue [la secuencia exacta de validación](./docs/PHASE-2-VALIDATION.md).
 
 ## Privacidad
 

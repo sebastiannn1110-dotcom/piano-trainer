@@ -26,8 +26,8 @@ Entorno auditado: `/home/sebastian/Escritorio/nux piano`
 ## Riesgos conocidos
 
 - Web MIDI exige un navegador compatible, permiso explícito y un contexto seguro (`localhost` o HTTPS).
-- Firefox y Safari no ofrecen compatibilidad suficiente; se priorizan Chrome y Edge en Windows.
-- Una prueba simulada demuestra el flujo del navegador, pero el nombre exacto que Windows expone y la latencia física solo pueden verificarse con el NUX NPK-10 conectado.
+- Firefox y Safari no ofrecen compatibilidad suficiente; se priorizan Chrome y Edge en equipos con acceso Web MIDI.
+- El nombre expuesto por el sistema y el navegador no es necesariamente el comercial; debe tratarse como una identidad opaca y seleccionable.
 - El `id` de un puerto puede cambiar; la reconexión debe usar identidad normalizada de forma conservadora.
 - `requestMIDIAccess()` puede fallar por permiso, política del navegador o porque otro programa mantiene ocupado el puerto; cada caso se presenta sin simular una conexión.
 - La métrica «Entrega a la app» usa los relojes expuestos por el navegador. No representa la latencia acústica total tecla-a-sonido.
@@ -45,12 +45,26 @@ Entorno auditado: `/home/sebastian/Escritorio/nux piano`
 
 - Pruebas unitarias y de integración para almacenamiento, parser, nombres de nota, tiempos, sustain, estado por canal, identificación, gateway y controlador.
 - Pruebas de componente para todos los estados principales y la actualización diagnóstica.
-- Prueba Playwright del flujo permiso → conexión NUX → nota → pedal → desconexión → reconexión → recarga/persistencia.
+- Prueba Playwright del flujo permiso → selección `Digital Piano` → teclado virtual → pedal → desconexión → reconexión → recarga/persistencia.
+- Prueba Playwright independiente que conserva el reconocimiento del alias comercial `NUX NPK-10`.
 - Prueba Playwright del estado sin Web MIDI, accesibilidad automatizada y viewport de 320 px.
-- Total actual: 136 pruebas de Vitest y 2 flujos Playwright. Cobertura V8: 83.77% statements, 73.88% branches, 90.49% funciones y 84.11% líneas.
+- Total actual: 162 pruebas de Vitest y 3 flujos Playwright. Cobertura V8: 85.82% statements, 76.30% branches, 91.83% funciones y 86.05% líneas.
 
-La evidencia automatizada valida la ruta de software. La prueba física sigue separada en [docs/MIDI-VALIDATION.md](./docs/MIDI-VALIDATION.md), porque este entorno no tiene acceso al NUX ni a Windows.
+## Cierre físico de Fase 1
+
+El 24 de agosto de 2026 el usuario validó la Fase 1 con un NUX NPK-10 real en Linux y Chrome 151. USB lo anunció como `DREAM S.A.S. Digital Piano`, ALSA y la aplicación como `Digital Piano`; `aseqdump` recibió Note On, Note Off y velocity reales, y la aplicación abrió la entrada con estado «Piano conectado».
+
+La evidencia completa queda en [docs/MIDI-VALIDATION.md](./docs/MIDI-VALIDATION.md). El hallazgo confirma la decisión de no depender de una coincidencia exacta con `NUX NPK-10`.
+
+## Implementación de Fase 2
+
+- Layout inmutable A0–C8: 88 teclas, 52 blancas y 36 negras.
+- Store de performance fuera de React que reutiliza el reducer MIDI probado y conserva estado por canal.
+- Suscripciones por número de nota y publicación máxima de un frame; solo se notifican teclas cuyo estado final cambió.
+- Estado separado para pulsación física y sustain, con capas futuras `expected`, `correct` e `incorrect` preparadas pero sin lógica de evaluación.
+- Teclado neutral al desconectar, scroll horizontal local en móvil, tema claro/oscuro y señales de forma/patrón además del color.
+- Regresiones para Note On, Note Off, velocity cero, acordes, sustain, extremos, ráfagas, hot-plug y reconexión.
 
 ## Límite de esta entrega
 
-Solo Fase 0 y Fase 1. No se implementan pentagrama, teclado virtual, importación ni biblioteca.
+Solo Fases 0, 1 y 2. No se implementan pentagrama, canciones, evaluación, puntuación, OMR ni biblioteca.
