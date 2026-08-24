@@ -1,0 +1,217 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { buildExpectedTimeline } from "@/features/score/domain";
+import { parseMusicXml } from "./musicxml-parser";
+import {
+  createOsmdScoreRenderer,
+  resolveOsmdRuntime,
+} from "./osmd-score-renderer";
+
+const SIMPLE_SCORE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work><work-title>Dos notas</work-title></work>
+  <identification><creator type="composer">Prueba</creator></identification>
+  <part-list>
+    <score-part id="P1"><part-name>Piano</part-name></score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>1</divisions>
+        <key><fifths>0</fifths></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+        <clef><sign>G</sign><line>2</line></clef>
+      </attributes>
+      <note id="source-c4">
+        <pitch><step>C</step><octave>4</octave></pitch>
+        <duration>1</duration><voice>1</voice><type>quarter</type><staff>1</staff>
+      </note>
+      <note id="source-d4">
+        <pitch><step>D</step><octave>4</octave></pitch>
+        <duration>1</duration><voice>1</voice><type>quarter</type><staff>1</staff>
+      </note>
+      <forward><duration>2</duration></forward>
+    </measure>
+  </part>
+</score-partwise>`;
+
+const originalOffsetWidth = Object.getOwnPropertyDescriptor(
+  HTMLElement.prototype,
+  "offsetWidth",
+);
+const originalClientWidth = Object.getOwnPropertyDescriptor(
+  HTMLElement.prototype,
+  "clientWidth",
+);
+const originalGetBBox = Object.getOwnPropertyDescriptor(
+  SVGElement.prototype,
+  "getBBox",
+);
+const originalGetContext = Object.getOwnPropertyDescriptor(
+  HTMLCanvasElement.prototype,
+  "getContext",
+);
+const originalToDataUrl = Object.getOwnPropertyDescriptor(
+  HTMLCanvasElement.prototype,
+  "toDataURL",
+);
+const originalScrollIntoView = Object.getOwnPropertyDescriptor(
+  Element.prototype,
+  "scrollIntoView",
+);
+
+function restoreDescriptor(
+  target: object,
+  property: PropertyKey,
+  descriptor: PropertyDescriptor | undefined,
+): void {
+  if (descriptor === undefined) {
+    Reflect.deleteProperty(target, property);
+  } else {
+    Object.defineProperty(target, property, descriptor);
+  }
+}
+
+beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+    configurable: true,
+    get: () => 900,
+  });
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+    configurable: true,
+    get: () => 900,
+  });
+  Object.defineProperty(SVGElement.prototype, "getBBox", {
+    configurable: true,
+    value(this: SVGElement) {
+      return {
+        x: 0,
+        y: 0,
+        width: Math.max(8, (this.textContent?.length ?? 1) * 8),
+        height: 16,
+      };
+    },
+  });
+
+  const gradient = { addColorStop: vi.fn() };
+  const canvasContext = {
+    clearRect: vi.fn(),
+    createLinearGradient: vi.fn(() => gradient),
+    fillRect: vi.fn(),
+    measureText: vi.fn((text: string) => ({
+      width: text.length * 8,
+      actualBoundingBoxAscent: 10,
+      actualBoundingBoxDescent: 3,
+    })),
+    restore: vi.fn(),
+    save: vi.fn(),
+    scale: vi.fn(),
+  };
+  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+    configurable: true,
+    value: vi.fn(() => canvasContext),
+  });
+  Object.defineProperty(HTMLCanvasElement.prototype, "toDataURL", {
+    configurable: true,
+    value: vi.fn(() => "data:image/png;base64,AA=="),
+  });
+  Object.defineProperty(Element.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
+});
+
+afterAll(() => {
+  restoreDescriptor(HTMLElement.prototype, "offsetWidth", originalOffsetWidth);
+  restoreDescriptor(HTMLElement.prototype, "clientWidth", originalClientWidth);
+  restoreDescriptor(SVGElement.prototype, "getBBox", originalGetBBox);
+  restoreDescriptor(
+    HTMLCanvasElement.prototype,
+    "getContext",
+    originalGetContext,
+  );
+  restoreDescriptor(
+    HTMLCanvasElement.prototype,
+    "toDataURL",
+    originalToDataUrl,
+  );
+  restoreDescriptor(
+    Element.prototype,
+    "scrollIntoView",
+    originalScrollIntoView,
+  );
+});
+
+describe("OSMD score renderer", () => {
+  it("resolves direct and default-wrapped OSMD runtime exports defensively", () => {
+    class RuntimeConstructor {}
+    const direct = resolveOsmdRuntime({
+      OpenSheetMusicDisplay: RuntimeConstructor,
+    });
+    const wrapped = resolveOsmdRuntime({
+      default: { OpenSheetMusicDisplay: RuntimeConstructor },
+    });
+
+    expect(direct.OpenSheetMusicDisplay).toBe(RuntimeConstructor);
+    expect(wrapped.OpenSheetMusicDisplay).toBe(RuntimeConstructor);
+    expect(() => resolveOsmdRuntime({ default: {} })).toThrow(
+      "OpenSheetMusicDisplay runtime export is unavailable",
+    );
+  });
+
+  it("maps domain notes semantically and updates expected notes without rerendering", async () => {
+    const runtime = await import("opensheetmusicdisplay");
+    const score = parseMusicXml(SIMPLE_SCORE_XML, {
+      sourceName: "dos-notas.musicxml",
+    });
+    const timeline = buildExpectedTimeline(score);
+    const firstExpected = timeline[0];
+    const secondExpected = timeline[1];
+    expect(firstExpected).toBeDefined();
+    expect(secondExpected).toBeDefined();
+
+    const container = document.createElement("div");
+    document.body.append(container);
+    const renderer = createOsmdScoreRenderer(runtime, {
+      container,
+      score,
+      layout: { zoomPercent: 100, hand: "both", theme: "light" },
+    });
+
+    const loadResult = await renderer.load(SIMPLE_SCORE_XML);
+    expect(loadResult).toEqual({ mappedNoteCount: 2, unmappedNoteIds: [] });
+    const renderedSvg = container.querySelector("svg");
+    expect(renderedSvg).not.toBeNull();
+    expect(renderedSvg).toHaveAttribute("aria-hidden", "true");
+    expect(renderedSvg).toHaveAttribute("focusable", "false");
+
+    const firstResult = renderer.setExpected(firstExpected ?? null);
+    expect(firstResult).toMatchObject({
+      highlightedNoteIds: firstExpected?.noteIds,
+      unmappedNoteIds: [],
+      cursorPositioned: true,
+    });
+    expect(container.querySelector("svg")).toBe(renderedSvg);
+    expect(
+      container.querySelectorAll('[data-score-expected="true"]'),
+    ).toHaveLength(1);
+
+    const secondResult = renderer.setExpected(secondExpected ?? null);
+    expect(secondResult).toMatchObject({
+      highlightedNoteIds: secondExpected?.noteIds,
+      unmappedNoteIds: [],
+      cursorPositioned: true,
+    });
+    expect(container.querySelector("svg")).toBe(renderedSvg);
+    expect(
+      container.querySelectorAll('[data-score-expected="true"]'),
+    ).toHaveLength(1);
+
+    renderer.setExpected(null);
+    expect(
+      container.querySelectorAll('[data-score-expected="true"]'),
+    ).toHaveLength(0);
+    renderer.dispose();
+    renderer.dispose();
+    expect(container).toBeEmptyDOMElement();
+  });
+});

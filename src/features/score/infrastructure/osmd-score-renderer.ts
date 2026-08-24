@@ -1,0 +1,576 @@
+import type {
+  GraphicalNote,
+  IOSMDOptions,
+  MusicPartManagerIterator,
+  Note as OsmdNote,
+  OpenSheetMusicDisplay,
+} from "opensheetmusicdisplay";
+import {
+  createMusicalTime,
+  musicalTimeKey,
+  type ExpectedEvent,
+  type Score,
+  type ScoreNote,
+} from "@/features/score/domain";
+import type {
+  ScoreExpectedRenderResult,
+  ScoreRenderer,
+  ScoreRendererFactoryInput,
+  ScoreRendererLayout,
+  ScoreRendererLoadResult,
+  ScoreRendererTheme,
+} from "./score-renderer";
+
+const EXPECTED_ACCENT = "#6256D9";
+const MAX_CURSOR_STEPS = 100_000;
+const LIGHT_MUSIC_COLOR = "#1D1D1F";
+const DARK_MUSIC_COLOR = "#F5F5F7";
+
+type OsmdConstructor = typeof OpenSheetMusicDisplay;
+
+interface OsmdRuntimeApi {
+  readonly OpenSheetMusicDisplay: OsmdConstructor;
+}
+
+interface RuntimeRecord {
+  readonly OpenSheetMusicDisplay?: unknown;
+  readonly default?: unknown;
+  readonly opensheetmusicdisplay?: unknown;
+}
+
+interface SvgGraphicalNote extends GraphicalNote {
+  getSVGGElement?(): SVGGElement;
+}
+
+interface NoteCandidate {
+  readonly note: OsmdNote;
+  readonly strictKey: string;
+  readonly relaxedKey: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+/** Handles both Turbopack's CJS interop and native ESM's default-wrapped UMD. */
+export function resolveOsmdRuntime(moduleValue: unknown): OsmdRuntimeApi {
+  const candidates: unknown[] = [moduleValue];
+  if (isRecord(moduleValue)) {
+    candidates.push(moduleValue.default, moduleValue.opensheetmusicdisplay);
+  }
+
+  for (const candidate of candidates) {
+    if (!isRecord(candidate)) {
+      continue;
+    }
+    const constructor = (candidate as RuntimeRecord).OpenSheetMusicDisplay;
+    if (typeof constructor === "function") {
+      return { OpenSheetMusicDisplay: constructor as OsmdConstructor };
+    }
+  }
+
+  throw new Error("The OpenSheetMusicDisplay runtime export is unavailable");
+}
+
+function themeMusicColor(theme: ScoreRendererTheme): string {
+  return theme === "dark" ? DARK_MUSIC_COLOR : LIGHT_MUSIC_COLOR;
+}
+
+function osmdOptions(theme: ScoreRendererTheme): IOSMDOptions {
+  const musicColor = themeMusicColor(theme);
+  return {
+    autoResize: false,
+    backend: "svg",
+    cursorsOptions: [
+      {
+        type: 0,
+        color: EXPECTED_ACCENT,
+        alpha: 0.24,
+        follow: true,
+      },
+    ],
+    defaultColorLabel: musicColor,
+    defaultColorMusic: musicColor,
+    defaultColorRest: musicColor,
+    defaultColorStem: musicColor,
+    disableCursor: false,
+    drawCredits: false,
+    drawMeasureNumbers: true,
+    drawPartNames: false,
+    drawTitle: false,
+    followCursor: true,
+  };
+}
+
+function fractionKey(fraction: {
+  readonly Denominator: number;
+  GetExpandedNumerator(): number;
+}): string {
+  return musicalTimeKey(
+    createMusicalTime(
+      fraction.GetExpandedNumerator() * 4,
+      fraction.Denominator,
+    ),
+  );
+}
+
+function joinKey(parts: readonly (number | string)[]): string {
+  return parts.map((part) => encodeURIComponent(String(part))).join("|");
+}
+
+function domainNoteKeys(note: ScoreNote): {
+  readonly strictKey: string;
+  readonly relaxedKey: string;
+} {
+  const shared = [
+    note.sourceRef.partSourceId,
+    note.measureIndex,
+    musicalTimeKey(note.onset),
+    note.midiNumber,
+    musicalTimeKey(note.duration),
+  ] as const;
+  return {
+    strictKey: joinKey([
+      ...shared,
+      note.sourceRef.staffNumber,
+      note.sourceRef.voice,
+    ]),
+    relaxedKey: joinKey(shared),
+  };
+}
+
+function osmdNoteCandidate(note: OsmdNote): NoteCandidate | null {
+  if (note.isRest() || !Number.isFinite(note.halfTone)) {
+    return null;
+  }
+
+  const staff = note.ParentStaff;
+  const staffIndex = staff.ParentInstrument.Staves.indexOf(staff);
+  const voiceEntry = note.ParentVoiceEntry;
+  const partSourceId = staff.ParentInstrument.IdString;
+  const shared = [
+    partSourceId,
+    note.SourceMeasure.measureListIndex,
+    fractionKey(voiceEntry.Timestamp),
+    note.halfTone + 12,
+    fractionKey(note.Length),
+  ] as const;
+  return {
+    note,
+    strictKey: joinKey([
+      ...shared,
+      staffIndex + 1,
+      voiceEntry.ParentVoice.VoiceId,
+    ]),
+    relaxedKey: joinKey(shared),
+  };
+}
+
+function collectOsmdNotes(osmd: OpenSheetMusicDisplay): readonly NoteCandidate[] {
+  const notes: NoteCandidate[] = [];
+  for (const measure of osmd.Sheet.SourceMeasures) {
+    for (const verticalContainer of measure.VerticalSourceStaffEntryContainers) {
+      for (const staffEntry of verticalContainer.StaffEntries) {
+        if (staffEntry === undefined) {
+          continue;
+        }
+        for (const voiceEntry of staffEntry.VoiceEntries) {
+          for (const note of voiceEntry.Notes) {
+            const candidate = osmdNoteCandidate(note);
+            if (candidate !== null) {
+              notes.push(candidate);
+            }
+          }
+        }
+      }
+    }
+  }
+  return notes;
+}
+
+function pushCandidate(
+  index: Map<string, NoteCandidate[]>,
+  key: string,
+  candidate: NoteCandidate,
+): void {
+  const candidates = index.get(key) ?? [];
+  candidates.push(candidate);
+  index.set(key, candidates);
+}
+
+function takeUnusedCandidate(
+  candidates: readonly NoteCandidate[] | undefined,
+  usedNotes: ReadonlySet<OsmdNote>,
+): NoteCandidate | null {
+  return candidates?.find((candidate) => !usedNotes.has(candidate.note)) ?? null;
+}
+
+function cursorPositionKey(measureIndex: number, onsetKey: string): string {
+  return `${String(measureIndex)}|${onsetKey}`;
+}
+
+function iteratorPositionKey(iterator: MusicPartManagerIterator): string | null {
+  // OSMD 2.1.2's declaration promises an array, but a freshly reset iterator
+  // returns undefined until its first move. Treat that transient position as
+  // an unmappable cursor step instead of leaking the runtime mismatch.
+  const currentVoiceEntries = iterator.CurrentVoiceEntries as
+    | readonly unknown[]
+    | undefined;
+  if (
+    iterator.CurrentMeasureIndex < 0 ||
+    currentVoiceEntries === undefined ||
+    currentVoiceEntries.length === 0
+  ) {
+    return null;
+  }
+  return cursorPositionKey(
+    iterator.CurrentMeasureIndex,
+    fractionKey(iterator.CurrentRelativeInMeasureTimestamp),
+  );
+}
+
+function eventPositionKey(event: ExpectedEvent): string {
+  return cursorPositionKey(event.measureIndex, musicalTimeKey(event.onsetInMeasure));
+}
+
+function emptyExpectedResult(): ScoreExpectedRenderResult {
+  return {
+    highlightedNoteIds: Object.freeze([]),
+    unmappedNoteIds: Object.freeze([]),
+    cursorPositioned: false,
+  };
+}
+
+export class OsmdScoreRenderer implements ScoreRenderer {
+  private readonly osmd: OpenSheetMusicDisplay;
+  private layout: ScoreRendererLayout;
+  private loaded = false;
+  private disposed = false;
+  private currentExpected: ExpectedEvent | null = null;
+  private readonly sourceNoteByDomainId = new Map<string, OsmdNote>();
+  private highlightedSourceNotes: OsmdNote[] = [];
+  private readonly cursorStepByPosition = new Map<string, number>();
+  private currentCursorStep = 0;
+
+  constructor(
+    runtime: OsmdRuntimeApi,
+    private readonly container: HTMLElement,
+    private readonly score: Score,
+    layout: ScoreRendererLayout,
+  ) {
+    this.layout = layout;
+    this.osmd = new runtime.OpenSheetMusicDisplay(
+      container,
+      osmdOptions(layout.theme),
+    );
+    this.osmd.Zoom = layout.zoomPercent / 100;
+  }
+
+  async load(musicXml: string): Promise<ScoreRendererLoadResult> {
+    this.assertUsable();
+    await this.osmd.load(musicXml, this.score.title);
+    this.assertUsable();
+
+    this.applyHandVisibility();
+    this.osmd.render();
+    this.loaded = true;
+    this.enableCursor();
+    this.decorateSvg();
+    const result = this.rebuildNoteMapping();
+    this.rebuildCursorIndex();
+    return result;
+  }
+
+  updateLayout(layout: ScoreRendererLayout): void {
+    this.assertUsable();
+    const themeChanged = layout.theme !== this.layout.theme;
+    const handChanged = layout.hand !== this.layout.hand;
+    const zoomChanged = layout.zoomPercent !== this.layout.zoomPercent;
+    this.layout = layout;
+
+    if (!this.loaded || (!themeChanged && !handChanged && !zoomChanged)) {
+      return;
+    }
+
+    if (themeChanged) {
+      this.osmd.setOptions(osmdOptions(layout.theme));
+    }
+    if (handChanged) {
+      this.applyHandVisibility();
+    }
+    if (zoomChanged) {
+      this.osmd.Zoom = layout.zoomPercent / 100;
+    }
+    this.rerender(true);
+  }
+
+  setExpected(event: ExpectedEvent | null): ScoreExpectedRenderResult {
+    if (this.disposed || !this.loaded) {
+      this.currentExpected = event;
+      return emptyExpectedResult();
+    }
+
+    this.clearExpectedHighlight();
+    this.currentExpected = event;
+    if (event === null) {
+      this.osmd.cursor?.hide();
+      return emptyExpectedResult();
+    }
+
+    const highlightedNoteIds: string[] = [];
+    const unmappedNoteIds: string[] = [];
+    for (const noteId of event.noteIds) {
+      const sourceNote = this.sourceNoteByDomainId.get(noteId);
+      if (sourceNote === undefined) {
+        unmappedNoteIds.push(noteId);
+        continue;
+      }
+
+      const graphicalNote = this.graphicalNoteFor(sourceNote);
+      if (graphicalNote === null) {
+        unmappedNoteIds.push(noteId);
+        continue;
+      }
+
+      graphicalNote.setColor(EXPECTED_ACCENT, {
+        applyToFlag: true,
+        applyToLedgerLines: true,
+        applyToModifiers: true,
+        applyToNoteheads: true,
+        applyToStem: true,
+      });
+      const group = (graphicalNote as SvgGraphicalNote).getSVGGElement?.();
+      group?.classList.add("osmd-expected-note");
+      group?.setAttribute("data-score-expected", "true");
+      this.highlightedSourceNotes.push(sourceNote);
+      highlightedNoteIds.push(noteId);
+    }
+
+    return {
+      highlightedNoteIds: Object.freeze(highlightedNoteIds),
+      unmappedNoteIds: Object.freeze(unmappedNoteIds),
+      cursorPositioned: this.moveCursorTo(event),
+    };
+  }
+
+  resize(): void {
+    if (!this.disposed && this.loaded) {
+      this.rerender(true);
+    }
+  }
+
+  dispose(): void {
+    if (this.disposed) {
+      return;
+    }
+    this.disposed = true;
+    this.sourceNoteByDomainId.clear();
+    this.cursorStepByPosition.clear();
+    this.highlightedSourceNotes = [];
+    try {
+      this.osmd.cursor?.Dispose();
+    } catch {
+      // A failed or interrupted load may not have attached a cursor node.
+    }
+    try {
+      this.osmd.clear();
+    } catch {
+      // Cleanup must remain idempotent after partial OSMD initialization.
+    }
+    this.container.replaceChildren();
+  }
+
+  private assertUsable(): void {
+    if (this.disposed) {
+      throw new DOMException("Score rendering was cancelled", "AbortError");
+    }
+  }
+
+  private decorateSvg(): void {
+    for (const svg of this.container.querySelectorAll("svg")) {
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("focusable", "false");
+      svg.setAttribute("role", "presentation");
+    }
+  }
+
+  private applyHandVisibility(): void {
+    const sourcePartIdByDomainPartId = new Map(
+      this.score.parts.map((part) => [part.id, part.sourcePartId] as const),
+    );
+    const domainStaffBySource = new Map(
+      this.score.staves.map((staff) => [
+        joinKey([
+          sourcePartIdByDomainPartId.get(staff.partId) ?? staff.partId,
+          staff.number,
+        ]),
+        staff,
+      ] as const),
+    );
+
+    for (const instrument of this.osmd.Sheet.Instruments) {
+      for (const [staffIndex, staff] of instrument.Staves.entries()) {
+        const domainStaff = domainStaffBySource.get(
+          joinKey([instrument.IdString, staffIndex + 1]),
+        );
+        const hand = domainStaff?.hand.value ?? "unknown";
+        staff.Visible =
+          this.layout.hand === "both" ||
+          hand === "unknown" ||
+          hand === this.layout.hand;
+      }
+    }
+  }
+
+  private rebuildNoteMapping(): ScoreRendererLoadResult {
+    this.sourceNoteByDomainId.clear();
+    const candidates = collectOsmdNotes(this.osmd);
+    const strictIndex = new Map<string, NoteCandidate[]>();
+    const relaxedIndex = new Map<string, NoteCandidate[]>();
+    for (const candidate of candidates) {
+      pushCandidate(strictIndex, candidate.strictKey, candidate);
+      pushCandidate(relaxedIndex, candidate.relaxedKey, candidate);
+    }
+
+    const usedNotes = new Set<OsmdNote>();
+    const unmappedNoteIds: string[] = [];
+    for (const measure of this.score.measures) {
+      for (const event of measure.events) {
+        if (event.kind !== "note") {
+          continue;
+        }
+        const keys = domainNoteKeys(event);
+        const candidate =
+          takeUnusedCandidate(strictIndex.get(keys.strictKey), usedNotes) ??
+          takeUnusedCandidate(relaxedIndex.get(keys.relaxedKey), usedNotes);
+        if (candidate === null) {
+          unmappedNoteIds.push(event.id);
+          continue;
+        }
+        usedNotes.add(candidate.note);
+        this.sourceNoteByDomainId.set(event.id, candidate.note);
+      }
+    }
+
+    return {
+      mappedNoteCount: this.sourceNoteByDomainId.size,
+      unmappedNoteIds: Object.freeze(unmappedNoteIds),
+    };
+  }
+
+  private enableCursor(): void {
+    this.osmd.enableOrDisableCursors(true);
+    this.osmd.FollowCursor = true;
+    this.osmd.cursor?.hide();
+  }
+
+  private rebuildCursorIndex(): void {
+    this.cursorStepByPosition.clear();
+    const cursor = this.osmd.cursor;
+    if (cursor === undefined) {
+      return;
+    }
+
+    cursor.reset();
+    cursor.hide();
+    this.currentCursorStep = 0;
+    const iterator = cursor.Iterator.clone();
+    let step = 0;
+    while (step < MAX_CURSOR_STEPS) {
+      const key = iteratorPositionKey(iterator);
+      if (key !== null && !this.cursorStepByPosition.has(key)) {
+        this.cursorStepByPosition.set(key, step);
+      }
+      if (iterator.EndReached) {
+        break;
+      }
+      const previousMeasure = iterator.CurrentMeasureIndex;
+      const previousTimestamp = iterator.CurrentSourceTimestamp.RealValue;
+      iterator.moveToNextVisibleVoiceEntry(false);
+      if (
+        iterator.CurrentMeasureIndex === previousMeasure &&
+        iterator.CurrentSourceTimestamp.RealValue === previousTimestamp
+      ) {
+        break;
+      }
+      step += 1;
+    }
+  }
+
+  private graphicalNoteFor(sourceNote: OsmdNote): GraphicalNote | null {
+    try {
+      return this.osmd.EngravingRules.GNote(sourceNote) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private clearExpectedHighlight(): void {
+    const musicColor = themeMusicColor(this.layout.theme);
+    for (const sourceNote of this.highlightedSourceNotes) {
+      const graphicalNote = this.graphicalNoteFor(sourceNote);
+      if (graphicalNote === null) {
+        continue;
+      }
+      graphicalNote.setColor(musicColor, {
+        applyToFlag: true,
+        applyToLedgerLines: true,
+        applyToModifiers: true,
+        applyToNoteheads: true,
+        applyToStem: true,
+      });
+      const group = (graphicalNote as SvgGraphicalNote).getSVGGElement?.();
+      group?.classList.remove("osmd-expected-note");
+      group?.removeAttribute("data-score-expected");
+    }
+    this.highlightedSourceNotes = [];
+  }
+
+  private moveCursorTo(event: ExpectedEvent): boolean {
+    const cursor = this.osmd.cursor;
+    const targetStep = this.cursorStepByPosition.get(eventPositionKey(event));
+    if (cursor === undefined || targetStep === undefined) {
+      cursor?.hide();
+      return false;
+    }
+
+    this.osmd.FollowCursor = false;
+    while (this.currentCursorStep < targetStep) {
+      cursor.next();
+      this.currentCursorStep += 1;
+    }
+    while (this.currentCursorStep > targetStep) {
+      cursor.previous();
+      this.currentCursorStep -= 1;
+    }
+    this.osmd.FollowCursor = true;
+    cursor.show();
+    return true;
+  }
+
+  private rerender(preserveScroll: boolean): void {
+    const expected = this.currentExpected;
+    this.highlightedSourceNotes = [];
+    this.currentExpected = null;
+    if (preserveScroll) {
+      this.osmd.renderAndScrollBack();
+    } else {
+      this.osmd.render();
+    }
+    this.decorateSvg();
+    this.rebuildCursorIndex();
+    this.setExpected(expected);
+  }
+}
+
+export function createOsmdScoreRenderer(
+  runtimeModule: unknown,
+  input: ScoreRendererFactoryInput,
+): ScoreRenderer {
+  return new OsmdScoreRenderer(
+    resolveOsmdRuntime(runtimeModule),
+    input.container,
+    input.score,
+    input.layout,
+  );
+}

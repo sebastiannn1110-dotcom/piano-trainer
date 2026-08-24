@@ -1,0 +1,328 @@
+import { StrictMode } from "react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  buildExpectedTimeline,
+  type ExpectedEvent,
+  type Score,
+} from "@/features/score/domain";
+import { parseMusicXml } from "@/features/score/infrastructure/musicxml-parser";
+import type {
+  ScoreRenderer,
+  ScoreRendererFactory,
+  ScoreRendererLoadResult,
+} from "@/features/score/infrastructure/score-renderer";
+import { OsmdScoreView } from "./osmd-score-view";
+
+const SCORE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work><work-title>Dos notas</work-title></work>
+  <identification><creator type="composer">Prueba</creator></identification>
+  <part-list>
+    <score-part id="P1"><part-name>Piano</part-name></score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>1</divisions>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+        <clef><sign>G</sign><line>2</line></clef>
+      </attributes>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type></note>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type></note>
+      <forward><duration>2</duration></forward>
+    </measure>
+  </part>
+</score-partwise>`;
+
+interface FakeRendererHarness {
+  readonly renderer: ScoreRenderer;
+  readonly load: ReturnType<typeof vi.fn>;
+  readonly updateLayout: ReturnType<typeof vi.fn>;
+  readonly setExpected: ReturnType<typeof vi.fn>;
+  readonly resize: ReturnType<typeof vi.fn>;
+  readonly dispose: ReturnType<typeof vi.fn>;
+  readonly surface: HTMLElement;
+}
+
+function expectedEvent(score: Score, index = 0): ExpectedEvent {
+  const event = buildExpectedTimeline(score)[index];
+  if (event === undefined) {
+    throw new Error(`Fixture has no expected event at index ${String(index)}`);
+  }
+  return event;
+}
+
+function createFakeRenderer(
+  surface: HTMLElement,
+  label: string,
+  loadImplementation: (xml: string) => Promise<ScoreRendererLoadResult> =
+    async () => ({ mappedNoteCount: 2, unmappedNoteIds: [] }),
+): FakeRendererHarness {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("data-fake-renderer", label);
+  svg.setAttribute("aria-hidden", "true");
+  surface.append(svg);
+
+  const load = vi.fn(loadImplementation);
+  const updateLayout = vi.fn();
+  const setExpected = vi.fn(() => ({
+    highlightedNoteIds: [],
+    unmappedNoteIds: [],
+    cursorPositioned: true,
+  }));
+  const resize = vi.fn();
+  const dispose = vi.fn(() => surface.replaceChildren());
+  return {
+    renderer: { load, updateLayout, setExpected, resize, dispose },
+    load,
+    updateLayout,
+    setExpected,
+    resize,
+    dispose,
+    surface,
+  };
+}
+
+function deferred<T>() {
+  let resolvePromise: ((value: T) => void) | undefined;
+  const promise = new Promise<T>((resolve) => {
+    resolvePromise = resolve;
+  });
+  return {
+    promise,
+    resolve(value: T) {
+      resolvePromise?.(value);
+    },
+  };
+}
+
+class ControlledResizeObserver implements ResizeObserver {
+  static latest: ControlledResizeObserver | null = null;
+  readonly observe = vi.fn();
+  readonly unobserve = vi.fn();
+  readonly disconnect = vi.fn();
+
+  constructor(
+    private readonly callback: ResizeObserverCallback,
+  ) {
+    ControlledResizeObserver.latest = this;
+  }
+
+  emit(width: number): void {
+    this.callback(
+      [{ contentRect: { width } } as ResizeObserverEntry],
+      this,
+    );
+  }
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  ControlledResizeObserver.latest = null;
+});
+
+describe("OsmdScoreView", () => {
+  it("exposes an accessible score, updates expected/layout state without reload, and debounces resize", async () => {
+    vi.stubGlobal("ResizeObserver", ControlledResizeObserver);
+    const score = parseMusicXml(SCORE_XML, { sourceName: "dos-notas.musicxml" });
+    const firstExpected = expectedEvent(score);
+    const secondExpected = expectedEvent(score, 1);
+    const instances: FakeRendererHarness[] = [];
+    const factory: ScoreRendererFactory = async ({ container }) => {
+      const instance = createFakeRenderer(container, "primary");
+      instances.push(instance);
+      return instance.renderer;
+    };
+
+    const { rerender } = render(
+      <OsmdScoreView
+        score={score}
+        musicXml={SCORE_XML}
+        expectedEvent={firstExpected}
+        zoomPercent={100}
+        hand="both"
+        rendererFactory={factory}
+      />,
+    );
+
+    const root = screen.getByTestId("score-renderer");
+    expect(root).toHaveAttribute("data-render-state", "loading");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Preparando la partitura",
+    );
+    await waitFor(() => {
+      expect(root).toHaveAttribute("data-render-state", "ready");
+    });
+
+    const image = screen.getByRole("img");
+    expect(image).toHaveAccessibleName("Partitura: Dos notas");
+    expect(image).toHaveAccessibleDescription(
+      /Partitura Dos notas, de Prueba\. 1 compases y 1 pentagramas\./,
+    );
+    expect(root).toHaveAttribute("data-current-event-id", firstExpected.id);
+    const expectedSummary = screen.getByTestId("score-expected-summary");
+    expect(expectedSummary).toHaveTextContent("Esperado · compás 1, pulso 1");
+    expect(expectedSummary.firstElementChild).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(instances).toHaveLength(1);
+    expect(instances[0]?.load).toHaveBeenCalledWith(SCORE_XML);
+    expect(instances[0]?.setExpected).toHaveBeenLastCalledWith(firstExpected);
+
+    const activeSvg = document.querySelector('[data-fake-renderer="primary"]');
+    rerender(
+      <OsmdScoreView
+        score={score}
+        musicXml={SCORE_XML}
+        expectedEvent={secondExpected}
+        zoomPercent={120}
+        hand="right"
+        rendererFactory={factory}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(instances[0]?.setExpected).toHaveBeenLastCalledWith(secondExpected);
+      expect(instances[0]?.updateLayout).toHaveBeenLastCalledWith({
+        zoomPercent: 120,
+        hand: "right",
+        theme: "light",
+      });
+    });
+    expect(instances).toHaveLength(1);
+    expect(document.querySelector('[data-fake-renderer="primary"]')).toBe(
+      activeSvg,
+    );
+    expect(root).toHaveAttribute("data-current-event-id", secondExpected.id);
+
+    act(() => {
+      ControlledResizeObserver.latest?.emit(700);
+      ControlledResizeObserver.latest?.emit(720);
+    });
+    expect(instances[0]?.resize).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(instances[0]?.resize).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("keeps the last valid SVG visible when a replacement document fails", async () => {
+    const firstScore = parseMusicXml(SCORE_XML);
+    const secondXml = SCORE_XML.replace("Dos notas", "Partitura rota");
+    const secondScore = parseMusicXml(secondXml);
+    const instances: FakeRendererHarness[] = [];
+    const factory: ScoreRendererFactory = async ({ container, score }) => {
+      const instance = createFakeRenderer(
+        container,
+        score.id,
+        score.id === secondScore.id
+          ? async () => {
+              throw new Error("SVG backend rejected the document");
+            }
+          : undefined,
+      );
+      instances.push(instance);
+      return instance.renderer;
+    };
+
+    const { rerender } = render(
+      <OsmdScoreView
+        score={firstScore}
+        musicXml={SCORE_XML}
+        expectedEvent={expectedEvent(firstScore)}
+        zoomPercent={100}
+        hand="both"
+        rendererFactory={factory}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("score-renderer")).toHaveAttribute(
+        "data-render-state",
+        "ready",
+      );
+    });
+
+    const validSvg = document.querySelector(
+      `[data-fake-renderer="${firstScore.id}"]`,
+    );
+    rerender(
+      <OsmdScoreView
+        score={secondScore}
+        musicXml={secondXml}
+        expectedEvent={expectedEvent(secondScore)}
+        zoomPercent={100}
+        hand="both"
+        rendererFactory={factory}
+      />,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "SVG backend rejected the document",
+    );
+    expect(document.querySelector(`[data-fake-renderer="${firstScore.id}"]`)).toBe(
+      validSvg,
+    );
+    expect(document.querySelector(`[data-fake-renderer="${secondScore.id}"]`)).toBeNull();
+    expect(instances[0]?.dispose).not.toHaveBeenCalled();
+    expect(instances[1]?.dispose).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("img")).toHaveAccessibleName("Partitura: Dos notas");
+  });
+
+  it("disposes the stale Strict Mode renderer and commits only the newest generation", async () => {
+    const score = parseMusicXml(SCORE_XML);
+    const gates: ReturnType<typeof deferred<ScoreRendererLoadResult>>[] = [];
+    const instances: FakeRendererHarness[] = [];
+    const factory: ScoreRendererFactory = async ({ container }) => {
+      const gate = deferred<ScoreRendererLoadResult>();
+      const instance = createFakeRenderer(
+        container,
+        `generation-${String(instances.length + 1)}`,
+        async () => gate.promise,
+      );
+      gates.push(gate);
+      instances.push(instance);
+      return instance.renderer;
+    };
+
+    render(
+      <StrictMode>
+        <OsmdScoreView
+          score={score}
+          musicXml={SCORE_XML}
+          expectedEvent={expectedEvent(score)}
+          zoomPercent={100}
+          hand="both"
+          rendererFactory={factory}
+        />
+      </StrictMode>,
+    );
+    await waitFor(() => expect(instances).toHaveLength(2));
+
+    await act(async () => {
+      gates[1]?.resolve({ mappedNoteCount: 2, unmappedNoteIds: [] });
+      await gates[1]?.promise;
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("score-renderer")).toHaveAttribute(
+        "data-render-state",
+        "ready",
+      );
+    });
+    expect(
+      document.querySelector('[data-fake-renderer="generation-2"]'),
+    ).toBeInTheDocument();
+
+    await act(async () => {
+      gates[0]?.resolve({ mappedNoteCount: 2, unmappedNoteIds: [] });
+      await gates[0]?.promise;
+    });
+    await waitFor(() => {
+      expect(instances[0]?.dispose).toHaveBeenCalledTimes(1);
+    });
+    expect(
+      document.querySelector('[data-fake-renderer="generation-1"]'),
+    ).not.toBeInTheDocument();
+    expect(instances[1]?.dispose).not.toHaveBeenCalled();
+  });
+});
