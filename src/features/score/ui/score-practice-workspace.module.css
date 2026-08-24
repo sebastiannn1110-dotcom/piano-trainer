@@ -203,7 +203,7 @@
 .navigation .playButton {
   border-color: var(--accent);
   background: var(--accent);
-  color: white;
+  color: var(--background);
 }
 
 .positionControls {

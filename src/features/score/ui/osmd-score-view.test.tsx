@@ -157,6 +157,7 @@ describe("OsmdScoreView", () => {
 
     const image = screen.getByRole("img");
     expect(image).toHaveAccessibleName("Partitura: Dos notas");
+    expect(image).toHaveAttribute("tabindex", "0");
     expect(image).toHaveAccessibleDescription(
       /Partitura Dos notas, de Prueba\. 1 compases y 1 pentagramas\./,
     );

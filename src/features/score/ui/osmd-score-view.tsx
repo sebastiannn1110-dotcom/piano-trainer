@@ -313,6 +313,7 @@ export function OsmdScoreView({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         aria-busy={viewState.status === "loading"}
+        tabIndex={0}
       >
         <span className={styles.srOnly} id={titleId}>
           Partitura: {renderedScore.title}
