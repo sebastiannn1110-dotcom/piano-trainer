@@ -7,7 +7,7 @@ Aplicación local de aprendizaje de piano optimizada para un NUX NPK-10 por USB 
 - Detección honesta de compatibilidad, contexto seguro y estado del permiso MIDI.
 - Solicitud de acceso iniciada por el usuario y sin solicitar SysEx.
 - Enumeración de entradas, identificación conservadora del NUX NPK-10 y selección manual cuando hay ambigüedad.
-- Apertura, desconexión, hot-plug, reconexión y restauración de la selección mediante IndexedDB.
+- Apertura explícita y verificada (`connected / open`), listener único, desconexión, hot-plug, reconexión y restauración de la selección mediante IndexedDB.
 - «Desconectar y olvidar» persiste la decisión y evita una reapertura automática hasta que se vuelva a elegir una entrada.
 - Lectura en tiempo real de notas, velocidad, canal, sustain, notas pulsadas/sonando, bytes y métricas del navegador.
 - Parser normalizado para mensajes de canal y sistema en tiempo real; Note On con velocidad cero se interpreta como Note Off.
@@ -15,6 +15,7 @@ Aplicación local de aprendizaje de piano optimizada para un NUX NPK-10 por USB 
 - Distinción visual y accesible entre tecla físicamente pulsada y nota sostenida por pedal.
 - Actualización por tecla: los eventos se agrupan por frame y solo notifican a las notas cuyo estado cambió.
 - Capas visuales reservadas para nota esperada, correcta e incorrecta, sin implementar todavía evaluación musical.
+- Diagnóstico visible de dispositivo, fabricante, estado físico, puerto, listener y contador de eventos.
 - Tema claro/oscuro, diseño adaptable y estados de error accionables.
 
 La aplicación no envía MIDI, no escucha salidas y no usa SysEx.
@@ -65,9 +66,9 @@ npm run test:e2e
 
 La regresión completa se ejecuta con `npm run test:regression`.
 
-Las pruebas de navegador usan una implementación Web MIDI inyectada y determinista. La Fase 1 también fue [validada con un NUX NPK-10 físico](./docs/MIDI-VALIDATION.md) en Linux y Chrome 151, donde el dispositivo se anunció como `Digital Piano`.
+Las pruebas de navegador usan una implementación Web MIDI inyectada que comienza en el estado real `connected / closed` y solo entrega eventos después de `open()`. Con el NUX físico se validaron [USB, ALSA, mensajes y descubrimiento Web MIDI](./docs/MIDI-VALIDATION.md) en Linux y Chrome 151; la revalidación física dentro de la aplicación después de la corrección de apertura sigue pendiente.
 
-Estado de la entrega: 162 pruebas unitarias/de integración y 3 flujos E2E en Chromium. La cobertura V8 es 85.82% de statements, 76.30% de branches, 91.83% de funciones y 86.05% de líneas.
+Estado de la entrega: 184 pruebas unitarias/de integración y 4 flujos E2E en Chromium. La cobertura V8 es 86.23% de statements, 77.46% de branches, 92.42% de funciones y 86.36% de líneas.
 
 Para verificar la Fase 2 con el piano físico, sigue [la secuencia exacta de validación](./docs/PHASE-2-VALIDATION.md).
 

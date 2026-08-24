@@ -2,9 +2,12 @@
 
 ## Estado
 
-**Fase 1 validada con hardware real el 24 de agosto de 2026.**
+**Fase 1 validada con hardware real el 24 de agosto de 2026 para USB, ALSA, emisión MIDI y descubrimiento Web MIDI.**
 
-La validación se realizó en Linux con un NUX NPK-10 físico y Chrome 151. Confirma el recorrido completo desde la tecla y el USB hasta la entrada Web MIDI que consume la aplicación.
+La validación se realizó en Linux con un NUX NPK-10 físico y Chrome 151. Posteriormente, durante Fase 2, se descubrió que la aplicación publicaba «Piano conectado / Escuchando» sin comprobar que `MIDIInput.connection` fuera realmente `open`. Por tanto, la evidencia física anterior **no certifica el lifecycle operativo de la aplicación corregida**.
+
+- **Automated regression after `open()` fix: PASS.**
+- **Physical hardware re-validation after `open()` fix: PENDING.**
 
 ## Evidencia física registrada
 
@@ -14,10 +17,28 @@ La validación se realizó en Linux con un NUX NPK-10 físico y Chrome 151. Conf
 | ALSA | La entrada apareció como `Digital Piano`. |
 | MIDI nativo | `aseqdump -p 20:0` recibió Note On, Note Off y velocity reales desde el piano. |
 | Web MIDI | Chrome 151 concedió acceso al dispositivo. |
-| Aplicación | La lista mostró `Digital Piano`; se pudo seleccionar y el estado cambió a «Piano conectado». |
-| Escucha | La entrada quedó abierta y recibiendo mensajes en tiempo real. |
+| Aplicación anterior | La lista mostró `Digital Piano` y permitió seleccionarlo, pero el estado «Piano conectado» era un falso positivo: el puerto seguía `closed`. |
+| Apertura manual en Chrome | `await input.open()` cambió el puerto de `connected / closed` a `connected / open`; el listener manual recibió mensajes reales. |
+| Aplicación corregida | El software y sus regresiones exigen `connected / open` y listener activo; la comprobación posterior con el NUX real está pendiente. |
 
-Resultado: **APROBADA — Fase 1 cerrada con NUX NPK-10 real.**
+Resultado: **hardware, transporte, mensajes y descubrimiento físico APROBADOS; reapertura/escucha dentro de la aplicación corregida PENDIENTE de revalidación física.**
+
+## Corrección del falso estado operativo
+
+La causa estaba en el controlador: sí esperaba `input.open()`, pero después fabricaba `connection: "open"` en su snapshot sin leer y validar el descriptor nativo. Además, el doble de pruebas siempre terminaba la apertura con éxito y entregaba mensajes incluso cuando el puerto estaba cerrado, por lo que no reproducía la condición física.
+
+El contrato corregido es:
+
+```text
+seleccionar entrada actual
+→ mostrar Abriendo entrada MIDI…
+→ await input.open()
+→ confirmar state=connected y connection=open
+→ instalar un único listener
+→ publicar Piano conectado / Escuchando
+```
+
+Si cualquiera de esas condiciones falla, el panel conserva `Listener: inactivo`, muestra error y permite **Reintentar apertura**. Un objeto `MIDIInput` viejo no se reutiliza tras hot-plug aunque Chrome conserve el mismo ID.
 
 ## Identidad real del dispositivo
 
@@ -33,9 +54,9 @@ Si el identificador asignado por el navegador cambia, la selección se restaura 
 
 ## Alcance de la evidencia automatizada
 
-La regresión usa implementaciones deterministas de Web MIDI. Cubre tanto el alias comercial `NUX NPK-10` como la identidad real genérica `Digital Piano` / `DREAM S.A.S.`, e incluye permiso, selección, mensajes, sustain, desconexión, reconexión y persistencia de extremo a extremo dentro del navegador.
+La regresión usa implementaciones deterministas de Web MIDI que comienzan en el estado físico observado `connected / closed`. Cubre tanto el alias comercial `NUX NPK-10` como la identidad real genérica `Digital Piano` / `DREAM S.A.S.`, e incluye apertura pendiente, confirmación `open`, fallo y reintento, listener único, mensajes, sustain, carreras asíncronas, desconexión, nueva instancia al reconectar y persistencia de extremo a extremo dentro del navegador.
 
-La simulación verifica el contrato de software; la evidencia física anterior certifica por separado el cable, el dispositivo, ALSA, el acceso del navegador y la apertura real de la entrada en este equipo. La métrica visual de latencia sigue siendo una estimación del navegador, no una medición acústica tecla-a-sonido.
+La simulación verifica el contrato de software; la evidencia física certifica por separado el cable, el dispositivo, ALSA, los mensajes y que Chrome puede abrir manualmente la entrada. Solo la nueva ejecución por el usuario puede certificar el recorrido completo dentro de la aplicación corregida. La métrica visual de latencia sigue siendo una estimación del navegador, no una medición acústica tecla-a-sonido.
 
 ## Lista de comprobación física reutilizable
 
@@ -44,7 +65,7 @@ Esta lista queda como regresión manual general. Para comprobar iluminación, ac
 | Prueba | Acción | Resultado esperado |
 | --- | --- | --- |
 | Detección | Conectar el NUX | Aparece una entrada MIDI, aunque su nombre sea genérico como `Digital Piano` |
-| Selección | Elegir la entrada | Estado «Piano conectado» y puerto abierto |
+| Selección | Elegir la entrada | Primero «Abriendo entrada MIDI…»; después `Estado físico: connected`, `Puerto: open`, `Listener: activo` y solo entonces «Piano conectado / Escuchando» |
 | Nota central | Tocar Do central | `C4`, número MIDI `60`, canal y velocity reales |
 | Note Off | Soltar la tecla | Evento «Liberada C4» y cero notas pulsadas |
 | Velocity | Tocar suave y fuerte | El valor aumenta de forma coherente entre 1 y 127 |
@@ -52,7 +73,7 @@ Esta lista queda como regresión manual general. Para comprobar iluminación, ac
 | Sustain | Presionar CC64, soltar notas, liberar pedal | Las notas dejan de estar pulsadas pero siguen sonando hasta liberar el pedal |
 | Canales | Cambiar el canal de transmisión si procede | El canal mostrado coincide; se aceptan los 16 canales |
 | Hot-plug | Desconectar el cable con una lectura visible | «Piano desconectado» y estado musical limpio |
-| Reconexión | Volver a conectar | Reconexión automática solo cuando la identidad guardada es inequívoca |
+| Reconexión | Volver a conectar | Nueva resolución y apertura real; `Puerto: open`, un listener activo y reconexión automática solo cuando la identidad guardada es inequívoca |
 | Persistencia | Recargar el navegador | La entrada guardada vuelve a abrirse si el permiso sigue concedido |
 | Olvidar | Pulsar «Desconectar y olvidar» | El puerto se cierra y no se reabre, incluso tras recargar, hasta elegirlo manualmente |
 | Carga | Tocar escalas/acordes rápidos durante 30 s | Conteo continuo, interfaz fluida y sin errores en consola |

@@ -40,21 +40,23 @@ Entorno auditado: `/home/sebastian/Escritorio/nux piano`
 - La primera pasada de accesibilidad E2E encontró un contraste de 4.38:1 en un texto de estado. Se ajustaron los colores y la segunda pasada quedó sin infracciones WCAG 2 A/AA detectables por Axe.
 - Se protegió «Desconectar y olvidar» frente al `statechange` que algunos navegadores emiten al cerrar el puerto. La supresión automática se conserva en IndexedDB y los fallos de cierre se mantienen para reintento, con aviso visible.
 - La revisión independiente encontró carreras entre desmontaje/reinicio, lecturas antiguas atribuidas a otro teclado, resets de sustain incompletos, identidades anónimas ambiguas y revocación de permiso. Se añadieron invariantes y pruebas diferidas para cada caso antes de la regresión final.
+- La validación física de Fase 2 reveló que el controlador esperaba `open()`, pero luego fabricaba `connection: open` sin confirmar el descriptor nativo. Los fakes siempre abrían con éxito y emitían aun cerrados, ocultando el falso estado. El lifecycle ahora exige `connected / open`, instala el listener después de comprobarlo y filtra por referencia viva, no solo por ID.
 
 ## Evidencia automatizada
 
 - Pruebas unitarias y de integración para almacenamiento, parser, nombres de nota, tiempos, sustain, estado por canal, identificación, gateway y controlador.
 - Pruebas de componente para todos los estados principales y la actualización diagnóstica.
-- Prueba Playwright del flujo permiso → selección `Digital Piano` → teclado virtual → pedal → desconexión → reconexión → recarga/persistencia.
+- Prueba Playwright del flujo `connected / closed` → opening diferido → `open` → listener → `Digital Piano` → teclado virtual → pedal → desconexión → nueva instancia → reapertura → recarga/persistencia.
+- Prueba Playwright independiente de fallo de `open()`, ausencia de estado optimista y reintento explícito.
 - Prueba Playwright independiente que conserva el reconocimiento del alias comercial `NUX NPK-10`.
 - Prueba Playwright del estado sin Web MIDI, accesibilidad automatizada y viewport de 320 px.
-- Total actual: 162 pruebas de Vitest y 3 flujos Playwright. Cobertura V8: 85.82% statements, 76.30% branches, 91.83% funciones y 86.05% líneas.
+- Total actual: 184 pruebas de Vitest y 4 flujos Playwright. Cobertura V8: 86.23% statements, 77.46% branches, 92.42% funciones y 86.36% líneas.
 
-## Cierre físico de Fase 1
+## Evidencia física de Fase 1 y reapertura pendiente
 
-El 24 de agosto de 2026 el usuario validó la Fase 1 con un NUX NPK-10 real en Linux y Chrome 151. USB lo anunció como `DREAM S.A.S. Digital Piano`, ALSA y la aplicación como `Digital Piano`; `aseqdump` recibió Note On, Note Off y velocity reales, y la aplicación abrió la entrada con estado «Piano conectado».
+El 24 de agosto de 2026 el usuario validó con un NUX NPK-10 real en Linux y Chrome 151 que USB lo anuncia como `DREAM S.A.S. Digital Piano`, ALSA como `Digital Piano`, `aseqdump` recibe Note On, Note Off y velocity reales, y Chrome descubre el puerto. Una apertura manual en consola confirmó `connected / open` y mensajes reales.
 
-La evidencia completa queda en [docs/MIDI-VALIDATION.md](./docs/MIDI-VALIDATION.md). El hallazgo confirma la decisión de no depender de una coincidencia exacta con `NUX NPK-10`.
+La UI anterior mostró «Piano conectado / Escuchando» mientras el puerto seguía `closed`; por ello la aplicación corregida aún requiere revalidación física. La evidencia y el estado pendiente quedan en [docs/MIDI-VALIDATION.md](./docs/MIDI-VALIDATION.md). El hallazgo confirma tanto la apertura explícita como la decisión de no depender de una coincidencia exacta con `NUX NPK-10`.
 
 ## Implementación de Fase 2
 
