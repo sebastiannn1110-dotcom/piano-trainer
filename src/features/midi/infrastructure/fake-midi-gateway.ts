@@ -23,6 +23,11 @@ export interface FakeMidiInputOptions {
   readonly isNuxNpk10?: boolean;
   readonly openError?: unknown;
   readonly closeError?: unknown;
+  /**
+   * Native ports normally finish open(), but a realistic fake must also model
+   * browsers/drivers that resolve without reaching the requested state.
+   */
+  readonly openResultConnection?: MidiConnectionState;
 }
 
 export class FakeMidiInputHandle implements MidiInputHandle {
@@ -31,6 +36,7 @@ export class FakeMidiInputHandle implements MidiInputHandle {
   private connectionState: MidiConnectionState;
   private openError: unknown;
   private closeError: unknown;
+  private openResultConnection: MidiConnectionState;
 
   readonly id: string;
   readonly name: string;
@@ -38,6 +44,8 @@ export class FakeMidiInputHandle implements MidiInputHandle {
   readonly nuxNpk10: boolean;
   openCount = 0;
   closeCount = 0;
+  subscribeCount = 0;
+  unsubscribeCount = 0;
 
   constructor(options: FakeMidiInputOptions) {
     this.id = options.id;
@@ -50,6 +58,7 @@ export class FakeMidiInputHandle implements MidiInputHandle {
       isNuxNpk10({ name: this.name, manufacturer: this.manufacturer });
     this.openError = options.openError;
     this.closeError = options.closeError;
+    this.openResultConnection = options.openResultConnection ?? "open";
   }
 
   get descriptor(): MidiInputDescriptor {
@@ -63,7 +72,12 @@ export class FakeMidiInputHandle implements MidiInputHandle {
     };
   }
 
-  async open(): Promise<void> {
+  get listenerCount(): number {
+    return this.listeners.size;
+  }
+
+  /** Starts an open attempt and leaves the port pending until it is completed. */
+  protected beginOpenAttempt(): void {
     this.openCount += 1;
     if (this.openError !== undefined) {
       throw this.openError;
@@ -72,7 +86,19 @@ export class FakeMidiInputHandle implements MidiInputHandle {
       throw new Error(`MIDI input ${this.id} is disconnected`);
     }
 
-    this.connectionState = "open";
+    this.connectionState = "pending";
+  }
+
+  /** Completes a subclass-controlled open attempt with the requested native state. */
+  protected completeOpenAttempt(
+    connection: MidiConnectionState = this.openResultConnection,
+  ): void {
+    this.connectionState = connection;
+  }
+
+  async open(): Promise<void> {
+    this.beginOpenAttempt();
+    this.completeOpenAttempt();
   }
 
   async close(): Promise<void> {
@@ -85,6 +111,7 @@ export class FakeMidiInputHandle implements MidiInputHandle {
   }
 
   subscribeToMessages(listener: MidiMessageListener): Unsubscribe {
+    this.subscribeCount += 1;
     this.listeners.add(listener);
     let subscribed = true;
 
@@ -93,16 +120,35 @@ export class FakeMidiInputHandle implements MidiInputHandle {
         return;
       }
       subscribed = false;
+      this.unsubscribeCount += 1;
       this.listeners.delete(listener);
     };
   }
 
   emit(data: ArrayLike<number>, timestamp: number): MidiPacket {
     const packet: MidiPacket = { data: Uint8Array.from(data), timestamp };
+    if (this.deviceState !== "connected" || this.connectionState !== "open") {
+      return packet;
+    }
+
+    this.deliver(packet);
+    return packet;
+  }
+
+  /**
+   * Delivers from an obsolete native object regardless of port state. Tests use
+   * this to prove that stale listeners were actually detached or generation-gated.
+   */
+  forceEmit(data: ArrayLike<number>, timestamp: number): MidiPacket {
+    const packet: MidiPacket = { data: Uint8Array.from(data), timestamp };
+    this.deliver(packet);
+    return packet;
+  }
+
+  private deliver(packet: MidiPacket): void {
     for (const listener of this.listeners) {
       listener(packet);
     }
-    return packet;
   }
 
   connect(): void {
@@ -120,6 +166,10 @@ export class FakeMidiInputHandle implements MidiInputHandle {
 
   setOpenError(error: unknown = undefined): void {
     this.openError = error;
+  }
+
+  setOpenResultConnection(connection: MidiConnectionState): void {
+    this.openResultConnection = connection;
   }
 
   setCloseError(error: unknown = undefined): void {

@@ -156,8 +156,16 @@ describe("WebMidiGateway", () => {
     const listener = vi.fn();
 
     expect(input).not.toBeNull();
-    const unsubscribe = input?.subscribeToMessages(listener);
+    expect(input?.descriptor).toMatchObject({
+      state: "connected",
+      connection: "closed",
+    });
     await input?.open();
+    expect(input?.descriptor).toMatchObject({
+      state: "connected",
+      connection: "open",
+    });
+    const unsubscribe = input?.subscribeToMessages(listener);
     nativeInput.emit([0x90, 60, 87], 42.25);
     unsubscribe?.();
     nativeInput.emit([0x80, 60, 0], 43);
@@ -170,6 +178,89 @@ describe("WebMidiGateway", () => {
     });
     expect(nativeInput.open).toHaveBeenCalledOnce();
     expect(nativeInput.close).toHaveBeenCalledOnce();
+  });
+
+  it("rejects an open() that resolves without opening the native port", async () => {
+    const nativeInput = new BrowserInputStub(
+      "still-closed",
+      "Digital Piano",
+      "DREAM S.A.S.",
+    );
+    nativeInput.open.mockImplementationOnce(async () => undefined);
+    const nativeAccess = new BrowserAccessStub();
+    nativeAccess.inputs.set(nativeInput.id, nativeInput);
+    const gateway = new WebMidiGateway(
+      availableRuntime(async () => nativeAccess),
+    );
+    const access = await gateway.requestAccess();
+    const input = access.getInput(nativeInput.id);
+
+    await expect(input?.open()).rejects.toMatchObject({
+      code: "MIDI_INPUT_OPEN_FAILED",
+      message: expect.stringContaining("state=connected, connection=closed"),
+    });
+    expect(input?.descriptor.connection).toBe("closed");
+  });
+
+  it("does not return a cached handle after its native port disappears", async () => {
+    const nativeInput = new BrowserInputStub("gone", "Digital Piano", "DREAM S.A.S.");
+    const nativeAccess = new BrowserAccessStub();
+    nativeAccess.inputs.set(nativeInput.id, nativeInput);
+    const gateway = new WebMidiGateway(
+      availableRuntime(async () => nativeAccess),
+    );
+    const access = await gateway.requestAccess();
+    const staleHandle = access.getInput(nativeInput.id);
+    const staleListener = vi.fn();
+    staleHandle?.subscribeToMessages(staleListener);
+
+    nativeAccess.inputs.delete(nativeInput.id);
+
+    expect(access.getInput(nativeInput.id)).toBeNull();
+    nativeInput.emit([0x90, 60, 70], 20);
+    expect(staleListener).not.toHaveBeenCalled();
+    expect(access.getInput("never-present")).toBeNull();
+  });
+
+  it("replaces a same-id handle with the current native port and detaches the old listener", async () => {
+    const oldNativeInput = new BrowserInputStub(
+      "stable-id",
+      "Digital Piano",
+      "DREAM S.A.S.",
+    );
+    const nativeAccess = new BrowserAccessStub();
+    nativeAccess.inputs.set(oldNativeInput.id, oldNativeInput);
+    const gateway = new WebMidiGateway(
+      availableRuntime(async () => nativeAccess),
+    );
+    const access = await gateway.requestAccess();
+    const oldHandle = access.getInput(oldNativeInput.id);
+    const oldListener = vi.fn();
+    oldHandle?.subscribeToMessages(oldListener);
+
+    const currentNativeInput = new BrowserInputStub(
+      "stable-id",
+      "Digital Piano",
+      "DREAM S.A.S.",
+    );
+    nativeAccess.inputs.set(currentNativeInput.id, currentNativeInput);
+    const currentHandle = access.getInput(currentNativeInput.id);
+    const currentListener = vi.fn();
+
+    expect(currentHandle).not.toBeNull();
+    expect(currentHandle).not.toBe(oldHandle);
+    oldNativeInput.emit([0x90, 60, 70], 20);
+    expect(oldListener).not.toHaveBeenCalled();
+
+    await currentHandle?.open();
+    currentHandle?.subscribeToMessages(currentListener);
+    currentNativeInput.emit([0x90, 64, 71], 21);
+
+    expect(currentListener).toHaveBeenCalledOnce();
+    expect(currentListener).toHaveBeenCalledWith({
+      data: new Uint8Array([0x90, 64, 71]),
+      timestamp: 21,
+    });
   });
 
   it("notifies state changes with a fresh input snapshot", async () => {

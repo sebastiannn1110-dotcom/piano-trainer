@@ -10,10 +10,35 @@ import {
 } from "@/features/midi/infrastructure";
 import { MidiWorkspace } from "@/features/midi/ui/midi-workspace";
 
-function createUiHarness(inputs: readonly FakeMidiInputHandle[] = []) {
+class DeferredOpenMidiInput extends FakeMidiInputHandle {
+  private releaseOpen: (() => void) | null = null;
+  private markOpenStarted: (() => void) | null = null;
+  private readonly openGate = new Promise<void>((resolve) => {
+    this.releaseOpen = resolve;
+  });
+  readonly openStarted = new Promise<void>((resolve) => {
+    this.markOpenStarted = resolve;
+  });
+
+  override async open(): Promise<void> {
+    this.beginOpenAttempt();
+    this.markOpenStarted?.();
+    await this.openGate;
+    this.completeOpenAttempt();
+  }
+
+  finishOpen(): void {
+    this.releaseOpen?.();
+  }
+}
+
+function createUiHarness(
+  inputs: readonly FakeMidiInputHandle[] = [],
+  repository = new MemorySettingsRepository(),
+) {
   const access = new FakeMidiAccessHandle(inputs);
   const gateway = new FakeMidiGateway({ access });
-  const controller = new MidiController(gateway, new MemorySettingsRepository());
+  const controller = new MidiController(gateway, repository);
   return { access, gateway, controller };
 }
 
@@ -42,6 +67,103 @@ function getPianoKey(note: number): HTMLElement {
 }
 
 describe("MidiWorkspace", () => {
+  it("shows opening until a connected closed Digital Piano is really open and listening", async () => {
+    const user = userEvent.setup();
+    const digitalPiano = new DeferredOpenMidiInput({
+      id: "dream-deferred",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+      state: "connected",
+      connection: "closed",
+    });
+    const repository = new MemorySettingsRepository(null, true);
+    const { controller } = createUiHarness([digitalPiano], repository);
+    render(<MidiWorkspace controller={controller} />);
+
+    await user.click(await screen.findByRole("button", { name: "Permitir acceso MIDI" }));
+    expect(await screen.findByText("Digital Piano encontrado")).toBeInTheDocument();
+    expect(screen.getByTestId("midi-port-connection")).toHaveTextContent("closed");
+    expect(screen.getByTestId("midi-listener-state")).toHaveTextContent("inactivo");
+    await user.selectOptions(screen.getByLabelText("Entrada MIDI"), digitalPiano.id);
+    await digitalPiano.openStarted;
+
+    expect(await screen.findByText("Abriendo entrada MIDI…")).toBeInTheDocument();
+    expect(screen.getByLabelText("Entrada MIDI")).not.toBeDisabled();
+    expect(screen.queryByText("Piano conectado")).not.toBeInTheDocument();
+    expect(screen.queryByText("Escuchando")).not.toBeInTheDocument();
+    expect(screen.getByText("En espera")).toBeInTheDocument();
+    expect(screen.getByTestId("midi-device")).toHaveTextContent("Digital Piano");
+    expect(screen.getByTestId("midi-manufacturer")).toHaveTextContent("DREAM S.A.S.");
+    expect(screen.getByTestId("midi-physical-state")).toHaveTextContent("connected");
+    expect(screen.getByTestId("midi-port-connection")).toHaveTextContent("closed");
+    expect(screen.getByTestId("midi-listener-state")).toHaveTextContent("inactivo");
+
+    act(() => digitalPiano.finishOpen());
+
+    expect(await screen.findByText("Piano conectado")).toBeInTheDocument();
+    expect(screen.getByText("Escuchando")).toBeInTheDocument();
+    expect(screen.getByTestId("midi-physical-state")).toHaveTextContent("connected");
+    expect(screen.getByTestId("midi-port-connection")).toHaveTextContent("open");
+    expect(screen.getByTestId("midi-listener-state")).toHaveTextContent("activo");
+    expect(screen.getByTestId("midi-event-count")).toHaveTextContent("0");
+  });
+
+  it("never presents listening when open resolves but the physical port remains closed", async () => {
+    const user = userEvent.setup();
+    const closedInput = new FakeMidiInputHandle({
+      id: "dream-still-closed",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+      state: "connected",
+      connection: "closed",
+      openResultConnection: "closed",
+    });
+    const { controller } = createUiHarness([closedInput]);
+    render(<MidiWorkspace controller={controller} />);
+
+    await user.click(await screen.findByRole("button", { name: "Permitir acceso MIDI" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText("Piano conectado")).not.toBeInTheDocument();
+    expect(screen.queryByText("Escuchando")).not.toBeInTheDocument();
+    expect(screen.getByText("En espera")).toBeInTheDocument();
+    expect(screen.getByTestId("midi-physical-state")).toHaveTextContent("connected");
+    expect(screen.getByTestId("midi-port-connection")).toHaveTextContent("closed");
+    expect(screen.getByTestId("midi-listener-state")).toHaveTextContent("inactivo");
+  });
+
+  it("shows a technical open error and retries the selected input explicitly", async () => {
+    const user = userEvent.setup();
+    const retryableInput = new FakeMidiInputHandle({
+      id: "dream-retry",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+      state: "connected",
+      connection: "closed",
+      openError: new DOMException("Port busy during the test", "InvalidAccessError"),
+    });
+    const { controller } = createUiHarness([retryableInput]);
+    render(<MidiWorkspace controller={controller} />);
+
+    await user.click(await screen.findByRole("button", { name: "Permitir acceso MIDI" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("MIDI_INPUT_OPEN_FAILED");
+    expect(alert).toHaveTextContent("Detalle técnico");
+    expect(screen.queryByText("Piano conectado")).not.toBeInTheDocument();
+    expect(screen.queryByText("Escuchando")).not.toBeInTheDocument();
+    expect(screen.getByTestId("midi-listener-state")).toHaveTextContent("inactivo");
+
+    retryableInput.setOpenError();
+    await user.click(screen.getByRole("button", { name: "Reintentar apertura" }));
+
+    expect(await screen.findByText("Piano conectado")).toBeInTheDocument();
+    expect(screen.getByText("Escuchando")).toBeInTheDocument();
+    expect(screen.getByTestId("midi-port-connection")).toHaveTextContent("open");
+    expect(screen.getByTestId("midi-listener-state")).toHaveTextContent("activo");
+    expect(retryableInput.openCount).toBe(2);
+  });
+
   it("connects the NUX and renders live note and sustain diagnostics", async () => {
     const user = userEvent.setup();
     const nux = createNux();
@@ -62,6 +184,7 @@ describe("MidiWorkspace", () => {
       expect(screen.getByTestId("note-name")).toHaveTextContent("C4");
       expect(screen.getByTestId("midi-number")).toHaveTextContent("60");
       expect(screen.getByTestId("midi-velocity")).toHaveTextContent("87");
+      expect(screen.getByTestId("midi-event-count")).toHaveTextContent("1");
     });
 
     act(() => {

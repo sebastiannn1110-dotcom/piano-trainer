@@ -12,6 +12,10 @@ import {
   FakeMidiGateway,
   FakeMidiInputHandle,
   getMidiDeviceIdentityKey,
+  type MidiConnectionState,
+  type MidiMessageListener,
+  type Unsubscribe,
+  WebMidiGateway,
 } from "@/features/midi/infrastructure";
 
 class ManualClock implements MonotonicClock {
@@ -88,6 +92,132 @@ class DeferredCloseMidiInput extends FakeMidiInputHandle {
 
   finishClose(): void {
     this.releaseClose?.();
+  }
+}
+
+class DeferredOpenMidiInput extends FakeMidiInputHandle {
+  private releaseOpen: ((connection: MidiConnectionState) => void) | null = null;
+  private rejectOpen: ((reason?: unknown) => void) | null = null;
+  private markOpenStarted: (() => void) | null = null;
+  private readonly openGate = new Promise<MidiConnectionState>((resolve, reject) => {
+    this.releaseOpen = resolve;
+    this.rejectOpen = reject;
+  });
+  readonly openStarted = new Promise<void>((resolve) => {
+    this.markOpenStarted = resolve;
+  });
+
+  override async open(): Promise<void> {
+    this.beginOpenAttempt();
+    this.markOpenStarted?.();
+    const connection = await this.openGate;
+    this.completeOpenAttempt(connection);
+  }
+
+  finishOpen(connection: MidiConnectionState = "open"): void {
+    this.releaseOpen?.(connection);
+  }
+
+  failOpen(error: unknown): void {
+    this.rejectOpen?.(error);
+  }
+}
+
+class SharedRestartNativeMidiInput {
+  readonly id = "shared-native-port";
+  readonly name = "Digital Piano";
+  readonly manufacturer = "DREAM S.A.S.";
+  readonly state = "connected";
+  connection: MidiConnectionState = "closed";
+  openCount = 0;
+  closeCount = 0;
+  private readonly messageListeners = new Set<EventListener>();
+  private releaseFirstOpen: (() => void) | null = null;
+  private markFirstOpenStarted: (() => void) | null = null;
+  private markFirstOpenCompleted: (() => void) | null = null;
+  private readonly firstOpenGate = new Promise<void>((resolve) => {
+    this.releaseFirstOpen = resolve;
+  });
+  readonly firstOpenStarted = new Promise<void>((resolve) => {
+    this.markFirstOpenStarted = resolve;
+  });
+  readonly firstOpenCompleted = new Promise<void>((resolve) => {
+    this.markFirstOpenCompleted = resolve;
+  });
+
+  get listenerCount(): number {
+    return this.messageListeners.size;
+  }
+
+  async open(): Promise<void> {
+    this.openCount += 1;
+    const attempt = this.openCount;
+    this.connection = "pending";
+    if (attempt === 1) {
+      this.markFirstOpenStarted?.();
+      await this.firstOpenGate;
+    }
+    this.connection = "open";
+    if (attempt === 1) {
+      this.markFirstOpenCompleted?.();
+    }
+  }
+
+  async close(): Promise<void> {
+    this.closeCount += 1;
+    this.connection = "closed";
+  }
+
+  addEventListener(type: "midimessage", listener: EventListener): void {
+    if (type === "midimessage") {
+      this.messageListeners.add(listener);
+    }
+  }
+
+  removeEventListener(type: "midimessage", listener: EventListener): void {
+    if (type === "midimessage") {
+      this.messageListeners.delete(listener);
+    }
+  }
+
+  finishFirstOpen(): void {
+    this.releaseFirstOpen?.();
+  }
+}
+
+class SharedRestartNativeMidiAccess {
+  readonly inputs: Map<string, SharedRestartNativeMidiInput>;
+  private readonly stateListeners = new Set<EventListener>();
+
+  constructor(input: SharedRestartNativeMidiInput) {
+    this.inputs = new Map([[input.id, input]]);
+  }
+
+  addEventListener(type: "statechange", listener: EventListener): void {
+    if (type === "statechange") {
+      this.stateListeners.add(listener);
+    }
+  }
+
+  removeEventListener(type: "statechange", listener: EventListener): void {
+    if (type === "statechange") {
+      this.stateListeners.delete(listener);
+    }
+  }
+}
+
+class ToggleSubscribeFailureMidiInput extends FakeMidiInputHandle {
+  private shouldFail = true;
+
+  allowSubscriptions(): void {
+    this.shouldFail = false;
+  }
+
+  override subscribeToMessages(listener: MidiMessageListener): Unsubscribe {
+    if (this.shouldFail) {
+      throw new Error("Could not install the native MIDI listener");
+    }
+    return super.subscribeToMessages(listener);
   }
 }
 
@@ -256,6 +386,562 @@ describe("MidiController", () => {
       id: "dream-2",
       identityKey: "dream s a s::digital piano",
     });
+  });
+
+  it("stays opening with no listener until a connected closed port really opens", async () => {
+    const digitalPiano = new DeferredOpenMidiInput({
+      id: "dream-deferred",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+      state: "connected",
+      connection: "closed",
+    });
+    const through = new FakeMidiInputHandle({ id: "through", name: "Midi Through Port-0" });
+    const { controller, repository } = createHarness({ inputs: [through, digitalPiano] });
+    await controller.initialize();
+    await controller.connect();
+
+    const selecting = controller.selectInput(digitalPiano.id);
+    await digitalPiano.openStarted;
+
+    expect(digitalPiano.descriptor).toMatchObject({
+      state: "connected",
+      connection: "pending",
+    });
+    expect(digitalPiano.openCount).toBe(1);
+    expect(digitalPiano.listenerCount).toBe(0);
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "opening",
+      activeInput: null,
+      listenerActive: false,
+    });
+    await expect(repository.getMidiInputPreference()).resolves.toBeNull();
+
+    digitalPiano.finishOpen();
+    await selecting;
+
+    expect(digitalPiano.descriptor.connection).toBe("open");
+    expect(digitalPiano.listenerCount).toBe(1);
+    expect(digitalPiano.subscribeCount).toBe(1);
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      listenerActive: true,
+      activeInput: {
+        id: "dream-deferred",
+        state: "connected",
+        connection: "open",
+      },
+    });
+  });
+
+  it("rejects a resolved open that leaves the native port closed", async () => {
+    const digitalPiano = new FakeMidiInputHandle({
+      id: "dream-still-closed",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+      state: "connected",
+      connection: "closed",
+      openResultConnection: "closed",
+    });
+    const through = new FakeMidiInputHandle({ id: "through", name: "Midi Through Port-0" });
+    const { controller, repository } = createHarness({ inputs: [through, digitalPiano] });
+    await controller.initialize();
+    await controller.connect();
+
+    await controller.selectInput(digitalPiano.id);
+
+    expect(digitalPiano.openCount).toBe(1);
+    expect(digitalPiano.listenerCount).toBe(0);
+    expect(digitalPiano.subscribeCount).toBe(0);
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "error",
+      activeInput: null,
+      listenerActive: false,
+      error: { code: "MIDI_INPUT_OPEN_FAILED" },
+    });
+    expect(controller.getSnapshot().status).not.toBe("connected");
+    await expect(repository.getMidiInputPreference()).resolves.toBeNull();
+  });
+
+  it("can retry an open failure without retaining an operational listener", async () => {
+    const digitalPiano = new FakeMidiInputHandle({
+      id: "dream-retry",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+      openError: new DOMException("Port busy", "InvalidAccessError"),
+    });
+    const through = new FakeMidiInputHandle({ id: "through", name: "Midi Through Port-0" });
+    const { controller } = createHarness({ inputs: [through, digitalPiano] });
+    await controller.initialize();
+    await controller.connect();
+
+    await controller.selectInput(digitalPiano.id);
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "error",
+      activeInput: null,
+      listenerActive: false,
+    });
+    expect(digitalPiano.listenerCount).toBe(0);
+
+    digitalPiano.setOpenError();
+    await controller.selectInput(digitalPiano.id);
+
+    expect(digitalPiano.openCount).toBe(2);
+    expect(digitalPiano.listenerCount).toBe(1);
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      listenerActive: true,
+      activeInput: { id: "dream-retry", connection: "open" },
+    });
+  });
+
+  it("cleans up a listener-install failure and allows a deterministic retry", async () => {
+    const digitalPiano = new ToggleSubscribeFailureMidiInput({
+      id: "dream-listener-failure",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+    });
+    const through = new FakeMidiInputHandle({ id: "through", name: "Midi Through Port-0" });
+    const { controller } = createHarness({ inputs: [through, digitalPiano] });
+    await controller.initialize();
+    await controller.connect();
+
+    await controller.selectInput(digitalPiano.id);
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "error",
+      activeInput: null,
+      listenerActive: false,
+    });
+    expect(digitalPiano.descriptor.connection).toBe("closed");
+    expect(digitalPiano.listenerCount).toBe(0);
+    expect(digitalPiano.closeCount).toBe(1);
+
+    digitalPiano.allowSubscriptions();
+    await controller.selectInput(digitalPiano.id);
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      listenerActive: true,
+      activeInput: { id: "dream-listener-failure", connection: "open" },
+    });
+    expect(digitalPiano.listenerCount).toBe(1);
+  });
+
+  it("delivers notes, a chord and sustain exactly once after confirmed opening", async () => {
+    const digitalPiano = new FakeMidiInputHandle({
+      id: "dream-pipeline",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+      state: "connected",
+      connection: "closed",
+    });
+    const { access, controller, frames } = createHarness({ inputs: [digitalPiano] });
+    const events = vi.fn();
+    controller.subscribeToEvents(events);
+    await controller.initialize();
+    await controller.connect();
+
+    access.emit(digitalPiano.id, [0x90, 60, 70], 100);
+    frames.flush(101);
+    expect(events).toHaveBeenCalledTimes(1);
+    expect(controller.getSnapshot().lastNote).toMatchObject({
+      noteName: "C4",
+      noteNumber: 60,
+      velocity: 70,
+    });
+
+    access.emit(digitalPiano.id, [0x80, 60, 0], 102);
+    access.emit(digitalPiano.id, [0x90, 60, 80], 103);
+    access.emit(digitalPiano.id, [0x90, 64, 81], 104);
+    access.emit(digitalPiano.id, [0x90, 67, 82], 105);
+    frames.flush(106);
+    expect(controller.getSnapshot().pressedNotes.map((note) => note.noteNumber)).toEqual([
+      60, 64, 67,
+    ]);
+
+    access.emit(digitalPiano.id, [0xb0, 64, 127], 107);
+    access.emit(digitalPiano.id, [0x80, 60, 0], 108);
+    access.emit(digitalPiano.id, [0x80, 64, 0], 109);
+    access.emit(digitalPiano.id, [0x80, 67, 0], 110);
+    frames.flush(111);
+    expect(controller.getSnapshot().pressedNotes).toEqual([]);
+    expect(controller.getSnapshot().soundingNotes.map((note) => note.noteNumber)).toEqual([
+      60, 64, 67,
+    ]);
+
+    access.emit(digitalPiano.id, [0xb0, 64, 0], 112);
+    frames.flush(113);
+    expect(controller.getSnapshot().soundingNotes).toEqual([]);
+    expect(events).toHaveBeenCalledTimes(10);
+  });
+
+  it("forgets during pending open without allowing the stale promise to reconnect", async () => {
+    const digitalPiano = new DeferredOpenMidiInput({
+      id: "dream-forget-pending",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+    });
+    const through = new FakeMidiInputHandle({ id: "through", name: "Midi Through Port-0" });
+    const { controller, repository } = createHarness({ inputs: [through, digitalPiano] });
+    const events = vi.fn();
+    controller.subscribeToEvents(events);
+    await controller.initialize();
+    await controller.connect();
+
+    const selecting = controller.selectInput(digitalPiano.id);
+    await digitalPiano.openStarted;
+    await controller.forgetInput();
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "ready",
+      activeInput: null,
+      preferredInput: null,
+      listenerActive: false,
+    });
+
+    digitalPiano.finishOpen();
+    await selecting;
+    await waitFor(() => expect(digitalPiano.descriptor.connection).toBe("closed"));
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "ready",
+      activeInput: null,
+      preferredInput: null,
+      listenerActive: false,
+    });
+    expect(digitalPiano.listenerCount).toBe(0);
+    expect(digitalPiano.descriptor.connection).toBe("closed");
+    digitalPiano.forceEmit([0x90, 60, 70], 100);
+    expect(events).not.toHaveBeenCalled();
+    await expect(repository.getMidiInputPreference()).resolves.toBeNull();
+    await expect(repository.getMidiAutoSelectionSuppressed()).resolves.toBe(true);
+  });
+
+  it("closes and fully detaches an actively listening input when it is forgotten", async () => {
+    const { access, controller, frames, repository } = createHarness();
+    const input = access.getInput("nux-1");
+    await controller.initialize();
+    await controller.connect();
+
+    access.emit("nux-1", [0x90, 60, 80], 100);
+    access.emit("nux-1", [0xb0, 64, 127], 101);
+    access.emit("nux-1", [0x80, 60, 0], 102);
+    frames.flush(103);
+    expect(controller.getSnapshot()).toMatchObject({
+      eventCount: 3,
+      pedal: { engaged: true },
+      pressedNotes: [],
+    });
+    expect(controller.getSnapshot().soundingNotes).toHaveLength(1);
+
+    await controller.forgetInput();
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "ready",
+      preferredInput: null,
+      selectedInput: null,
+      activeInput: null,
+      listenerActive: false,
+      lastNote: null,
+      eventCount: 0,
+      pedal: { engaged: false, value: 0, channel: null },
+      pressedNotes: [],
+      soundingNotes: [],
+      inputs: [{ id: "nux-1", connection: "closed" }],
+    });
+    expect(input?.closeCount).toBe(1);
+    expect(input?.unsubscribeCount).toBe(1);
+    expect(input?.listenerCount).toBe(0);
+    expect(controller.getPerformanceStateSnapshot().channels[0]).toMatchObject({
+      sustainEngaged: false,
+      pressedNotes: new Set(),
+      soundingNotes: new Set(),
+    });
+    input?.forceEmit([0x90, 62, 99], 104);
+    frames.flush(105);
+    expect(controller.getSnapshot().eventCount).toBe(0);
+    await expect(repository.getMidiInputPreference()).resolves.toBeNull();
+    await expect(repository.getMidiAutoSelectionSuppressed()).resolves.toBe(true);
+  });
+
+  it("replaces a hot-plugged native instance even when the browser reuses its id", async () => {
+    const firstInstance = new FakeMidiInputHandle({
+      id: "stable-browser-id",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+    });
+    const { access, controller, frames } = createHarness({ inputs: [firstInstance] });
+    const events = vi.fn();
+    controller.subscribeToEvents(events);
+    await controller.initialize();
+    await controller.connect();
+    expect(firstInstance.listenerCount).toBe(1);
+
+    access.disconnectInput(firstInstance.id);
+    await waitFor(() => expect(controller.getSnapshot().status).toBe("disconnected"));
+    expect(firstInstance.listenerCount).toBe(0);
+    const secondInstance = new FakeMidiInputHandle({
+      id: "stable-browser-id",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+    });
+    access.connectInput(secondInstance);
+    await waitFor(() => expect(controller.getSnapshot().status).toBe("connected"));
+
+    await controller.selectInput(secondInstance.id);
+    await controller.selectInput(secondInstance.id);
+    await controller.refresh();
+
+    expect(secondInstance.openCount).toBe(1);
+    expect(secondInstance.subscribeCount).toBe(1);
+    expect(secondInstance.listenerCount).toBe(1);
+    firstInstance.forceEmit([0x90, 60, 60], 100);
+    expect(events).not.toHaveBeenCalled();
+    access.emit(secondInstance.id, [0x90, 64, 71], 101);
+    expect(events).toHaveBeenCalledOnce();
+    frames.flush(102);
+    expect(controller.getSnapshot().lastNote?.noteName).toBe("E4");
+  });
+
+  it("switches to a same-id native replacement while the previous open is pending", async () => {
+    const firstInstance = new DeferredOpenMidiInput({
+      id: "reused-pending-id",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+    });
+    const through = new FakeMidiInputHandle({
+      id: "through-pending-replacement",
+      name: "Midi Through Port-0",
+    });
+    const { access, controller, frames } = createHarness({
+      inputs: [through, firstInstance],
+    });
+    const events = vi.fn();
+    controller.subscribeToEvents(events);
+    await controller.initialize();
+    await controller.connect();
+
+    const selectingFirst = controller.selectInput(firstInstance.id);
+    await firstInstance.openStarted;
+    const replacement = new FakeMidiInputHandle({
+      id: firstInstance.id,
+      name: firstInstance.name,
+      manufacturer: firstInstance.manufacturer,
+    });
+    access.connectInput(replacement);
+
+    await waitFor(() => expect(replacement.openCount).toBe(1));
+    await waitFor(() => expect(controller.getSnapshot().status).toBe("connected"));
+    firstInstance.finishOpen();
+    await selectingFirst;
+    await waitFor(() => expect(firstInstance.descriptor.connection).toBe("closed"));
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      listenerActive: true,
+      activeInput: { id: replacement.id, connection: "open" },
+    });
+    expect(firstInstance.listenerCount).toBe(0);
+    expect(firstInstance.descriptor.connection).toBe("closed");
+    expect(replacement.listenerCount).toBe(1);
+    firstInstance.forceEmit([0x90, 60, 99], 100);
+    expect(events).not.toHaveBeenCalled();
+    access.emit(replacement.id, [0x90, 62, 72], 101);
+    expect(events).toHaveBeenCalledOnce();
+    frames.flush(102);
+    expect(controller.getSnapshot().lastNote?.noteName).toBe("D4");
+  });
+
+  it("keeps B active when open A resolves after a later manual selection", async () => {
+    const inputA = new DeferredOpenMidiInput({ id: "piano-a", name: "Piano A" });
+    const inputB = new DeferredOpenMidiInput({ id: "piano-b", name: "Piano B" });
+    const { controller } = createHarness({ inputs: [inputA, inputB] });
+    await controller.initialize();
+    await controller.connect();
+
+    const selectingA = controller.selectInput(inputA.id);
+    await inputA.openStarted;
+    const selectingB = controller.selectInput(inputB.id);
+    await inputB.openStarted;
+    inputB.finishOpen();
+    await selectingB;
+    inputA.finishOpen();
+    await selectingA;
+    await waitFor(() => expect(inputA.descriptor.connection).toBe("closed"));
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      listenerActive: true,
+      activeInput: { id: "piano-b", connection: "open" },
+    });
+    expect(inputA.listenerCount).toBe(0);
+    expect(inputA.descriptor.connection).toBe("closed");
+    expect(inputB.listenerCount).toBe(1);
+  });
+
+  it("does not let an older selection regain priority after awaiting a previous close", async () => {
+    const previous = new DeferredCloseMidiInput({
+      id: "previous-nux",
+      name: "NUX NPK-10",
+      manufacturer: "Cherub Technology",
+    });
+    const inputA = new FakeMidiInputHandle({ id: "piano-a", name: "Piano A" });
+    const inputB = new FakeMidiInputHandle({ id: "piano-b", name: "Piano B" });
+    const { controller } = createHarness({ inputs: [previous, inputA, inputB] });
+    await controller.initialize();
+    await controller.connect();
+
+    const selectingA = controller.selectInput(inputA.id);
+    await previous.closeStarted;
+    const selectingB = controller.selectInput(inputB.id);
+    previous.finishClose();
+    await Promise.all([selectingA, selectingB]);
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      listenerActive: true,
+      activeInput: { id: "piano-b" },
+    });
+    expect(inputA.openCount).toBe(0);
+    expect(inputA.listenerCount).toBe(0);
+    expect(inputB.listenerCount).toBe(1);
+  });
+
+  it("never listens when the USB disconnects while open is pending", async () => {
+    const digitalPiano = new DeferredOpenMidiInput({
+      id: "dream-unplug-opening",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+    });
+    const through = new FakeMidiInputHandle({ id: "through", name: "Midi Through Port-0" });
+    const { access, controller, repository } = createHarness({ inputs: [through, digitalPiano] });
+    await controller.initialize();
+    await controller.connect();
+
+    const selecting = controller.selectInput(digitalPiano.id);
+    await digitalPiano.openStarted;
+    access.disconnectInput(digitalPiano.id);
+    digitalPiano.finishOpen();
+    await selecting;
+    await waitFor(() => expect(controller.getSnapshot().status).not.toBe("opening"));
+
+    expect(controller.getSnapshot().status).not.toBe("connected");
+    expect(controller.getSnapshot()).toMatchObject({
+      activeInput: null,
+      listenerActive: false,
+    });
+    expect(digitalPiano.listenerCount).toBe(0);
+    await expect(repository.getMidiInputPreference()).resolves.toBeNull();
+  });
+
+  it("gives a later manual selection priority over an auto-restore in flight", async () => {
+    const inputA = new DeferredOpenMidiInput({
+      id: "remembered-a",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+    });
+    const inputB = new FakeMidiInputHandle({ id: "manual-b", name: "Piano B" });
+    const repository = new MemorySettingsRepository({
+      id: inputA.id,
+      name: inputA.name,
+      manufacturer: inputA.manufacturer,
+      identityKey: getMidiDeviceIdentityKey(inputA.descriptor),
+      lastSeenAt: 1,
+    });
+    const { controller } = createHarness({
+      permission: "granted",
+      inputs: [inputA, inputB],
+      repository,
+    });
+
+    const initializing = controller.initialize();
+    await inputA.openStarted;
+    const selectingB = controller.selectInput(inputB.id);
+    await selectingB;
+    inputA.finishOpen();
+    await initializing;
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      listenerActive: true,
+      activeInput: { id: "manual-b" },
+    });
+    expect(inputA.listenerCount).toBe(0);
+    expect(inputB.listenerCount).toBe(1);
+    await expect(repository.getMidiInputPreference()).resolves.toMatchObject({ id: "manual-b" });
+  });
+
+  it("does not let a never-settling auto-open block B or its later disconnect", async () => {
+    const inputA = new DeferredOpenMidiInput({
+      id: "remembered-never-opens",
+      name: "Digital Piano",
+      manufacturer: "DREAM S.A.S.",
+    });
+    const inputB = new FakeMidiInputHandle({ id: "manual-operational", name: "Piano B" });
+    const repository = new MemorySettingsRepository({
+      id: inputA.id,
+      name: inputA.name,
+      manufacturer: inputA.manufacturer,
+      identityKey: getMidiDeviceIdentityKey(inputA.descriptor),
+      lastSeenAt: 1,
+    });
+    const { access, controller } = createHarness({
+      permission: "granted",
+      inputs: [inputA, inputB],
+      repository,
+    });
+
+    const initializing = controller.initialize();
+    await inputA.openStarted;
+    await controller.selectInput(inputB.id);
+    await initializing;
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      listenerActive: true,
+      activeInput: { id: inputB.id, connection: "open" },
+    });
+    expect(inputA.closeCount).toBe(1);
+    expect(inputA.listenerCount).toBe(0);
+
+    access.disconnectInput(inputB.id);
+    await waitFor(() => expect(controller.getSnapshot().status).toBe("disconnected"));
+
+    expect(controller.getSnapshot()).toMatchObject({
+      activeInput: null,
+      listenerActive: false,
+    });
+    expect(inputB.listenerCount).toBe(0);
+  });
+
+  it("cancels and closes every pending opening when forgetting A then B", async () => {
+    const inputA = new DeferredOpenMidiInput({ id: "pending-a", name: "Piano A" });
+    const inputB = new DeferredOpenMidiInput({ id: "pending-b", name: "Piano B" });
+    const { controller, repository } = createHarness({ inputs: [inputA, inputB] });
+    await controller.initialize();
+    await controller.connect();
+
+    const selectingA = controller.selectInput(inputA.id);
+    await inputA.openStarted;
+    const selectingB = controller.selectInput(inputB.id);
+    await inputB.openStarted;
+    const forgetting = controller.forgetInput();
+
+    await Promise.all([selectingA, selectingB, forgetting]);
+
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "ready",
+      preferredInput: null,
+      selectedInput: null,
+      activeInput: null,
+      listenerActive: false,
+    });
+    expect(inputA.closeCount).toBe(1);
+    expect(inputB.closeCount).toBe(1);
+    expect(inputA.listenerCount).toBe(0);
+    expect(inputB.listenerCount).toBe(0);
+    await expect(repository.getMidiInputPreference()).resolves.toBeNull();
+    await expect(repository.getMidiAutoSelectionSuppressed()).resolves.toBe(true);
   });
 
   it("keeps the event stream synchronous while batching diagnostic renders", async () => {
@@ -455,6 +1141,13 @@ describe("MidiController", () => {
     const input = access.getInput("nux-1");
 
     await controller.forgetInput();
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "ready",
+      activeInput: null,
+      listenerActive: false,
+      inputs: [{ id: "nux-1", connection: "closed" }],
+    });
+    expect(input?.listenerCount).toBe(0);
     // Real browsers can announce the close() above as a MIDI statechange.
     access.emitStateChange();
     await waitFor(() => expect(controller.getSnapshot().status).toBe("ready"));
@@ -558,6 +1251,51 @@ describe("MidiController", () => {
       activeInput: { id: "new-nux" },
     });
     expect(newInput.closeCount).toBe(0);
+  });
+
+  it("does not let a late old wrapper close the shared native port after restart", async () => {
+    const nativeInput = new SharedRestartNativeMidiInput();
+    const nativeAccess = new SharedRestartNativeMidiAccess(nativeInput);
+    const gateway = new WebMidiGateway(() => ({
+      secureContext: true,
+      navigator: {
+        permissions: {
+          query: async () => ({ state: "granted" }),
+        },
+        requestMIDIAccess: async () => nativeAccess,
+      },
+    }));
+    const controller = new MidiController(gateway, new MemorySettingsRepository());
+
+    const firstInitialization = controller.initialize();
+    await nativeInput.firstOpenStarted;
+    await controller.stop();
+    await firstInitialization;
+
+    await controller.initialize();
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      listenerActive: true,
+      activeInput: { id: nativeInput.id, connection: "open" },
+    });
+    expect(nativeInput.openCount).toBe(2);
+    expect(nativeInput.listenerCount).toBe(1);
+    const closeCountBeforeLateResolution = nativeInput.closeCount;
+
+    nativeInput.finishFirstOpen();
+    await nativeInput.firstOpenCompleted;
+    await new Promise<void>((resolve) => {
+      globalThis.setTimeout(resolve, 0);
+    });
+
+    expect(nativeInput.closeCount).toBe(closeCountBeforeLateResolution);
+    expect(nativeInput.connection).toBe("open");
+    expect(nativeInput.listenerCount).toBe(1);
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      listenerActive: true,
+      activeInput: { id: nativeInput.id, connection: "open" },
+    });
   });
 
   it("waits for a pending preference mutation before a restarted lifecycle reads it", async () => {
@@ -770,11 +1508,13 @@ describe("MidiController", () => {
     access.emit("nux-1", [0x90, 60, 50], 100);
     frames.flush(101);
     expect(controller.getSnapshot().eventCount).toBe(1);
+    const oldInput = access.getInput("nux-1");
 
     await controller.stop();
-    access.emit("nux-1", [0x90, 62, 50], 102);
+    oldInput?.forceEmit([0x90, 62, 50], 102);
     frames.flush(103);
 
     expect(controller.getSnapshot().eventCount).toBe(1);
+    expect(oldInput?.listenerCount).toBe(0);
   });
 });

@@ -5,13 +5,28 @@ interface BrowserMidiTestApi {
   emit(data: readonly number[]): void;
   disconnect(): void;
   reconnect(): void;
+  resolveOpen(): void;
   getRequestCount(): number;
+  getStatus(): {
+    readonly state: "connected" | "disconnected";
+    readonly connection: "open" | "closed" | "pending";
+    readonly openCount: number;
+    readonly totalOpenCount: number;
+    readonly listenerCount: number;
+    readonly retiredListenerCount: number;
+    readonly instance: number;
+  };
 }
 
 interface MidiMockDevice {
   readonly id: string;
   readonly name: string;
   readonly manufacturer: string;
+}
+
+interface MidiMockOptions {
+  readonly deferFirstOpen?: boolean;
+  readonly failFirstOpen?: boolean;
 }
 
 const REAL_PIANO_DEVICE: MidiMockDevice = {
@@ -36,32 +51,106 @@ async function installMidiMock(
   page: Page,
   devices: readonly MidiMockDevice[] = [REAL_PIANO_DEVICE, SECOND_GENERIC_INPUT],
   targetInputId = REAL_PIANO_DEVICE.id,
+  options: MidiMockOptions = {},
 ): Promise<void> {
-  await page.addInitScript(({ inputDescriptors, activeInputId }) => {
+  await page.addInitScript(({ inputDescriptors, activeInputId, mockOptions }) => {
+    type ConnectionState = "open" | "closed" | "pending";
+
     class FakeMidiInput extends EventTarget {
       state: "connected" | "disconnected" = "connected";
-      connection: "open" | "closed" | "pending" = "closed";
+      connection: ConnectionState = "closed";
+      openCount = 0;
+      private readonly messageListeners = new Set<EventListenerOrEventListenerObject>();
+      private finishPendingOpen: (() => void) | null = null;
 
       constructor(
         readonly id: string,
         readonly name: string,
         readonly manufacturer: string,
+        readonly instance: number,
+        private readonly notifyStateChange: () => void,
+        private readonly target: boolean,
       ) {
         super();
       }
 
+      override addEventListener(
+        type: string,
+        callback: EventListenerOrEventListenerObject | null,
+        listenerOptions?: boolean | AddEventListenerOptions,
+      ): void {
+        if (type === "midimessage" && callback !== null) {
+          this.messageListeners.add(callback);
+        }
+        super.addEventListener(type, callback, listenerOptions);
+      }
+
+      override removeEventListener(
+        type: string,
+        callback: EventListenerOrEventListenerObject | null,
+        listenerOptions?: boolean | EventListenerOptions,
+      ): void {
+        if (type === "midimessage" && callback !== null) {
+          this.messageListeners.delete(callback);
+        }
+        super.removeEventListener(type, callback, listenerOptions);
+      }
+
+      get listenerCount(): number {
+        return this.messageListeners.size;
+      }
+
+      private isDisconnected(): boolean {
+        return this.state === "disconnected";
+      }
+
       async open(): Promise<void> {
-        if (this.state === "disconnected") {
+        this.openCount += 1;
+        totalOpenCount += 1;
+        if (this.isDisconnected()) {
+          throw new DOMException("Disconnected", "InvalidStateError");
+        }
+        this.connection = "pending";
+        this.notifyStateChange();
+
+        const firstAttemptKey = "piano-trainer-midi-mock-first-open-used";
+        const firstTargetAttempt =
+          this.target && window.sessionStorage.getItem(firstAttemptKey) !== "true";
+        if (firstTargetAttempt) {
+          window.sessionStorage.setItem(firstAttemptKey, "true");
+        }
+        if (firstTargetAttempt && mockOptions.failFirstOpen === true) {
+          this.connection = "closed";
+          this.notifyStateChange();
+          throw new DOMException("Mock port busy", "InvalidAccessError");
+        }
+        if (firstTargetAttempt && mockOptions.deferFirstOpen === true) {
+          await new Promise<void>((resolve) => {
+            this.finishPendingOpen = resolve;
+          });
+          this.finishPendingOpen = null;
+        }
+        if (this.isDisconnected()) {
+          this.connection = "closed";
+          this.notifyStateChange();
           throw new DOMException("Disconnected", "InvalidStateError");
         }
         this.connection = "open";
+        this.notifyStateChange();
       }
 
       async close(): Promise<void> {
+        if (this.connection === "closed") {
+          return;
+        }
         this.connection = "closed";
+        this.notifyStateChange();
       }
 
       emit(data: readonly number[]): void {
+        if (this.state !== "connected" || this.connection !== "open") {
+          return;
+        }
         const event = new Event("midimessage");
         Object.defineProperty(event, "data", {
           configurable: false,
@@ -70,14 +159,18 @@ async function installMidiMock(
         });
         this.dispatchEvent(event);
       }
+
+      resolveOpen(): void {
+        this.finishPendingOpen?.();
+      }
     }
 
     class FakeMidiAccess extends EventTarget {
       readonly inputs: Map<string, FakeMidiInput>;
 
-      constructor(inputs: readonly FakeMidiInput[]) {
+      constructor() {
         super();
-        this.inputs = new Map(inputs.map((input) => [input.id, input]));
+        this.inputs = new Map();
       }
 
       notifyStateChange(): void {
@@ -85,15 +178,31 @@ async function installMidiMock(
       }
     }
 
-    const inputs = inputDescriptors.map(
-      (descriptor) =>
-        new FakeMidiInput(descriptor.id, descriptor.name, descriptor.manufacturer),
+    const access = new FakeMidiAccess();
+    let instanceSequence = 0;
+    let totalOpenCount = 0;
+    const retiredInputs: FakeMidiInput[] = [];
+    const createInput = (descriptor: MidiMockDevice): FakeMidiInput =>
+      new FakeMidiInput(
+        descriptor.id,
+        descriptor.name,
+        descriptor.manufacturer,
+        ++instanceSequence,
+        () => access.notifyStateChange(),
+        descriptor.id === activeInputId,
+      );
+    for (const descriptor of inputDescriptors) {
+      const candidate = createInput(descriptor);
+      access.inputs.set(candidate.id, candidate);
+    }
+    const targetDescriptor = inputDescriptors.find(
+      (descriptor) => descriptor.id === activeInputId,
     );
-    const input = inputs.find((candidate) => candidate.id === activeInputId);
-    if (input === undefined) {
+    const initialInput = access.inputs.get(activeInputId);
+    if (initialInput === undefined || targetDescriptor === undefined) {
       throw new Error(`Missing target MIDI input ${activeInputId}`);
     }
-    const access = new FakeMidiAccess(inputs);
+    let input: FakeMidiInput = initialInput;
     let requestCount = 0;
 
     Object.defineProperty(globalThis, "isSecureContext", {
@@ -140,24 +249,42 @@ async function installMidiMock(
         access.notifyStateChange();
       },
       reconnect() {
-        input.state = "connected";
-        input.connection = "closed";
+        retiredInputs.push(input);
+        input = createInput(targetDescriptor);
+        access.inputs.set(input.id, input);
         access.notifyStateChange();
+      },
+      resolveOpen() {
+        input.resolveOpen();
       },
       getRequestCount() {
         return requestCount;
+      },
+      getStatus() {
+        return {
+          state: input.state,
+          connection: input.connection,
+          openCount: input.openCount,
+          totalOpenCount,
+          listenerCount: input.listenerCount,
+          retiredListenerCount: retiredInputs.reduce(
+            (count, retired) => count + retired.listenerCount,
+            0,
+          ),
+          instance: input.instance,
+        };
       },
     };
     Object.defineProperty(window, "__midiTest", {
       configurable: true,
       value: api,
     });
-  }, { inputDescriptors: devices, activeInputId: targetInputId });
+  }, { inputDescriptors: devices, activeInputId: targetInputId, mockOptions: options });
 }
 
 async function callMidiTestApi(
   page: Page,
-  action: "disconnect" | "reconnect" | "emit",
+  action: "disconnect" | "reconnect" | "resolveOpen" | "emit",
   data?: readonly number[],
 ): Promise<void> {
   await page.evaluate(
@@ -171,6 +298,15 @@ async function callMidiTestApi(
     },
     { actionName: action, bytes: data },
   );
+}
+
+async function getMidiTestStatus(
+  page: Page,
+): Promise<ReturnType<BrowserMidiTestApi["getStatus"]>> {
+  return page.evaluate(() => {
+    const api = (window as unknown as { __midiTest: BrowserMidiTestApi }).__midiTest;
+    return api.getStatus();
+  });
 }
 
 async function emitMidiPackets(page: Page, packets: readonly (readonly number[])[]): Promise<void> {
@@ -241,7 +377,12 @@ async function waitForAutoSelectionSuppressed(page: Page): Promise<void> {
 
 test("selects and restores the real generic piano identity and drives the virtual keyboard", async ({ page }) => {
   test.slow();
-  await installMidiMock(page);
+  await installMidiMock(
+    page,
+    [REAL_PIANO_DEVICE, SECOND_GENERIC_INPUT],
+    REAL_PIANO_DEVICE.id,
+    { deferFirstOpen: true },
+  );
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -249,11 +390,42 @@ test("selects and restores the real generic piano identity and drives the virtua
   await page.getByRole("button", { name: "Permitir acceso MIDI" }).click();
 
   await expect(page.getByText("Elige una entrada MIDI")).toBeVisible();
+  await expect(page.getByTestId("midi-listener-state")).toHaveText("inactivo");
+  await expect.poll(() => getMidiTestStatus(page)).toMatchObject({
+    state: "connected",
+    connection: "closed",
+    openCount: 0,
+    listenerCount: 0,
+  });
   await page.getByLabel("Entrada MIDI").selectOption(REAL_PIANO_DEVICE.id);
+  await expect(page.getByText("Abriendo entrada MIDI…")).toBeVisible();
+  await expect(page.getByText("Escuchando", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("midi-listener-state")).toHaveText("inactivo");
+  await expect.poll(() => getMidiTestStatus(page)).toMatchObject({
+    state: "connected",
+    connection: "pending",
+    openCount: 1,
+    listenerCount: 0,
+  });
+
+  // A permissive mock used to dispatch here and hid the physical bug. A real
+  // closed/pending port must not feed the application before open() completes.
+  await callMidiTestApi(page, "emit", [0x90, 60, 127]);
+  await expect(page.getByTestId("midi-event-count")).toHaveText("0");
+  await callMidiTestApi(page, "resolveOpen");
   await expect(page.getByText("Piano conectado")).toBeVisible();
+  await expect(page.getByText("Escuchando", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Entrada MIDI")).toHaveValue(REAL_PIANO_DEVICE.id);
-  await expect(page.getByText(/DREAM S\.A\.S\./)).toBeVisible();
+  await expect(page.getByTestId("midi-manufacturer")).toHaveText("DREAM S.A.S.");
   await expect(page.getByText("NUX NPK-10 identificado")).toHaveCount(0);
+  await expect(page.getByTestId("midi-physical-state")).toHaveText("connected");
+  await expect(page.getByTestId("midi-port-connection")).toHaveText("open");
+  await expect(page.getByTestId("midi-listener-state")).toHaveText("activo");
+  await expect.poll(() => getMidiTestStatus(page)).toMatchObject({
+    connection: "open",
+    openCount: 1,
+    listenerCount: 1,
+  });
 
   await expect(pianoKey(page, 21)).toHaveAttribute("data-physical", "idle");
   await expect(pianoKey(page, 60)).toHaveAttribute("data-physical", "idle");
@@ -264,6 +436,7 @@ test("selects and restores the real generic piano identity and drives the virtua
   await expect(page.getByTestId("note-name")).toHaveText("C4");
   await expect(page.getByTestId("midi-number")).toHaveText("60");
   await expect(page.getByTestId("midi-velocity")).toHaveText("87");
+  await expect(page.getByTestId("midi-event-count")).toHaveText("1");
   await expect(page.getByRole("cell", { name: "90 3C 57" })).toBeVisible();
 
   await callMidiTestApi(page, "emit", [0x80, 60, 30]);
@@ -343,9 +516,25 @@ test("selects and restores the real generic piano identity and drives the virtua
   await expect(pianoKey(page, 60)).toHaveAttribute("data-physical", "idle");
   await expect(pianoKey(page, 64)).toHaveAttribute("data-physical", "idle");
   await expect(pianoKey(page, 67)).toHaveAttribute("data-physical", "idle");
+  await expect.poll(() => getMidiTestStatus(page)).toMatchObject({
+    state: "disconnected",
+    connection: "closed",
+    listenerCount: 0,
+  });
 
   await callMidiTestApi(page, "reconnect");
   await expect(page.getByText("Piano conectado")).toBeVisible();
+  await expect(page.getByTestId("midi-port-connection")).toHaveText("open");
+  await expect(page.getByTestId("midi-listener-state")).toHaveText("activo");
+  await expect.poll(() => getMidiTestStatus(page)).toMatchObject({
+    state: "connected",
+    connection: "open",
+    totalOpenCount: 2,
+    openCount: 1,
+    listenerCount: 1,
+    retiredListenerCount: 0,
+    instance: 3,
+  });
   await callMidiTestApi(page, "emit", [0x90, 60, 96]);
   await expect(pianoKey(page, 60)).toHaveAttribute("data-physical", "pressed");
   await callMidiTestApi(page, "emit", [0xb0, 64, 127]);
@@ -416,6 +605,13 @@ test("selects and restores the real generic piano identity and drives the virtua
 
   await page.getByRole("button", { name: "Desconectar y olvidar" }).click();
   await expect(page.getByText("Elige una entrada MIDI")).toBeVisible();
+  await expect(page.getByTestId("midi-device")).toHaveText("—");
+  await expect(page.getByTestId("midi-port-connection")).toHaveText("—");
+  await expect(page.getByTestId("midi-listener-state")).toHaveText("inactivo");
+  await expect.poll(() => getMidiTestStatus(page)).toMatchObject({
+    connection: "closed",
+    listenerCount: 0,
+  });
   await waitForAutoSelectionSuppressed(page);
   await page.reload();
   await expect(page.getByText("Elige una entrada MIDI")).toBeVisible();
@@ -426,6 +622,50 @@ test("selects and restores the real generic piano identity and drives the virtua
   await page.reload();
   await expect(page.getByText("Piano conectado")).toBeVisible();
   await expect(page.getByLabel("Entrada MIDI")).toHaveValue(REAL_PIANO_DEVICE.id);
+});
+
+test("does not claim listening when native open fails and supports an explicit retry", async ({
+  page,
+}) => {
+  await installMidiMock(
+    page,
+    [REAL_PIANO_DEVICE, SECOND_GENERIC_INPUT],
+    REAL_PIANO_DEVICE.id,
+    { failFirstOpen: true },
+  );
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "Permitir acceso MIDI" }).click();
+  await page.getByLabel("Entrada MIDI").selectOption(REAL_PIANO_DEVICE.id);
+
+  await expect(
+    page.getByRole("region", { name: "Conexión" }).getByRole("alert"),
+  ).toContainText("MIDI_INPUT_OPEN_FAILED");
+  await expect(page.getByText("Piano conectado")).toHaveCount(0);
+  await expect(page.getByText("Escuchando", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("midi-port-connection")).toHaveText("closed");
+  await expect(page.getByTestId("midi-listener-state")).toHaveText("inactivo");
+  await expect.poll(() => getMidiTestStatus(page)).toMatchObject({
+    openCount: 1,
+    connection: "closed",
+    listenerCount: 0,
+  });
+
+  await page.getByRole("button", { name: "Reintentar apertura" }).click();
+  await expect(page.getByText("Piano conectado")).toBeVisible();
+  await expect(page.getByText("Escuchando", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("midi-port-connection")).toHaveText("open");
+  await expect(page.getByTestId("midi-listener-state")).toHaveText("activo");
+  await expect.poll(() => getMidiTestStatus(page)).toMatchObject({
+    openCount: 2,
+    connection: "open",
+    listenerCount: 1,
+  });
+
+  await callMidiTestApi(page, "emit", [0x90, 60, 70]);
+  await expect(page.getByTestId("note-name")).toHaveText("C4");
+  await expect(page.getByTestId("midi-velocity")).toHaveText("70");
+  await expect(pianoKey(page, 60)).toHaveAttribute("data-physical", "pressed");
 });
 
 test("still recognizes the explicit NUX NPK-10 browser alias", async ({ page }) => {
