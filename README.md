@@ -78,7 +78,7 @@ La regresión completa se ejecuta con `npm run test:regression`.
 
 Las pruebas de navegador usan una implementación Web MIDI inyectada que comienza en el estado real `connected / closed` y solo entrega eventos después de `open()`. Con el NUX físico quedaron validadas las Fases 1 y 2: USB, ALSA, descubrimiento Web MIDI, apertura real, listener, eventos, acordes, sustain, teclado virtual y reconexión. La evidencia está en [docs/MIDI-VALIDATION.md](./docs/MIDI-VALIDATION.md).
 
-Estado de la entrega: 257 pruebas unitarias/de integración en 24 archivos y 7 flujos E2E en Chromium, todos aprobados. La cobertura V8 es 87.27% de statements, 76.43% de branches, 92.94% de funciones y 87.36% de líneas. Fase 3 tiene validación automatizada PASS y queda pendiente de aprobación visual/física del usuario.
+Estado de la entrega: 260 pruebas unitarias/de integración en 24 archivos y 7 flujos E2E en Chromium, todos aprobados. La cobertura V8 es 87.27% de statements, 76.47% de branches, 92.96% de funciones y 87.36% de líneas. Fase 3 tiene validación automatizada PASS y queda pendiente de aprobación visual/física del usuario.
 
 Para verificar la Fase 2 con el piano físico, sigue [la secuencia exacta de validación](./docs/PHASE-2-VALIDATION.md). Para validar visualmente la nueva Fase 3, usa [PHASE-3-VALIDATION.md](./docs/PHASE-3-VALIDATION.md).
 

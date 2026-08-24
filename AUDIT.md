@@ -80,7 +80,7 @@ La UI anterior mostró «Piano conectado / Escuchando» mientras el puerto segu�
 
 La arquitectura, subset, matriz de pruebas e instrucciones físicas están en [docs/PHASE-3-VALIDATION.md](./docs/PHASE-3-VALIDATION.md).
 
-Regresión final de Fase 3: lint/typecheck/build PASS, 257/257 pruebas Vitest y 7/7 flujos Playwright Chromium PASS, incluidos los cuatro flujos MIDI anteriores. Cobertura V8: 87.27% statements, 76.43% branches, 92.94% funciones y 87.36% líneas. Axe WCAG 2 A/AA pasa en temas claro/oscuro y la regresión de 320 px confirma overflow local. La validación visual/física de Fase 3 permanece pendiente del usuario.
+Regresión final de Fase 3: lint/typecheck/build PASS, 260/260 pruebas Vitest y 7/7 flujos Playwright Chromium PASS, incluidos los cuatro flujos MIDI anteriores. Cobertura V8: 87.27% statements, 76.47% branches, 92.96% funciones y 87.36% líneas. Axe WCAG 2 A/AA pasa en temas claro/oscuro y la regresión de 320 px confirma overflow local. La validación visual/física de Fase 3 permanece pendiente del usuario.
 
 ## Límite de esta entrega
 

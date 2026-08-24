@@ -184,6 +184,49 @@ function utf8Size(value: string): number {
   return new TextEncoder().encode(value).byteLength;
 }
 
+const DOCTYPE_DECLARATION_PATTERN = /<!DOCTYPE[\s\S]*?>/gi;
+const SAFE_MUSICXML_DOCTYPE_PATTERN =
+  /^<!DOCTYPE\s+score-partwise\s+(?:PUBLIC\s+"-\/\/Recordare\/\/DTD\s+MusicXML\s+[0-9.]+\s+Partwise\/\/EN"\s+"[^"]*partwise\.dtd"|SYSTEM\s+"[^"]*partwise\.dtd")\s*>$/i;
+
+function stripSafeMusicXmlDoctype(source: string): string {
+  if (/<!\s*ENTITY\b/i.test(source) || /<!DOCTYPE[\s\S]*?\[/i.test(source)) {
+    throw new MusicXmlParseError(
+      "UNSAFE_XML",
+      "ENTITY declarations and internal DOCTYPE subsets are not accepted",
+    );
+  }
+
+  const declarations = source.match(DOCTYPE_DECLARATION_PATTERN) ?? [];
+  if (declarations.length === 0) {
+    return source;
+  }
+  if (declarations.length !== 1) {
+    throw new MusicXmlParseError(
+      "UNSAFE_XML",
+      "Multiple DOCTYPE declarations are not accepted",
+    );
+  }
+
+  const declaration = declarations[0];
+  if (declaration === undefined) {
+    return source;
+  }
+  const canonicalDeclaration = declaration.replace(
+    /'([^']*)'/g,
+    (_match, value: string) => `"${value}"`,
+  );
+  if (!SAFE_MUSICXML_DOCTYPE_PATTERN.test(canonicalDeclaration)) {
+    throw new MusicXmlParseError(
+      "UNSAFE_XML",
+      "Only the standard external MusicXML partwise DOCTYPE is accepted",
+    );
+  }
+
+  // The declaration is removed before DOMParser sees it, so the browser never
+  // has an opportunity to resolve the external DTD.
+  return source.replace(declaration, "").trim();
+}
+
 function assertSafeXml(source: string): string {
   const normalized = normalizeXmlSource(source);
   if (normalized.length === 0) {
@@ -195,13 +238,7 @@ function assertSafeXml(source: string): string {
       "MusicXML source exceeds the 5 MiB limit",
     );
   }
-  if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(normalized)) {
-    throw new MusicXmlParseError(
-      "UNSAFE_XML",
-      "DOCTYPE and ENTITY declarations are not accepted",
-    );
-  }
-  return normalized;
+  return stripSafeMusicXmlDoctype(normalized);
 }
 
 function parseDocument(source: string): XMLDocument {

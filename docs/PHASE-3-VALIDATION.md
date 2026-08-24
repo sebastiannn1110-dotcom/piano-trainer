@@ -120,7 +120,7 @@ future:   feedback none | correct | incorrect
 
 Se aceptan `.musicxml` y `.xml`, con máximo de 5 MiB. La extensión es obligatoria y el MIME es una señal secundaria porque los sistemas operativos suelen anunciar MusicXML como XML genérico u octet-stream.
 
-Se rechazan archivo vacío, tamaño inválido, error de lectura, XML malformado, `DOCTYPE`/`ENTITY`, root distinto de `score-partwise`, score vacío y contenido fuera del límite. El XML nunca se inserta con `dangerouslySetInnerHTML`.
+Se rechazan archivo vacío, tamaño inválido, error de lectura, XML malformado, entidades/subsets internos, DOCTYPE desconocido, root distinto de `score-partwise`, score vacío y contenido fuera del límite. El DOCTYPE externo estándar de MusicXML/Recordare se acepta y elimina antes de `DOMParser`, por lo que nunca se resuelve. El XML nunca se inserta con `dangerouslySetInnerHTML`.
 
 La importación usa un token de generación: una carga antigua no puede sobrescribir otra más reciente. Parser/OSMD cargan en staging y sólo intercambian la superficie al completar; ante error se conserva score, posición, expected y SVG válidos anteriores.
 
@@ -189,11 +189,11 @@ Resultados finales registrados el 24 de agosto de 2026:
 ```text
 lint: PASS (0 warnings)
 typecheck: PASS
-Vitest: PASS — 24 archivos, 257/257 pruebas
+Vitest: PASS — 24 archivos, 260/260 pruebas
 Playwright: PASS — 7/7 flujos Chromium (4 MIDI previos + 3 score)
 build: PASS — Next.js 16.3.2, rutas estáticas / y /_not-found
 npm run test:regression: PASS
-coverage: 87.27% statements · 76.43% branches · 92.94% functions · 87.36% lines
+coverage: 87.27% statements · 76.47% branches · 92.96% functions · 87.36% lines
 ```
 
 Los 3 flujos nuevos ejecutan OSMD real en Chromium. Axe WCAG 2 A/AA se ejecuta en claro/oscuro; el viewport 320 px verifica scroll interno de partitura/teclado y ausencia de overflow del documento.

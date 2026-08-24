@@ -61,6 +61,26 @@ describe("MusicXML parser", () => {
     );
   });
 
+  it("strips the standard external MusicXML DOCTYPE without resolving it", () => {
+    const xml = fixture("do-re-mi.musicxml");
+    const withDoctype = xml.replace(
+      /<\?xml[^>]*>/,
+      `$&\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">`,
+    );
+
+    const exported = parseMusicXml(withDoctype);
+
+    expect(parseMusicXml(withDoctype).id).toBe(exported.id);
+    expect(exported.measures).toHaveLength(2);
+    expect(buildExpectedTimeline(exported).map((event) => event.midiNumbers)).toEqual([
+      [60],
+      [62],
+      [64],
+      [65],
+      [67],
+    ]);
+  });
+
   it("imports an explicit chord with one stable membership ID", () => {
     const chordNotes = notes("do-mi-sol.musicxml");
 
@@ -251,6 +271,8 @@ describe("MusicXML parser", () => {
     ["<score-partwise>", "MALFORMED_XML"],
     ["<score-timewise/>", "UNSUPPORTED_MUSICXML_ROOT"],
     ["<!DOCTYPE score-partwise><score-partwise/>", "UNSAFE_XML"],
+    ["<!DOCTYPE score-partwise SYSTEM 'https://example.test/evil.dtd'><score-partwise/>", "UNSAFE_XML"],
+    ["<!DOCTYPE score-partwise [<!ELEMENT score-partwise ANY>]><score-partwise/>", "UNSAFE_XML"],
     ["<!ENTITY x 'bad'><score-partwise/>", "UNSAFE_XML"],
     ["<score-partwise><part-list/></score-partwise>", "INVALID_MUSICXML"],
     ["<score-partwise><part-list><score-part id='P1'><part-name>Piano</part-name></score-part></part-list><part id='P1'/></score-partwise>", "INVALID_MUSICXML"],
