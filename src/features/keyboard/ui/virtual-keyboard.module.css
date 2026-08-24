@@ -96,6 +96,12 @@
   );
 }
 
+.expectedMark {
+  border-color: var(--keyboard-expected);
+  border-style: dashed;
+  color: var(--keyboard-expected);
+}
+
 .scroll {
   max-width: 100%;
   overflow-x: auto;

@@ -14,9 +14,12 @@ import type { MidiController } from "@/features/midi/application/midi-controller
 import { PianoKey } from "./piano-key";
 import styles from "./virtual-keyboard.module.css";
 
-interface VirtualKeyboardProps {
+export interface VirtualKeyboardProps {
   readonly controller: MidiController;
+  readonly expectedMidiNumbers?: readonly number[];
 }
+
+const EMPTY_EXPECTED_MIDI_NUMBERS: readonly number[] = Object.freeze([]);
 
 function noteList(names: readonly string[]): string {
   return names.join(", ");
@@ -56,6 +59,7 @@ function KeyboardSummary({
     store.getSummarySnapshot,
     store.getServerSummarySnapshot,
   );
+  const firstExpectedNote = summary.expectedNotes[0] ?? null;
 
   useEffect(() => {
     const scroll = scrollRef.current;
@@ -75,6 +79,18 @@ function KeyboardSummary({
   }, [scrollRef, summary.lastActiveNote, summary.pressedNotes, summary.sustainedNotes]);
 
   useEffect(() => {
+    const scroll = scrollRef.current;
+    if (scroll === null || firstExpectedNote === null) {
+      return;
+    }
+
+    const frame = requestAnimationFrame(() => {
+      revealNoteIfNeeded(scroll, firstExpectedNote);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [firstExpectedNote, scrollRef]);
+
+  useEffect(() => {
     let frame: number | null = null;
     const handleResize = () => {
       const scroll = scrollRef.current;
@@ -91,7 +107,10 @@ function KeyboardSummary({
           lastActiveNote !== null &&
           (summary.pressedNotes.includes(lastActiveNote) ||
             summary.sustainedNotes.includes(lastActiveNote));
-        revealNoteIfNeeded(scroll, noteIsStillActive ? lastActiveNote : 60);
+        revealNoteIfNeeded(
+          scroll,
+          firstExpectedNote ?? (noteIsStillActive ? lastActiveNote : 60),
+        );
       });
     };
     window.addEventListener("resize", handleResize);
@@ -103,29 +122,29 @@ function KeyboardSummary({
     };
   }, [
     scrollRef,
+    firstExpectedNote,
     summary.lastActiveNote,
     summary.pressedNotes,
     summary.sustainedNotes,
   ]);
 
-  if (!summary.connected) {
-    return (
-      <p className={styles.summary} id="virtual-keyboard-summary">
-        Conecta y selecciona una entrada MIDI para reflejar aquí el piano físico.
-      </p>
-    );
-  }
-
-  if (summary.pressedNoteNames.length === 0 && summary.sustainedNoteNames.length === 0) {
-    return (
-      <p className={styles.summary} id="virtual-keyboard-summary">
-        <strong>Listo.</strong> Toca una tecla o un acorde en tu piano.
-      </p>
-    );
-  }
+  const hasPhysicalNotes =
+    summary.pressedNoteNames.length > 0 || summary.sustainedNoteNames.length > 0;
 
   return (
     <p className={styles.summary} id="virtual-keyboard-summary">
+      {summary.expectedNoteNames.length > 0 ? (
+        <span data-testid="expected-note-summary">
+          <strong>Esperadas:</strong> {noteList(summary.expectedNoteNames)}.
+        </span>
+      ) : null}{" "}
+      {!summary.connected ? (
+        "Conecta y selecciona una entrada MIDI para reflejar aquí el piano físico."
+      ) : !hasPhysicalNotes ? (
+        <>
+          <strong>Listo.</strong> Toca una tecla o un acorde en tu piano.
+        </>
+      ) : null}{" "}
       {summary.pressedNoteNames.length > 0 ? (
         <>
           <strong>Pulsadas:</strong> {noteList(summary.pressedNoteNames)}.
@@ -140,7 +159,10 @@ function KeyboardSummary({
   );
 }
 
-function VirtualKeyboardComponent({ controller }: VirtualKeyboardProps) {
+function VirtualKeyboardComponent({
+  controller,
+  expectedMidiNumbers = EMPTY_EXPECTED_MIDI_NUMBERS,
+}: VirtualKeyboardProps) {
   const store = useMemo(() => new VirtualKeyboardStore(controller), [controller]);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -148,6 +170,10 @@ function VirtualKeyboardComponent({ controller }: VirtualKeyboardProps) {
     store.start();
     return () => store.stop();
   }, [store]);
+
+  useEffect(() => {
+    store.setExpectedNotes(expectedMidiNumbers);
+  }, [expectedMidiNumbers, store]);
 
   useEffect(() => {
     const scroll = scrollRef.current;
@@ -197,6 +223,12 @@ function VirtualKeyboardComponent({ controller }: VirtualKeyboardProps) {
               S
             </i>
             Sustain
+          </span>
+          <span>
+            <i className={`${styles.legendMark} ${styles.expectedMark}`} aria-hidden="true">
+              ◎
+            </i>
+            Esperada
           </span>
         </div>
       </div>

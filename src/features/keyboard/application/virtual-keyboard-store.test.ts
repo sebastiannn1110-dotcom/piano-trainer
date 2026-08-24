@@ -168,6 +168,149 @@ describe("VirtualKeyboardStore", () => {
     });
   });
 
+  it("publishes only the symmetric difference of normalized expected notes", async () => {
+    const { keyboardFrames, store } = await createHarness();
+    const c4 = vi.fn();
+    const d4 = vi.fn();
+    const e4 = vi.fn();
+    const g4 = vi.fn();
+    const unrelated = vi.fn();
+    const summary = vi.fn();
+    store.subscribeKey(60, c4);
+    store.subscribeKey(62, d4);
+    store.subscribeKey(64, e4);
+    store.subscribeKey(67, g4);
+    store.subscribeKey(61, unrelated);
+    store.subscribeSummary(summary);
+    const requestsBeforeExpected = keyboardFrames.requestCount;
+
+    store.setExpectedNotes([67, 60, 64, 60, 20, 109, 60.5]);
+
+    expect(keyboardFrames.requestCount).toBe(requestsBeforeExpected + 1);
+    expect(keyboardFrames.pendingCount).toBe(1);
+    keyboardFrames.flush();
+
+    expect(store.getSummarySnapshot()).toMatchObject({
+      expectedNotes: [60, 64, 67],
+      expectedNoteNames: ["C4", "E4", "G4"],
+    });
+    for (const note of [60, 64, 67]) {
+      expect(store.getKeySnapshot(note)).toMatchObject({
+        expected: true,
+        feedback: "none",
+      });
+    }
+    expect(c4).toHaveBeenCalledOnce();
+    expect(e4).toHaveBeenCalledOnce();
+    expect(g4).toHaveBeenCalledOnce();
+    expect(d4).not.toHaveBeenCalled();
+    expect(unrelated).not.toHaveBeenCalled();
+    expect(summary).toHaveBeenCalledOnce();
+
+    const requestsBeforeEquivalentSet = keyboardFrames.requestCount;
+    store.setExpectedNotes([64, 67, 60, 64]);
+    expect(keyboardFrames.requestCount).toBe(requestsBeforeEquivalentSet);
+    expect(keyboardFrames.pendingCount).toBe(0);
+
+    store.setExpectedNotes([62, 62, 20, 109]);
+    expect(keyboardFrames.pendingCount).toBe(1);
+    keyboardFrames.flush();
+
+    expect(store.getSummarySnapshot()).toMatchObject({
+      expectedNotes: [62],
+      expectedNoteNames: ["D4"],
+    });
+    expect(store.getKeySnapshot(60).expected).toBe(false);
+    expect(store.getKeySnapshot(62)).toMatchObject({
+      expected: true,
+      feedback: "none",
+    });
+    expect(c4).toHaveBeenCalledTimes(2);
+    expect(e4).toHaveBeenCalledTimes(2);
+    expect(g4).toHaveBeenCalledTimes(2);
+    expect(d4).toHaveBeenCalledOnce();
+    expect(unrelated).not.toHaveBeenCalled();
+
+    store.setExpectedNotes([]);
+    keyboardFrames.flush();
+    expect(store.getKeySnapshot(62)).toMatchObject({
+      expected: false,
+      feedback: "none",
+    });
+    expect(store.getSummarySnapshot()).toMatchObject({
+      expectedNotes: [],
+      expectedNoteNames: [],
+    });
+    expect(d4).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps expected independent from presses, sustain and MIDI lifecycle", async () => {
+    const { access, controller, keyboardFrames, store } = await createHarness();
+
+    store.setExpectedNotes([60]);
+    keyboardFrames.flush();
+    access.emit("dream-piano", [0x90, 60, 90], 100);
+    keyboardFrames.flush();
+
+    expect(store.getKeySnapshot(60)).toMatchObject({
+      physical: "pressed",
+      expected: true,
+      feedback: "none",
+      isPressed: true,
+      isSustained: false,
+    });
+
+    access.emit("dream-piano", [0xb0, 64, 127], 101);
+    access.emit("dream-piano", [0x80, 60, 0], 102);
+    keyboardFrames.flush();
+
+    expect(store.getKeySnapshot(60)).toMatchObject({
+      physical: "sustained",
+      expected: true,
+      feedback: "none",
+      isPressed: false,
+      isSustained: true,
+    });
+
+    access.disconnectInput("dream-piano");
+    await waitFor(() => expect(controller.getSnapshot().status).toBe("disconnected"));
+    keyboardFrames.flush();
+
+    expect(store.getKeySnapshot(60)).toMatchObject({
+      physical: "idle",
+      expected: true,
+      feedback: "none",
+      isSounding: false,
+    });
+    expect(store.getSummarySnapshot()).toMatchObject({
+      connected: false,
+      expectedNotes: [60],
+      soundingNotes: [],
+    });
+
+    const reconnected = digitalPiano("dream-piano-reconnected");
+    access.connectInput(reconnected);
+    await waitFor(() => expect(controller.getSnapshot().status).toBe("connected"));
+    keyboardFrames.flush();
+    expect(store.getKeySnapshot(60)).toMatchObject({
+      physical: "idle",
+      expected: true,
+      feedback: "none",
+    });
+
+    await controller.forgetInput();
+    keyboardFrames.flush();
+    expect(store.getKeySnapshot(60)).toMatchObject({
+      physical: "idle",
+      expected: true,
+      feedback: "none",
+    });
+    expect(store.getSummarySnapshot()).toMatchObject({
+      connected: false,
+      expectedNotes: [60],
+    });
+  });
+
   it("separates a physically released key from a note held by sustain", async () => {
     const { access, keyboardFrames, store } = await createHarness();
 
@@ -453,6 +596,7 @@ describe("VirtualKeyboardStore", () => {
     expect(store.getServerSummarySnapshot()).toBe(store.getServerSummarySnapshot());
     expect(store.getServerSummarySnapshot()).toMatchObject({
       connected: false,
+      expectedNotes: [],
       pressedNotes: [],
       soundingNotes: [],
     });

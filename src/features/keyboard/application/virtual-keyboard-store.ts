@@ -34,9 +34,11 @@ export interface KeyboardKeySnapshot extends PianoKeyVisualState {
 export interface KeyboardSummarySnapshot {
   readonly connected: boolean;
   readonly inputId: string | null;
+  readonly expectedNotes: readonly number[];
   readonly pressedNotes: readonly number[];
   readonly sustainedNotes: readonly number[];
   readonly soundingNotes: readonly number[];
+  readonly expectedNoteNames: readonly string[];
   readonly pressedNoteNames: readonly string[];
   readonly sustainedNoteNames: readonly string[];
   readonly soundingNoteNames: readonly string[];
@@ -95,9 +97,11 @@ const SERVER_KEY_SNAPSHOTS = new Map<number, KeyboardKeySnapshot>(
 const SERVER_SUMMARY_SNAPSHOT: KeyboardSummarySnapshot = Object.freeze({
   connected: false,
   inputId: null,
+  expectedNotes: Object.freeze([]),
   pressedNotes: Object.freeze([]),
   sustainedNotes: Object.freeze([]),
   soundingNotes: Object.freeze([]),
+  expectedNoteNames: Object.freeze([]),
   pressedNoteNames: Object.freeze([]),
   sustainedNoteNames: Object.freeze([]),
   soundingNoteNames: Object.freeze([]),
@@ -165,9 +169,11 @@ function sameSummarySnapshot(
     left.inputId === right.inputId &&
     left.lastActiveNote === right.lastActiveNote &&
     left.lastActiveNoteName === right.lastActiveNoteName &&
+    sameNumbers(left.expectedNotes, right.expectedNotes) &&
     sameNumbers(left.pressedNotes, right.pressedNotes) &&
     sameNumbers(left.sustainedNotes, right.sustainedNotes) &&
     sameNumbers(left.soundingNotes, right.soundingNotes) &&
+    sameStrings(left.expectedNoteNames, right.expectedNoteNames) &&
     sameStrings(left.pressedNoteNames, right.pressedNoteNames) &&
     sameStrings(left.sustainedNoteNames, right.sustainedNoteNames) &&
     sameStrings(left.soundingNoteNames, right.soundingNoteNames) &&
@@ -246,6 +252,7 @@ function collectChangedNotes(
  */
 export class VirtualKeyboardStore {
   private performanceState = createInitialMidiPerformanceState();
+  private expectedNotes = new Set<number>();
   private readonly keySnapshots = new Map(SERVER_KEY_SNAPSHOTS);
   private summarySnapshot = SERVER_SUMMARY_SNAPSHOT;
   private readonly keyListeners = new Map<number, Set<StoreListener>>();
@@ -308,6 +315,40 @@ export class VirtualKeyboardStore {
 
   readonly getServerSummarySnapshot = (): KeyboardSummarySnapshot =>
     SERVER_SUMMARY_SNAPSHOT;
+
+  /**
+   * Updates the score-owned expected layer without changing physical MIDI or
+   * future evaluation feedback. Only keys entering or leaving the set are
+   * marked dirty, and publication shares the store's animation-frame batch.
+   */
+  setExpectedNotes(noteNumbers: readonly number[]): void {
+    const nextExpectedNotes = new Set(
+      noteNumbers.filter(isNoteInNpk10Range).sort((left, right) => left - right),
+    );
+
+    const changedNotes = new Set<number>();
+    for (const note of this.expectedNotes) {
+      if (!nextExpectedNotes.has(note)) {
+        changedNotes.add(note);
+      }
+    }
+    for (const note of nextExpectedNotes) {
+      if (!this.expectedNotes.has(note)) {
+        changedNotes.add(note);
+      }
+    }
+
+    if (changedNotes.size === 0) {
+      return;
+    }
+
+    this.expectedNotes = nextExpectedNotes;
+    for (const note of changedNotes) {
+      this.dirtyNotes.add(note);
+    }
+    this.summaryDirty = true;
+    this.schedulePublication();
+  }
 
   start(): void {
     if (this.started) {
@@ -506,7 +547,7 @@ export class VirtualKeyboardStore {
       noteNumber,
       noteName: descriptor.noteName,
       physical: isPressed ? "pressed" : isSustained ? "sustained" : "idle",
-      expected: false,
+      expected: this.expectedNotes.has(noteNumber),
       feedback: "none",
       isPressed,
       isSustained,
@@ -518,15 +559,21 @@ export class VirtualKeyboardStore {
   }
 
   private createSummarySnapshot(): KeyboardSummarySnapshot {
+    const expectedNotes: number[] = [];
     const pressedNotes: number[] = [];
     const sustainedNotes: number[] = [];
     const soundingNotes: number[] = [];
+    const expectedNoteNames: string[] = [];
     const pressedNoteNames: string[] = [];
     const sustainedNoteNames: string[] = [];
     const soundingNoteNames: string[] = [];
 
     for (const descriptor of NPK10_PIANO_KEYS) {
       const key = this.createKeySnapshot(descriptor.midiNote);
+      if (key.expected) {
+        expectedNotes.push(key.noteNumber);
+        expectedNoteNames.push(key.noteName);
+      }
       if (key.isPressed) {
         pressedNotes.push(key.noteNumber);
         pressedNoteNames.push(key.noteName);
@@ -552,9 +599,11 @@ export class VirtualKeyboardStore {
     return Object.freeze({
       connected: this.activeInputId !== null,
       inputId: this.activeInputId,
+      expectedNotes: frozenNumbers(expectedNotes),
       pressedNotes: frozenNumbers(pressedNotes),
       sustainedNotes: frozenNumbers(sustainedNotes),
       soundingNotes: frozenNumbers(soundingNotes),
+      expectedNoteNames: frozenStrings(expectedNoteNames),
       pressedNoteNames: frozenStrings(pressedNoteNames),
       sustainedNoteNames: frozenStrings(sustainedNoteNames),
       soundingNoteNames: frozenStrings(soundingNoteNames),
