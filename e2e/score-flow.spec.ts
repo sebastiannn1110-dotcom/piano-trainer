@@ -151,6 +151,17 @@ async function expectReadyScore(page: Page, title: string): Promise<void> {
   ).toBeVisible();
 }
 
+async function selectBuiltInScore(
+  page: Page,
+  id: "do-re-mi" | "do-mi-sol",
+  title: string,
+): Promise<void> {
+  const selector = page.getByLabel("Ejercicio MusicXML");
+  await selector.selectOption(id);
+  await expect(selector).toHaveValue(id);
+  await expectReadyScore(page, title);
+}
+
 async function waitForSavedScoreZoom(page: Page, zoom: number): Promise<void> {
   await page.waitForFunction(async (expectedZoom) => {
     return new Promise<boolean>((resolve) => {
@@ -189,6 +200,24 @@ test("opens the OSMD score, navigates expectations, and keeps MIDI reflection no
   await installScoreMidiMock(page);
   await page.goto("/");
 
+  const selector = page.getByLabel("Ejercicio MusicXML");
+  await expect(selector).toHaveValue("");
+  await expect(selector.locator("option")).toHaveText([
+    "Elige una partitura",
+    DEFAULT_SCORE_TITLE,
+    CHORD_SCORE_TITLE,
+  ]);
+  await expect(page.locator('[data-score-session-state="idle"]')).toBeVisible();
+  await expect(
+    page.getByText("Selecciona una partitura para comenzar."),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Preparando MusicXML y modelo musical..."),
+  ).toHaveCount(0);
+  await expect(page.getByTestId("score-renderer")).toHaveCount(0);
+
+  await selector.selectOption("do-re-mi");
+  await expect(page.getByTestId("score-expected-summary")).toContainText("C4");
   await expect(
     page.getByRole("heading", { level: 1, name: DEFAULT_SCORE_TITLE }),
   ).toBeVisible();
@@ -256,8 +285,9 @@ test("opens the OSMD score, navigates expectations, and keeps MIDI reflection no
   await waitForSavedScoreZoom(page, 120);
   await page.reload();
 
-  await expectReadyScore(page, DEFAULT_SCORE_TITLE);
   await expect(page.getByLabel("Zoom del pentagrama")).toHaveValue("120");
+  await expect(page.getByLabel("Ejercicio MusicXML")).toHaveValue("");
+  await selectBuiltInScore(page, "do-re-mi", DEFAULT_SCORE_TITLE);
   await expect(scoreAndKeyboard).toBeChecked();
 });
 
@@ -267,10 +297,9 @@ test("renders one C-E-G event and preserves a valid grand-staff import after a b
   test.slow();
   await installUnsupportedMidi(page);
   await page.goto("/");
-  await expectReadyScore(page, DEFAULT_SCORE_TITLE);
+  await selectBuiltInScore(page, "do-re-mi", DEFAULT_SCORE_TITLE);
 
-  await page.getByLabel("Ejercicio MusicXML").selectOption("do-mi-sol");
-  await expectReadyScore(page, CHORD_SCORE_TITLE);
+  await selectBuiltInScore(page, "do-mi-sol", CHORD_SCORE_TITLE);
 
   const renderer = page.getByTestId("score-renderer");
   await expect(page.getByTestId("score-position")).toContainText(
@@ -372,7 +401,7 @@ test("keeps score overflow internal at 320px and passes Axe in light and dark th
   await installUnsupportedMidi(page);
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/");
-  await expectReadyScore(page, DEFAULT_SCORE_TITLE);
+  await selectBuiltInScore(page, "do-re-mi", DEFAULT_SCORE_TITLE);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
   const keyboardScroll = page.getByTestId("virtual-keyboard-scroll");

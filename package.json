@@ -17,8 +17,9 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "npm run build && npm run test:e2e:run",
+    "test:e2e:dev": "playwright test --config=playwright.dev.config.ts",
     "test:e2e:run": "playwright test",
-    "test:regression": "npm run lint && npm run typecheck && npm run test && npm run build && npm run test:e2e:run"
+    "test:regression": "npm run lint && npm run typecheck && npm run test && npm run build && npm run test:e2e:run && npm run test:e2e:dev"
   },
   "dependencies": {
     "dexie": "4.4.5",
