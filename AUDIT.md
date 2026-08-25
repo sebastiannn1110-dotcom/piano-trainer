@@ -97,12 +97,40 @@ Correcciones auditadas:
 - verificación de contenedor conectado y SVG real antes de `ready`;
 - trazas por etapa sólo en desarrollo y E2E adicional contra `next dev` con parser/MusicXML/OSMD reales.
 
-La corrección automatizada está en **PASS**. La primera validación física/visual de Fase 3 queda registrada como **FAILED** y su repetición como **PENDING**; no se declara aprobación física en esta auditoría.
+La corrección automatizada está en **PASS**. La primera validación física/visual de Fase 3 queda registrada como **FAILED** y la revalidación posterior del 24 de agosto de 2026 como **PASS**: MusicXML carga, OSMD muestra la partitura, cursor y `ExpectedEvent` avanzan por Do/Re/Mi/Fa/Sol, y el NUX conserva su flujo MIDI independiente.
 
 La arquitectura, subset, matriz de pruebas e instrucciones físicas están en [docs/PHASE-3-VALIDATION.md](./docs/PHASE-3-VALIDATION.md).
 
-Regresión final de la corrección: lint/typecheck/build PASS, 275/275 pruebas Vitest, 7/7 flujos Playwright de producción y 1/1 flujo Playwright `next dev`/Strict Mode PASS, incluidos los cuatro flujos MIDI anteriores. Cobertura V8: 86.96% statements, 76.59% branches, 93.02% funciones y 87.07% líneas. Axe WCAG 2 A/AA pasa en temas claro/oscuro y la regresión de 320 px confirma overflow local. La revalidación visual/física de Fase 3 permanece pendiente del usuario.
+Regresión final de la corrección: lint/typecheck/build PASS, 275/275 pruebas Vitest, 7/7 flujos Playwright de producción y 1/1 flujo Playwright `next dev`/Strict Mode PASS, incluidos los cuatro flujos MIDI anteriores. Cobertura V8: 86.96% statements, 76.59% branches, 93.02% funciones y 87.07% líneas. Axe WCAG 2 A/AA pasa en temas claro/oscuro y la regresión de 320 px confirma overflow local. La revalidación visual/física de Fase 3 fue aprobada posteriormente por el usuario.
 
-## Límite de esta entrega
+## Implementación y auditoría de Fase 4
 
-Solo Fases 0–3. No se implementan evaluación MIDI, correcta/incorrecta, puntuación, biblioteca, OMR, PDF/fotos, reconocimiento de partituras ni profesor IA.
+- Fases 1–3: **PHYSICAL/VISUAL VALIDATION PASS**.
+- Fase 4: **AUTOMATED VALIDATION PASS · PHYSICAL VALIDATION PENDING**.
+- Alcance implementado: evaluación de ataques por nota/acorde en Modo Aprendizaje, feedback correcta/incorrecta/parcial, contadores en memoria y avance automático.
+- Fuera de alcance: ritmo, duración, early/late, metrónomo, puntuación de tempo o velocity y cualquier fase posterior.
+
+El motor se separó en `PerformanceEvaluator` puro y `PracticeController`. Consume el `MidiEvent` normalizado que `MidiController` ya publicaba síncronamente y toma `ExpectedEvent` como target; no lee React, SVG ni OSMD. `PerformanceEvent` conserva timestamps MIDI/recepción, velocity, canal, generación e IDs para métricas futuras sin acoplar IndexedDB.
+
+Política inicial auditada: acorde fijo de 300 ms gobernado por timestamp MIDI, verde 180 ms y rojo 500 ms. Note Off, velocity cero y sustain no evalúan. Una nota extra no reinicia el acorde; duplicate Note On se bloquea por canal+pitch hasta Note Off. Los contadores distinguen ataques correctos, errores, extras y ExpectedEvents únicos.
+
+Las carreras se protegen con generación y fingerprint de documento/mano/navegación/ExpectedEvent/notas. La revisión independiente encontró y se corrigieron antes del cierre: pérdida de un acierto al cambiar renderer/conexión, avance durante pausa, prioridad incorrecta del timestamp de recepción, runtime atrapado en props iniciales, rojo textual sin expiración, estado completado contradictorio y doble conteo al repetir un evento. Cada hallazgo recibió una regresión focal.
+
+El teclado combina capas físicas/expected/feedback por diferencia simétrica. OSMD aplica feedback imperativo por `ScoreNote.id`; en acordes usa el índice VexFlow de cada cabeza, porque el grupo SVG es compartido. Un fallo de mapping publica diagnóstico, pero no altera evaluación ni avance.
+
+Regresión final:
+
+```text
+lint/typecheck/build: PASS
+Vitest: 27 archivos, 316/316 pruebas PASS
+Playwright producción: 9/9 PASS
+Playwright next dev/Strict Mode: 1/1 PASS
+Axe WCAG 2 A/AA: PASS
+coverage: 88.11% statements · 78.58% branches · 93.61% functions · 88.21% lines
+```
+
+Arquitectura, políticas, matriz, riesgos e instrucciones físicas están en [docs/PHASE-4-VALIDATION.md](./docs/PHASE-4-VALIDATION.md).
+
+## Límite de la entrega activa
+
+Sólo Fase 4 sobre la base validada de Fases 0–3. No se implementan ritmo/duración, biblioteca, OMR, PDF/fotos, reconocimiento de partituras ni profesor IA. La validación física de Fase 4 debe permanecer pendiente hasta que el usuario confirme el autoavance con su NUX real.

@@ -6,9 +6,10 @@
 - **Fase 2 — PHYSICAL VALIDATION PASS.**
 - **Fase 3 — validación física/visual inicial: FAILED por carga indefinida.**
 - **Fase 3 — corrección y regresión automatizada: PASS.**
-- **Fase 3 — revalidación física/visual con el NUX del usuario: PENDING.**
+- **Fase 3 — revalidación física/visual con el NUX del usuario: PASS.**
+- **Fase 4 — AUTOMATED VALIDATION PASS; PHYSICAL VALIDATION PENDING.**
 
-La aprobación física previa certifica `Digital Piano` / `DREAM S.A.S.`, apertura `connected / open`, listener, Note On/Off, velocity, acordes, sustain, teclado virtual y reconexión. Fase 3 no altera ese pipeline y no evalúa lo tocado: el MIDI físico y la expectativa de la partitura son estados independientes.
+La aprobación física previa certifica `Digital Piano` / `DREAM S.A.S.`, apertura `connected / open`, listener, Note On/Off, velocity, acordes, sustain, teclado virtual y reconexión. Históricamente Fase 3 no evaluaba lo tocado; la aplicación actual ya incorpora Fase 4, manteniendo separados el MIDI físico, la expectativa y el feedback de evaluación.
 
 ## Regresión física crítica y causa raíz
 
@@ -53,7 +54,7 @@ Cada etapa emite trazas sólo en desarrollo con generación, score, longitud, ti
 
 Aunque OSMD no originó este incidente, se cerraron sus rutas de carga infinita: restauración de preferencias, fetch, import dinámico y `renderer.load()` tienen watchdog o fallback terminal; cada generación usa `AbortController`; una fábrica que resuelve tarde se dispone; el swap sólo ocurre después de aplicar expected y comprobar un SVG real; el score/SVG anterior permanece ante fallo; tanto la sesión como el renderer ofrecen **Reintentar**. Si falla un reemplazo visual, la superficie anterior puede seguir visible, pero navegación y expected quedan suspendidos hasta reintentar para no mezclar el dominio nuevo con la notación anterior. `osmd.render()` es síncrono y JavaScript no puede interrumpirlo mientras bloquea el hilo; el límite de 5 MiB, la medición posterior y la comprobación de SVG son las defensas honestas para esa etapa.
 
-Estado posterior a la corrección: **Fixed · Automated regression PASS · Physical/visual re-validation PENDING**. No debe marcarse Fase 3 como físicamente aprobada hasta que el usuario confirme que el pentagrama aparece en su Chrome con el NUX real.
+Estado posterior a la corrección: **Fixed · Automated regression PASS · Physical/visual validation PASS**. El 24 de agosto de 2026 el usuario confirmó manualmente en Chrome con su NUX real que MusicXML carga, OSMD muestra el pentagrama, el cursor y `ExpectedEvent` avanzan por Do/Re/Mi/Fa/Sol, y MIDI físico continúa independiente de la expectativa visual.
 
 ## Alcance implementado
 
@@ -293,7 +294,7 @@ c4d71cc test(score): reproduce phase 3 under next dev
 13. Si aparece un error de fuente u OSMD, pulsa **Reintentar** y confirma que recupera sin recargar toda la aplicación.
 14. Abre **Diagnóstico MIDI**, pulsa **Permitir acceso MIDI** y selecciona `Digital Piano` / `DREAM S.A.S.`; no exijas el nombre `NUX NPK-10`.
 15. No aceptes conexión hasta ver `connected`, `open`, listener activo y **Escuchando**.
-16. Deja D4 como expected y toca físicamente C4: C4 debe verse `pressed`, D4 debe seguir `expected`, ninguna tecla debe ser verde/roja y la posición no debe avanzar.
+16. Para repetir la antigua comprobación de independencia en la aplicación actual, pulsa **Pausar evaluación**, deja D4 como expected y toca C4: C4 debe verse `pressed`, D4 debe seguir `expected`, ninguna tecla debe ser verde/roja y la posición no debe avanzar.
 17. Toca acordes, prueba sustain y desconecta/reconecta USB; la capa física debe funcionar como en Fase 2 sin borrar expected ni reiniciar la partitura.
 18. Abre **Diagnóstico de partitura** y confirma `Score state: ready`, `Parser: complete`, eventos no vacíos y `Renderer: ready`; comprueba consola sin errores reales.
 
@@ -306,7 +307,7 @@ Registra navegador/versión, sistema, dispositivo/fabricante mostrado, resultado
 - Una operación subyacente que no acepte `AbortSignal` puede finalizar tarde; el token de generación impide su commit y dispone cualquier renderer tardío.
 - El panel diagnóstico existe sólo en desarrollo para no añadir ruido técnico a producción.
 
-## Riesgos para Fase 4
+## Riesgos registrados al iniciar Fase 4
 
 - La evaluación deberá consumir `ExpectedEvent[]`; nunca leer SVG/OSMD.
 - Deberá definir ventanas temporales, tolerancia, velocity, canales, sustain, reataques, ties y acordes parciales sin contaminar el estado físico.
@@ -315,4 +316,4 @@ Registra navegador/versión, sistema, dispositivo/fabricante mostrado, resultado
 - Las inferencias de mano deben poder corregirse por metadata de usuario/importador.
 - Scores mayores al subset deben conservar warnings visibles y no generar expectativas inventadas.
 
-Fase 4 no forma parte de esta entrega y sólo comenzará después de la validación manual del usuario.
+La Fase 3 queda cerrada con validación física/visual. La Fase 4 terminó su validación automatizada y queda pendiente de la prueba física de evaluación por ataques, feedback y avance automático descrita en [PHASE-4-VALIDATION.md](./PHASE-4-VALIDATION.md); ritmo, duración, tempo, dinámica y fases posteriores siguen fuera de alcance.
