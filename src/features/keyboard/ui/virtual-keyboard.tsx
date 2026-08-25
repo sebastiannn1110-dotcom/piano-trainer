@@ -16,10 +16,11 @@ import styles from "./virtual-keyboard.module.css";
 
 export interface VirtualKeyboardProps {
   readonly controller: MidiController;
+  readonly store?: VirtualKeyboardStore;
   readonly expectedMidiNumbers?: readonly number[];
+  readonly correctMidiNumbers?: readonly number[];
+  readonly incorrectMidiNumbers?: readonly number[];
 }
-
-const EMPTY_EXPECTED_MIDI_NUMBERS: readonly number[] = Object.freeze([]);
 
 function noteList(names: readonly string[]): string {
   return names.join(", ");
@@ -154,6 +155,16 @@ function KeyboardSummary({
         <>
           <strong>Sostenidas:</strong> {noteList(summary.sustainedNoteNames)}.
         </>
+      ) : null}{" "}
+      {summary.correctNoteNames.length > 0 ? (
+        <span data-testid="correct-note-summary">
+          <strong>Correctas:</strong> {noteList(summary.correctNoteNames)}.
+        </span>
+      ) : null}{" "}
+      {summary.incorrectNoteNames.length > 0 ? (
+        <span data-testid="incorrect-note-summary">
+          <strong>Incorrectas:</strong> {noteList(summary.incorrectNoteNames)}.
+        </span>
       ) : null}
     </p>
   );
@@ -161,19 +172,37 @@ function KeyboardSummary({
 
 function VirtualKeyboardComponent({
   controller,
-  expectedMidiNumbers = EMPTY_EXPECTED_MIDI_NUMBERS,
+  store: injectedStore,
+  expectedMidiNumbers,
+  correctMidiNumbers,
+  incorrectMidiNumbers,
 }: VirtualKeyboardProps) {
-  const store = useMemo(() => new VirtualKeyboardStore(controller), [controller]);
+  const ownedStore = useMemo(() => new VirtualKeyboardStore(controller), [controller]);
+  const store = injectedStore ?? ownedStore;
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (injectedStore !== undefined) {
+      return;
+    }
     store.start();
     return () => store.stop();
-  }, [store]);
+  }, [injectedStore, store]);
 
   useEffect(() => {
-    store.setExpectedNotes(expectedMidiNumbers);
+    if (expectedMidiNumbers !== undefined) {
+      store.setExpectedNotes(expectedMidiNumbers);
+    }
   }, [expectedMidiNumbers, store]);
+
+  useEffect(() => {
+    if (correctMidiNumbers !== undefined || incorrectMidiNumbers !== undefined) {
+      store.setEvaluationFeedback(
+        correctMidiNumbers ?? [],
+        incorrectMidiNumbers ?? [],
+      );
+    }
+  }, [correctMidiNumbers, incorrectMidiNumbers, store]);
 
   useEffect(() => {
     const scroll = scrollRef.current;
@@ -229,6 +258,18 @@ function VirtualKeyboardComponent({
               ◎
             </i>
             Esperada
+          </span>
+          <span>
+            <i className={`${styles.legendMark} ${styles.correctMark}`} aria-hidden="true">
+              ✓
+            </i>
+            Correcta
+          </span>
+          <span>
+            <i className={`${styles.legendMark} ${styles.incorrectMark}`} aria-hidden="true">
+              ×
+            </i>
+            Incorrecta
           </span>
         </div>
       </div>

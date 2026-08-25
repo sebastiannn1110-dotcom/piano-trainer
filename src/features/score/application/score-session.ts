@@ -84,6 +84,8 @@ export interface ScoreSessionSnapshot {
   readonly visibleTimeline: readonly ExpectedEvent[];
   readonly position: CurrentScorePosition | null;
   readonly expectedEvent: ExpectedEvent | null;
+  /** Monotonic command revision, including navigation that keeps the same target. */
+  readonly navigationRevision: number;
   readonly preferences: ScorePreferences;
   readonly importError: ScoreSessionError | null;
   readonly storageWarning: string | null;
@@ -116,6 +118,7 @@ const SERVER_SNAPSHOT: ScoreSessionSnapshot = Object.freeze({
   visibleTimeline: EMPTY_EVENTS,
   position: null,
   expectedEvent: null,
+  navigationRevision: 0,
   preferences: DEFAULT_SCORE_PREFERENCES,
   importError: null,
   storageWarning: null,
@@ -420,6 +423,17 @@ export class ScoreSession {
     );
   }
 
+  restart(): void {
+    if (this.disposed || !this.started) {
+      return;
+    }
+    this.stopPlayback();
+    this.publishNavigation(
+      this.snapshot.visibleTimeline,
+      createInitialScorePosition(this.snapshot.visibleTimeline),
+    );
+  }
+
   nextMeasure(): void {
     this.move((document, timeline, position) =>
       moveToNextMeasure(document.score, timeline, position),
@@ -553,6 +567,7 @@ export class ScoreSession {
       visibleTimeline,
       position,
       expectedEvent: getExpectedEventAtPosition(visibleTimeline, position),
+      navigationRevision: this.snapshot.navigationRevision + 1,
       importError: null,
       isPlaying: false,
       retryAvailable: false,
@@ -615,6 +630,7 @@ export class ScoreSession {
       visibleTimeline,
       position,
       expectedEvent: getExpectedEventAtPosition(visibleTimeline, position),
+      navigationRevision: this.snapshot.navigationRevision + 1,
       preferences,
     });
     this.emit();

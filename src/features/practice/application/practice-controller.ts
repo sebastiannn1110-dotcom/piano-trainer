@@ -1,0 +1,691 @@
+import type {
+  MidiController,
+  MidiSnapshot,
+} from "@/features/midi/application/midi-controller";
+import type { MidiEvent } from "@/features/midi/domain";
+import type {
+  ScoreSession,
+  ScoreSessionSnapshot,
+} from "@/features/score/application/score-session";
+import type { ExpectedEvent } from "@/features/score/domain";
+import {
+  PerformanceEvaluator,
+  type EvaluationResult,
+  type EvaluationTarget,
+  type PerformanceClock,
+  type PerformanceEvent,
+} from "@/features/practice/domain";
+
+export interface PracticeFeedbackPolicy {
+  readonly correctFeedbackMs: number;
+  readonly incorrectFeedbackMs: number;
+}
+
+export const DEFAULT_PRACTICE_FEEDBACK_POLICY: PracticeFeedbackPolicy =
+  Object.freeze({
+    correctFeedbackMs: 180,
+    incorrectFeedbackMs: 500,
+  });
+
+export interface PracticeScheduler {
+  schedule(callback: () => void, delayMs: number): () => void;
+}
+
+export interface PracticeCounters {
+  readonly correctAttempts: number;
+  readonly incorrectAttempts: number;
+  readonly extraNotes: number;
+  readonly completedEvents: number;
+  readonly totalEvents: number;
+  /** Correct attacks divided by all evaluated attacks; null before any attempt. */
+  readonly accuracy: number | null;
+}
+
+export interface PracticeSnapshot {
+  readonly mode: "learning";
+  readonly paused: boolean;
+  readonly rendererReady: boolean;
+  readonly midiConnected: boolean;
+  readonly canEvaluate: boolean;
+  readonly completed: boolean;
+  readonly runId: string;
+  readonly targetGeneration: number;
+  readonly currentExpectedEventId: string | null;
+  readonly expectedMidiNumbers: readonly number[];
+  readonly lastResult: EvaluationResult | null;
+  readonly correctMidiNumbers: readonly number[];
+  readonly incorrectMidiNumbers: readonly number[];
+  readonly correctNoteIds: readonly string[];
+  readonly hasIncorrectScoreFeedback: boolean;
+  readonly performanceEvents: readonly PerformanceEvent[];
+  readonly counters: PracticeCounters;
+}
+
+type StoreListener = () => void;
+type PracticeMidiSource = Pick<
+  MidiController,
+  "getSnapshot" | "subscribe" | "subscribeToEvents"
+>;
+type PracticeScoreSource = Pick<
+  ScoreSession,
+  "getSnapshot" | "subscribe" | "next" | "restart"
+>;
+
+export interface PracticeControllerDependencies {
+  readonly midiController: PracticeMidiSource;
+  readonly scoreSession: PracticeScoreSource;
+  readonly evaluator?: PerformanceEvaluator;
+  readonly clock?: PerformanceClock;
+  readonly scheduler?: PracticeScheduler;
+  readonly feedbackPolicy?: Partial<PracticeFeedbackPolicy>;
+  readonly keyboard?: {
+    setExpectedNotes(noteNumbers: readonly number[]): void;
+    setEvaluationFeedback(
+      correctNoteNumbers: readonly number[],
+      incorrectNoteNumbers: readonly number[],
+    ): void;
+  };
+}
+
+const browserClock: PerformanceClock = {
+  now: () =>
+    typeof globalThis.performance === "undefined"
+      ? Date.now()
+      : globalThis.performance.now(),
+};
+
+const browserScheduler: PracticeScheduler = {
+  schedule(callback, delayMs) {
+    const timeout = globalThis.setTimeout(callback, delayMs);
+    return () => globalThis.clearTimeout(timeout);
+  },
+};
+
+const EMPTY_NUMBERS: readonly number[] = Object.freeze([]);
+const EMPTY_STRINGS: readonly string[] = Object.freeze([]);
+const EMPTY_EVENTS: readonly PerformanceEvent[] = Object.freeze([]);
+
+const INITIAL_COUNTERS: PracticeCounters = Object.freeze({
+  correctAttempts: 0,
+  incorrectAttempts: 0,
+  extraNotes: 0,
+  completedEvents: 0,
+  totalEvents: 0,
+  accuracy: null,
+});
+
+export const INITIAL_PRACTICE_SNAPSHOT: PracticeSnapshot = Object.freeze({
+  mode: "learning",
+  paused: false,
+  rendererReady: false,
+  midiConnected: false,
+  canEvaluate: false,
+  completed: false,
+  runId: "practice-0",
+  targetGeneration: 0,
+  currentExpectedEventId: null,
+  expectedMidiNumbers: EMPTY_NUMBERS,
+  lastResult: null,
+  correctMidiNumbers: EMPTY_NUMBERS,
+  incorrectMidiNumbers: EMPTY_NUMBERS,
+  correctNoteIds: EMPTY_STRINGS,
+  hasIncorrectScoreFeedback: false,
+  performanceEvents: EMPTY_EVENTS,
+  counters: INITIAL_COUNTERS,
+});
+
+function positiveDuration(value: number, name: string): number {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new RangeError(`${name} must be a finite number greater than zero`);
+  }
+  return value;
+}
+
+function operationalMidi(snapshot: MidiSnapshot): boolean {
+  return (
+    snapshot.status === "connected" &&
+    snapshot.activeInput?.state === "connected" &&
+    snapshot.activeInput.connection === "open" &&
+    snapshot.listenerActive
+  );
+}
+
+function frozenSortedNumbers(values: Iterable<number>): readonly number[] {
+  return Object.freeze([...values].sort((left, right) => left - right));
+}
+
+function frozenStrings(values: Iterable<string>): readonly string[] {
+  return Object.freeze([...values]);
+}
+
+function accuracy(correctAttempts: number, incorrectAttempts: number): number | null {
+  const attempts = correctAttempts + incorrectAttempts;
+  return attempts === 0 ? null : correctAttempts / attempts;
+}
+
+function targetFingerprint(
+  snapshot: ScoreSessionSnapshot,
+  documentRevision: number,
+  expectedEvent: ExpectedEvent | null,
+): string {
+  return [
+    documentRevision,
+    snapshot.document?.key ?? "none",
+    snapshot.status,
+    snapshot.preferences.handFocus,
+    snapshot.navigationRevision,
+    snapshot.position?.eventIndex ?? -1,
+    expectedEvent?.id ?? "none",
+    expectedEvent?.noteIds.join(",") ?? "",
+    expectedEvent?.midiNumbers.join(",") ?? "",
+  ].join("|");
+}
+
+function sameTarget(
+  snapshot: ScoreSessionSnapshot,
+  eventId: string,
+  generation: number,
+  fingerprint: string,
+  activeGeneration: number,
+  activeFingerprint: string,
+): boolean {
+  return (
+    generation === activeGeneration &&
+    fingerprint === activeFingerprint &&
+    snapshot.expectedEvent?.id === eventId
+  );
+}
+
+/**
+ * Application orchestrator for Learning mode. MIDI events enter synchronously;
+ * React only observes immutable snapshots after evaluation has already run.
+ */
+export class PracticeController {
+  private snapshot: PracticeSnapshot = INITIAL_PRACTICE_SNAPSHOT;
+  private readonly listeners = new Set<StoreListener>();
+  private readonly clock: PerformanceClock;
+  private readonly scheduler: PracticeScheduler;
+  private readonly feedbackPolicy: PracticeFeedbackPolicy;
+  private readonly evaluator: PerformanceEvaluator;
+  private readonly correctMidiNumbers = new Set<number>();
+  private readonly incorrectMidiNumbers = new Set<number>();
+  private readonly correctNoteIds = new Set<string>();
+  private readonly completedExpectedEventIds = new Set<string>();
+  private performanceEvents: PerformanceEvent[] = [];
+  private correctAttempts = 0;
+  private incorrectAttempts = 0;
+  private extraNotes = 0;
+  private completedEvents = 0;
+  private totalEvents = 0;
+  private runSequence = 0;
+  private runId = "practice-0";
+  private targetGeneration = 0;
+  private activeFingerprint = "none";
+  private documentRevision = 0;
+  private documentIdentity: ScoreSessionSnapshot["document"] = null;
+  private handFocus: ScoreSessionSnapshot["preferences"]["handFocus"] | null = null;
+  private paused = false;
+  private rendererReady = false;
+  private midiConnected = false;
+  private completed = false;
+  private lastResult: EvaluationResult | null = null;
+  private cancelCorrectTimer: (() => void) | null = null;
+  private pendingCorrectAdvance: {
+    readonly expectedEventId: string;
+    readonly generation: number;
+    readonly fingerprint: string;
+  } | null = null;
+  private cancelChordTimer: (() => void) | null = null;
+  private readonly incorrectTimers = new Map<number, () => void>();
+  private unsubscribeMidiEvents: (() => void) | null = null;
+  private unsubscribeMidiSnapshot: (() => void) | null = null;
+  private unsubscribeScore: (() => void) | null = null;
+  private started = false;
+
+  constructor(private readonly dependencies: PracticeControllerDependencies) {
+    this.clock = dependencies.clock ?? browserClock;
+    this.scheduler = dependencies.scheduler ?? browserScheduler;
+    this.feedbackPolicy = Object.freeze({
+      correctFeedbackMs: positiveDuration(
+        dependencies.feedbackPolicy?.correctFeedbackMs ??
+          DEFAULT_PRACTICE_FEEDBACK_POLICY.correctFeedbackMs,
+        "correctFeedbackMs",
+      ),
+      incorrectFeedbackMs: positiveDuration(
+        dependencies.feedbackPolicy?.incorrectFeedbackMs ??
+          DEFAULT_PRACTICE_FEEDBACK_POLICY.incorrectFeedbackMs,
+        "incorrectFeedbackMs",
+      ),
+    });
+    this.evaluator = dependencies.evaluator ?? new PerformanceEvaluator({}, this.clock);
+  }
+
+  readonly getSnapshot = (): PracticeSnapshot => this.snapshot;
+  readonly getServerSnapshot = (): PracticeSnapshot => INITIAL_PRACTICE_SNAPSHOT;
+
+  readonly subscribe = (listener: StoreListener): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  start(): void {
+    if (this.started) {
+      return;
+    }
+    this.started = true;
+    this.beginRun();
+    this.unsubscribeScore = this.dependencies.scoreSession.subscribe(
+      this.handleScoreSnapshot,
+    );
+    this.unsubscribeMidiSnapshot = this.dependencies.midiController.subscribe(
+      this.handleMidiSnapshot,
+    );
+    this.unsubscribeMidiEvents = this.dependencies.midiController.subscribeToEvents(
+      this.handleMidiEvent,
+    );
+    this.syncMidiSnapshot();
+    this.syncScoreSnapshot();
+  }
+
+  stop(): void {
+    if (!this.started) {
+      return;
+    }
+    this.started = false;
+    this.unsubscribeMidiEvents?.();
+    this.unsubscribeMidiEvents = null;
+    this.unsubscribeMidiSnapshot?.();
+    this.unsubscribeMidiSnapshot = null;
+    this.unsubscribeScore?.();
+    this.unsubscribeScore = null;
+    this.cancelTransientTimers();
+    this.targetGeneration += 1;
+    this.evaluator.setTarget(this.evaluationTarget(null, "stopped"));
+  }
+
+  setRendererReady(ready: boolean): void {
+    if (ready === this.rendererReady) {
+      return;
+    }
+    this.rendererReady = ready;
+    this.publish();
+  }
+
+  setPaused(paused: boolean): void {
+    if (paused === this.paused) {
+      return;
+    }
+    this.paused = paused;
+    if (!paused && this.cancelCorrectTimer === null) {
+      const pending = this.pendingCorrectAdvance;
+      if (pending !== null) {
+        this.commitCorrectAdvance(pending);
+        return;
+      }
+    }
+    this.publish();
+  }
+
+  togglePaused(): void {
+    this.setPaused(!this.paused);
+  }
+
+  restartExercise(): void {
+    if (this.dependencies.scoreSession.getSnapshot().document === null) {
+      return;
+    }
+    this.beginRun();
+    this.dependencies.scoreSession.restart();
+    this.syncScoreSnapshot();
+  }
+
+  private readonly handleScoreSnapshot = (): void => {
+    if (this.started) {
+      this.syncScoreSnapshot();
+    }
+  };
+
+  private readonly handleMidiSnapshot = (): void => {
+    if (this.started) {
+      this.syncMidiSnapshot();
+    }
+  };
+
+  private readonly handleMidiEvent = (event: MidiEvent): void => {
+    if (!this.started) {
+      return;
+    }
+    const scoreSnapshot = this.dependencies.scoreSession.getSnapshot();
+    const evaluationEnabled =
+      !this.paused &&
+      !this.completed &&
+      this.midiConnected &&
+      scoreSnapshot.status === "ready" &&
+      !scoreSnapshot.isPlaying &&
+      scoreSnapshot.expectedEvent !== null;
+    const result = this.evaluator.handleMidiEvent(event, evaluationEnabled);
+    if (result !== null) {
+      this.applyEvaluationResult(result);
+    }
+  };
+
+  private syncMidiSnapshot(): void {
+    const connected = operationalMidi(this.dependencies.midiController.getSnapshot());
+    if (connected === this.midiConnected) {
+      return;
+    }
+    this.midiConnected = connected;
+    this.evaluator.clearPhysicalState();
+    if (!connected && this.lastResult?.type !== "correct") {
+      this.cancelTransientTimers();
+      this.clearVisualFeedback();
+      this.lastResult = null;
+      this.evaluator.clearPartialProgress();
+    }
+    this.publish();
+  }
+
+  private syncScoreSnapshot(): void {
+    const scoreSnapshot = this.dependencies.scoreSession.getSnapshot();
+    const documentChanged = scoreSnapshot.document !== this.documentIdentity;
+    const handChanged = scoreSnapshot.preferences.handFocus !== this.handFocus;
+    if (documentChanged) {
+      this.documentIdentity = scoreSnapshot.document;
+      this.documentRevision += 1;
+    }
+    this.handFocus = scoreSnapshot.preferences.handFocus;
+    if ((documentChanged || handChanged) && scoreSnapshot.document !== null) {
+      this.beginRun();
+    }
+    this.totalEvents = scoreSnapshot.visibleTimeline.length;
+
+    const effectiveExpected =
+      scoreSnapshot.status === "ready" && !scoreSnapshot.isPlaying
+        ? scoreSnapshot.expectedEvent
+        : null;
+    const fingerprint = targetFingerprint(
+      scoreSnapshot,
+      this.documentRevision,
+      effectiveExpected,
+    );
+    if (fingerprint !== this.activeFingerprint) {
+      this.activateTarget(effectiveExpected, fingerprint);
+    }
+    this.publish();
+  }
+
+  private beginRun(): void {
+    this.runId = `practice-${String(++this.runSequence)}`;
+    this.correctAttempts = 0;
+    this.incorrectAttempts = 0;
+    this.extraNotes = 0;
+    this.completedEvents = 0;
+    this.completedExpectedEventIds.clear();
+    this.totalEvents = this.dependencies.scoreSession.getSnapshot().visibleTimeline.length;
+    this.performanceEvents = [];
+    this.completed = false;
+    this.lastResult = null;
+    this.clearVisualFeedback();
+    this.cancelTransientTimers();
+    this.activeFingerprint = "none";
+  }
+
+  private activateTarget(expectedEvent: ExpectedEvent | null, fingerprint: string): void {
+    this.cancelTransientTimers();
+    this.clearVisualFeedback();
+    this.lastResult = null;
+    this.completed = false;
+    this.activeFingerprint = fingerprint;
+    this.targetGeneration += 1;
+    this.evaluator.setTarget(this.evaluationTarget(expectedEvent, fingerprint));
+  }
+
+  private evaluationTarget(
+    expectedEvent: ExpectedEvent | null,
+    fingerprint: string,
+  ): EvaluationTarget {
+    return Object.freeze({
+      runId: this.runId,
+      generation: this.targetGeneration,
+      fingerprint,
+      expectedEvent,
+    });
+  }
+
+  private applyEvaluationResult(result: EvaluationResult): void {
+    if (
+      result.generation !== this.targetGeneration ||
+      result.fingerprint !== this.activeFingerprint
+    ) {
+      return;
+    }
+
+    this.lastResult = result;
+    this.performanceEvents = [...this.performanceEvents, result.performanceEvent];
+    if (result.performanceEvent.classification === "correct") {
+      this.correctAttempts += 1;
+    } else {
+      this.incorrectAttempts += 1;
+      if (result.performanceEvent.classification === "extra") {
+        this.extraNotes += 1;
+      }
+    }
+
+    this.correctMidiNumbers.clear();
+    for (const midiNumber of result.matchedMidiNumbers) {
+      this.correctMidiNumbers.add(midiNumber);
+    }
+    this.correctNoteIds.clear();
+    for (const noteId of result.matchedNoteIds) {
+      this.correctNoteIds.add(noteId);
+    }
+
+    if (result.type === "incorrect") {
+      this.showIncorrectNote(result.midiNumber, result);
+    } else if (result.type === "partial") {
+      this.scheduleChordExpiration(result);
+    } else {
+      if (!this.completedExpectedEventIds.has(result.expectedEventId)) {
+        this.completedExpectedEventIds.add(result.expectedEventId);
+        this.completedEvents = this.completedExpectedEventIds.size;
+      }
+      this.cancelChordTimer?.();
+      this.cancelChordTimer = null;
+      this.scheduleCorrectAdvance(result);
+    }
+    this.publish();
+  }
+
+  private showIncorrectNote(
+    midiNumber: number,
+    result: Extract<EvaluationResult, { readonly type: "incorrect" }>,
+  ): void {
+    this.incorrectMidiNumbers.add(midiNumber);
+    this.incorrectTimers.get(midiNumber)?.();
+    const { generation, fingerprint, expectedEventId } = result;
+    const cancel = this.scheduler.schedule(() => {
+      this.incorrectTimers.delete(midiNumber);
+      if (!this.isCurrentTarget(expectedEventId, generation, fingerprint)) {
+        return;
+      }
+      this.incorrectMidiNumbers.delete(midiNumber);
+      if (this.lastResult === result && this.incorrectMidiNumbers.size === 0) {
+        this.lastResult = null;
+      }
+      this.publish();
+    }, this.feedbackPolicy.incorrectFeedbackMs);
+    this.incorrectTimers.set(midiNumber, cancel);
+  }
+
+  private scheduleChordExpiration(
+    result: Extract<EvaluationResult, { readonly type: "partial" }>,
+  ): void {
+    this.cancelChordTimer?.();
+    const delay = Math.max(0, result.windowExpiresAt - this.clock.now() + 1);
+    const { generation, fingerprint, expectedEventId } = result;
+    this.cancelChordTimer = this.scheduler.schedule(() => {
+      this.cancelChordTimer = null;
+      const expiration = this.evaluator.expireChordWindow(
+        expectedEventId,
+        generation,
+        fingerprint,
+        this.clock.now(),
+      );
+      if (expiration === null || !this.isCurrentTarget(
+        expectedEventId,
+        generation,
+        fingerprint,
+      )) {
+        return;
+      }
+      this.correctMidiNumbers.clear();
+      this.correctNoteIds.clear();
+      this.lastResult = null;
+      this.publish();
+    }, delay);
+  }
+
+  private scheduleCorrectAdvance(
+    result: Extract<EvaluationResult, { readonly type: "correct" }>,
+  ): void {
+    this.cancelCorrectTimer?.();
+    const { generation, fingerprint, expectedEventId } = result;
+    const pending = Object.freeze({
+      generation,
+      fingerprint,
+      expectedEventId,
+    });
+    this.pendingCorrectAdvance = pending;
+    this.cancelCorrectTimer = this.scheduler.schedule(() => {
+      this.cancelCorrectTimer = null;
+      if (!this.isCurrentTarget(expectedEventId, generation, fingerprint)) {
+        if (this.pendingCorrectAdvance === pending) {
+          this.pendingCorrectAdvance = null;
+        }
+        return;
+      }
+      if (this.paused) {
+        return;
+      }
+      this.commitCorrectAdvance(pending);
+    }, this.feedbackPolicy.correctFeedbackMs);
+  }
+
+  private commitCorrectAdvance(pending: {
+    readonly expectedEventId: string;
+    readonly generation: number;
+    readonly fingerprint: string;
+  }): void {
+    if (
+      this.pendingCorrectAdvance !== pending ||
+      !this.isCurrentTarget(
+        pending.expectedEventId,
+        pending.generation,
+        pending.fingerprint,
+      )
+    ) {
+      return;
+    }
+    this.pendingCorrectAdvance = null;
+    const scoreSnapshot = this.dependencies.scoreSession.getSnapshot();
+    const eventIndex = scoreSnapshot.position?.eventIndex ?? -1;
+    if (
+      eventIndex < 0 ||
+      eventIndex >= scoreSnapshot.visibleTimeline.length - 1
+    ) {
+      this.completed = true;
+      this.publish();
+      return;
+    }
+    this.dependencies.scoreSession.next();
+  }
+
+  private isCurrentTarget(
+    eventId: string,
+    generation: number,
+    fingerprint: string,
+  ): boolean {
+    return (
+      this.started &&
+      sameTarget(
+        this.dependencies.scoreSession.getSnapshot(),
+        eventId,
+        generation,
+        fingerprint,
+        this.targetGeneration,
+        this.activeFingerprint,
+      )
+    );
+  }
+
+  private clearVisualFeedback(): void {
+    this.correctMidiNumbers.clear();
+    this.incorrectMidiNumbers.clear();
+    this.correctNoteIds.clear();
+  }
+
+  private cancelTransientTimers(): void {
+    this.cancelCorrectTimer?.();
+    this.cancelCorrectTimer = null;
+    this.pendingCorrectAdvance = null;
+    this.cancelChordTimer?.();
+    this.cancelChordTimer = null;
+    for (const cancel of this.incorrectTimers.values()) {
+      cancel();
+    }
+    this.incorrectTimers.clear();
+  }
+
+  private publish(): void {
+    const scoreSnapshot = this.dependencies.scoreSession.getSnapshot();
+    const canEvaluate =
+      this.started &&
+      !this.paused &&
+      !this.completed &&
+      this.midiConnected &&
+      scoreSnapshot.status === "ready" &&
+      !scoreSnapshot.isPlaying &&
+      scoreSnapshot.expectedEvent !== null;
+    const counters = Object.freeze({
+      correctAttempts: this.correctAttempts,
+      incorrectAttempts: this.incorrectAttempts,
+      extraNotes: this.extraNotes,
+      completedEvents: this.completedEvents,
+      totalEvents: this.totalEvents,
+      accuracy: accuracy(this.correctAttempts, this.incorrectAttempts),
+    });
+    this.snapshot = Object.freeze({
+      mode: "learning" as const,
+      paused: this.paused,
+      rendererReady: this.rendererReady,
+      midiConnected: this.midiConnected,
+      canEvaluate,
+      completed: this.completed,
+      runId: this.runId,
+      targetGeneration: this.targetGeneration,
+      currentExpectedEventId: scoreSnapshot.expectedEvent?.id ?? null,
+      expectedMidiNumbers: Object.freeze([
+        ...(scoreSnapshot.expectedEvent?.midiNumbers ?? EMPTY_NUMBERS),
+      ]),
+      lastResult: this.lastResult,
+      correctMidiNumbers: frozenSortedNumbers(this.correctMidiNumbers),
+      incorrectMidiNumbers: frozenSortedNumbers(this.incorrectMidiNumbers),
+      correctNoteIds: frozenStrings(this.correctNoteIds),
+      hasIncorrectScoreFeedback: this.incorrectMidiNumbers.size > 0,
+      performanceEvents: Object.freeze([...this.performanceEvents]),
+      counters,
+    });
+    this.dependencies.keyboard?.setExpectedNotes(
+      scoreSnapshot.status === "ready"
+        ? (scoreSnapshot.expectedEvent?.midiNumbers ?? EMPTY_NUMBERS)
+        : EMPTY_NUMBERS,
+    );
+    this.dependencies.keyboard?.setEvaluationFeedback(
+      this.snapshot.correctMidiNumbers,
+      this.snapshot.incorrectMidiNumbers,
+    );
+    for (const listener of this.listeners) {
+      listener();
+    }
+  }
+}

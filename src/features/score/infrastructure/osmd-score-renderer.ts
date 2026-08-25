@@ -23,10 +23,12 @@ import type {
   ScoreRendererFactoryInput,
   ScoreRendererLayout,
   ScoreRendererLoadResult,
+  ScorePracticeRenderFeedback,
   ScoreRendererTheme,
 } from "./score-renderer";
 
 const EXPECTED_ACCENT = "#6256D9";
+const CORRECT_ACCENT = "#11855F";
 const MAX_CURSOR_STEPS = 100_000;
 const LIGHT_MUSIC_COLOR = "#1D1D1F";
 const DARK_MUSIC_COLOR = "#F5F5F7";
@@ -44,6 +46,7 @@ interface RuntimeRecord {
 }
 
 interface SvgGraphicalNote extends GraphicalNote {
+  readonly vfnoteIndex?: number;
   getSVGGElement?(): SVGGElement;
 }
 
@@ -246,14 +249,41 @@ function emptyExpectedResult(): ScoreExpectedRenderResult {
   };
 }
 
+function graphicalNoteheadFor(
+  graphicalNote: SvgGraphicalNote,
+): SVGGElement | null {
+  const group = graphicalNote.getSVGGElement?.();
+  if (group === undefined) {
+    return null;
+  }
+  const noteheads = group.querySelectorAll<SVGGElement>(".vf-notehead");
+  const index = graphicalNote.vfnoteIndex ?? 0;
+  return noteheads.item(index);
+}
+
+function setNoteheadColor(notehead: SVGGElement, color: string): void {
+  for (const element of notehead.querySelectorAll<SVGElement>("[fill], [stroke]")) {
+    const fill = element.getAttribute("fill");
+    if (fill !== null && fill !== "none") {
+      element.setAttribute("fill", color);
+    }
+    const stroke = element.getAttribute("stroke");
+    if (stroke !== null && stroke !== "none") {
+      element.setAttribute("stroke", color);
+    }
+  }
+}
+
 export class OsmdScoreRenderer implements ScoreRenderer {
   private readonly osmd: OpenSheetMusicDisplay;
   private layout: ScoreRendererLayout;
   private loaded = false;
   private disposed = false;
   private currentExpected: ExpectedEvent | null = null;
+  private currentPracticeFeedback: ScorePracticeRenderFeedback | null = null;
   private readonly sourceNoteByDomainId = new Map<string, OsmdNote>();
   private highlightedSourceNotes: OsmdNote[] = [];
+  private highlightedNoteheads: SVGGElement[] = [];
   private readonly cursorStepByPosition = new Map<string, number>();
   private currentCursorStep = 0;
   private loadSignal: AbortSignal | undefined;
@@ -373,13 +403,50 @@ export class OsmdScoreRenderer implements ScoreRenderer {
 
     this.clearExpectedHighlight();
     this.currentExpected = event;
+    if (this.currentPracticeFeedback?.expectedEventId !== event?.id) {
+      this.currentPracticeFeedback = null;
+    }
     if (event === null) {
       this.osmd.cursor?.hide();
       return emptyExpectedResult();
     }
 
+    return this.applyExpectedAndFeedback(event);
+  }
+
+  setPracticeFeedback(
+    feedback: ScorePracticeRenderFeedback | null,
+  ): ScoreExpectedRenderResult {
+    if (this.disposed || !this.loaded) {
+      this.currentPracticeFeedback = feedback;
+      return emptyExpectedResult();
+    }
+
+    this.clearExpectedHighlight();
+    this.currentPracticeFeedback =
+      feedback?.expectedEventId === this.currentExpected?.id ? feedback : null;
+    if (this.currentExpected === null) {
+      return emptyExpectedResult();
+    }
+    return this.applyExpectedAndFeedback(this.currentExpected);
+  }
+
+  private applyExpectedAndFeedback(
+    event: ExpectedEvent,
+  ): ScoreExpectedRenderResult {
+    const correctNoteIds = new Set(
+      this.currentPracticeFeedback?.expectedEventId === event.id
+        ? this.currentPracticeFeedback.correctNoteIds
+        : [],
+    );
+
     const highlightedNoteIds: string[] = [];
     const unmappedNoteIds: string[] = [];
+    const mappedNotes: Array<{
+      readonly noteId: string;
+      readonly sourceNote: OsmdNote;
+      readonly graphicalNote: SvgGraphicalNote;
+    }> = [];
     for (const noteId of event.noteIds) {
       const sourceNote = this.sourceNoteByDomainId.get(noteId);
       if (sourceNote === undefined) {
@@ -400,11 +467,48 @@ export class OsmdScoreRenderer implements ScoreRenderer {
         applyToNoteheads: true,
         applyToStem: true,
       });
-      const group = (graphicalNote as SvgGraphicalNote).getSVGGElement?.();
-      group?.classList.add("osmd-expected-note");
-      group?.setAttribute("data-score-expected", "true");
       this.highlightedSourceNotes.push(sourceNote);
+      mappedNotes.push({
+        noteId,
+        sourceNote,
+        graphicalNote: graphicalNote as SvgGraphicalNote,
+      });
       highlightedNoteIds.push(noteId);
+    }
+
+    const entireEventCorrect =
+      event.noteIds.length > 0 &&
+      event.noteIds.every((noteId) => correctNoteIds.has(noteId));
+    if (entireEventCorrect) {
+      for (const { graphicalNote } of mappedNotes) {
+        graphicalNote.setColor(CORRECT_ACCENT, {
+          applyToFlag: true,
+          applyToLedgerLines: true,
+          applyToModifiers: true,
+          applyToNoteheads: true,
+          applyToStem: true,
+        });
+      }
+    }
+
+    for (const { noteId, graphicalNote } of mappedNotes) {
+      const notehead = graphicalNoteheadFor(graphicalNote);
+      if (notehead === null) {
+        continue;
+      }
+      const correct = correctNoteIds.has(noteId);
+      notehead.classList.add("osmd-expected-note");
+      notehead.setAttribute("data-score-expected", "true");
+      notehead.setAttribute("data-score-note-id", noteId);
+      if (correct) {
+        notehead.classList.add("osmd-correct-note");
+        notehead.setAttribute("data-score-correct", "true");
+      }
+      setNoteheadColor(
+        notehead,
+        correct ? CORRECT_ACCENT : EXPECTED_ACCENT,
+      );
+      this.highlightedNoteheads.push(notehead);
     }
 
     return {
@@ -589,11 +693,16 @@ export class OsmdScoreRenderer implements ScoreRenderer {
         applyToNoteheads: true,
         applyToStem: true,
       });
-      const group = (graphicalNote as SvgGraphicalNote).getSVGGElement?.();
-      group?.classList.remove("osmd-expected-note");
-      group?.removeAttribute("data-score-expected");
+    }
+    for (const notehead of this.highlightedNoteheads) {
+      notehead.classList.remove("osmd-expected-note");
+      notehead.classList.remove("osmd-correct-note");
+      notehead.removeAttribute("data-score-expected");
+      notehead.removeAttribute("data-score-correct");
+      notehead.removeAttribute("data-score-note-id");
     }
     this.highlightedSourceNotes = [];
+    this.highlightedNoteheads = [];
   }
 
   private moveCursorTo(event: ExpectedEvent): boolean {
@@ -620,7 +729,9 @@ export class OsmdScoreRenderer implements ScoreRenderer {
 
   private rerender(preserveScroll: boolean): void {
     const expected = this.currentExpected;
+    const practiceFeedback = this.currentPracticeFeedback;
     this.highlightedSourceNotes = [];
+    this.highlightedNoteheads = [];
     this.currentExpected = null;
     if (preserveScroll) {
       this.osmd.renderAndScrollBack();
@@ -631,6 +742,7 @@ export class OsmdScoreRenderer implements ScoreRenderer {
     this.decorateSvg();
     this.rebuildCursorIndex();
     this.setExpected(expected);
+    this.setPracticeFeedback(practiceFeedback);
   }
 }
 

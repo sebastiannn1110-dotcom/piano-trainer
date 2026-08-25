@@ -7,7 +7,10 @@ import {
   type MidiEvent,
   type MidiPerformanceState,
 } from "@/features/midi/domain";
-import type { PianoKeyVisualState } from "@/features/keyboard/domain/key-visual-state";
+import type {
+  PianoKeyFeedback,
+  PianoKeyVisualState,
+} from "@/features/keyboard/domain/key-visual-state";
 import {
   isNoteInNpk10Range,
   NPK10_FIRST_MIDI_NOTE,
@@ -35,10 +38,14 @@ export interface KeyboardSummarySnapshot {
   readonly connected: boolean;
   readonly inputId: string | null;
   readonly expectedNotes: readonly number[];
+  readonly correctNotes: readonly number[];
+  readonly incorrectNotes: readonly number[];
   readonly pressedNotes: readonly number[];
   readonly sustainedNotes: readonly number[];
   readonly soundingNotes: readonly number[];
   readonly expectedNoteNames: readonly string[];
+  readonly correctNoteNames: readonly string[];
+  readonly incorrectNoteNames: readonly string[];
   readonly pressedNoteNames: readonly string[];
   readonly sustainedNoteNames: readonly string[];
   readonly soundingNoteNames: readonly string[];
@@ -98,10 +105,14 @@ const SERVER_SUMMARY_SNAPSHOT: KeyboardSummarySnapshot = Object.freeze({
   connected: false,
   inputId: null,
   expectedNotes: Object.freeze([]),
+  correctNotes: Object.freeze([]),
+  incorrectNotes: Object.freeze([]),
   pressedNotes: Object.freeze([]),
   sustainedNotes: Object.freeze([]),
   soundingNotes: Object.freeze([]),
   expectedNoteNames: Object.freeze([]),
+  correctNoteNames: Object.freeze([]),
+  incorrectNoteNames: Object.freeze([]),
   pressedNoteNames: Object.freeze([]),
   sustainedNoteNames: Object.freeze([]),
   soundingNoteNames: Object.freeze([]),
@@ -170,10 +181,14 @@ function sameSummarySnapshot(
     left.lastActiveNote === right.lastActiveNote &&
     left.lastActiveNoteName === right.lastActiveNoteName &&
     sameNumbers(left.expectedNotes, right.expectedNotes) &&
+    sameNumbers(left.correctNotes, right.correctNotes) &&
+    sameNumbers(left.incorrectNotes, right.incorrectNotes) &&
     sameNumbers(left.pressedNotes, right.pressedNotes) &&
     sameNumbers(left.sustainedNotes, right.sustainedNotes) &&
     sameNumbers(left.soundingNotes, right.soundingNotes) &&
     sameStrings(left.expectedNoteNames, right.expectedNoteNames) &&
+    sameStrings(left.correctNoteNames, right.correctNoteNames) &&
+    sameStrings(left.incorrectNoteNames, right.incorrectNoteNames) &&
     sameStrings(left.pressedNoteNames, right.pressedNoteNames) &&
     sameStrings(left.sustainedNoteNames, right.sustainedNoteNames) &&
     sameStrings(left.soundingNoteNames, right.soundingNoteNames) &&
@@ -253,6 +268,7 @@ function collectChangedNotes(
 export class VirtualKeyboardStore {
   private performanceState = createInitialMidiPerformanceState();
   private expectedNotes = new Set<number>();
+  private feedbackNotes = new Map<number, PianoKeyFeedback>();
   private readonly keySnapshots = new Map(SERVER_KEY_SNAPSHOTS);
   private summarySnapshot = SERVER_SUMMARY_SNAPSHOT;
   private readonly keyListeners = new Map<number, Set<StoreListener>>();
@@ -343,6 +359,49 @@ export class VirtualKeyboardStore {
     }
 
     this.expectedNotes = nextExpectedNotes;
+    for (const note of changedNotes) {
+      this.dirtyNotes.add(note);
+    }
+    this.summaryDirty = true;
+    this.schedulePublication();
+  }
+
+  /**
+   * Replaces only the evaluation layer. Correct wins over neutral and
+   * incorrect wins if a caller supplies the same pitch in both lists.
+   */
+  setEvaluationFeedback(
+    correctNoteNumbers: readonly number[],
+    incorrectNoteNumbers: readonly number[],
+  ): void {
+    const nextFeedback = new Map<number, PianoKeyFeedback>();
+    for (const note of correctNoteNumbers) {
+      if (isNoteInNpk10Range(note)) {
+        nextFeedback.set(note, "correct");
+      }
+    }
+    for (const note of incorrectNoteNumbers) {
+      if (isNoteInNpk10Range(note)) {
+        nextFeedback.set(note, "incorrect");
+      }
+    }
+
+    const changedNotes = new Set<number>();
+    for (const [note, feedback] of this.feedbackNotes) {
+      if ((nextFeedback.get(note) ?? "none") !== feedback) {
+        changedNotes.add(note);
+      }
+    }
+    for (const [note, feedback] of nextFeedback) {
+      if ((this.feedbackNotes.get(note) ?? "none") !== feedback) {
+        changedNotes.add(note);
+      }
+    }
+    if (changedNotes.size === 0) {
+      return;
+    }
+
+    this.feedbackNotes = nextFeedback;
     for (const note of changedNotes) {
       this.dirtyNotes.add(note);
     }
@@ -548,7 +607,7 @@ export class VirtualKeyboardStore {
       noteName: descriptor.noteName,
       physical: isPressed ? "pressed" : isSustained ? "sustained" : "idle",
       expected: this.expectedNotes.has(noteNumber),
-      feedback: "none",
+      feedback: this.feedbackNotes.get(noteNumber) ?? "none",
       isPressed,
       isSustained,
       isSounding,
@@ -560,10 +619,14 @@ export class VirtualKeyboardStore {
 
   private createSummarySnapshot(): KeyboardSummarySnapshot {
     const expectedNotes: number[] = [];
+    const correctNotes: number[] = [];
+    const incorrectNotes: number[] = [];
     const pressedNotes: number[] = [];
     const sustainedNotes: number[] = [];
     const soundingNotes: number[] = [];
     const expectedNoteNames: string[] = [];
+    const correctNoteNames: string[] = [];
+    const incorrectNoteNames: string[] = [];
     const pressedNoteNames: string[] = [];
     const sustainedNoteNames: string[] = [];
     const soundingNoteNames: string[] = [];
@@ -573,6 +636,13 @@ export class VirtualKeyboardStore {
       if (key.expected) {
         expectedNotes.push(key.noteNumber);
         expectedNoteNames.push(key.noteName);
+      }
+      if (key.feedback === "correct") {
+        correctNotes.push(key.noteNumber);
+        correctNoteNames.push(key.noteName);
+      } else if (key.feedback === "incorrect") {
+        incorrectNotes.push(key.noteNumber);
+        incorrectNoteNames.push(key.noteName);
       }
       if (key.isPressed) {
         pressedNotes.push(key.noteNumber);
@@ -600,10 +670,14 @@ export class VirtualKeyboardStore {
       connected: this.activeInputId !== null,
       inputId: this.activeInputId,
       expectedNotes: frozenNumbers(expectedNotes),
+      correctNotes: frozenNumbers(correctNotes),
+      incorrectNotes: frozenNumbers(incorrectNotes),
       pressedNotes: frozenNumbers(pressedNotes),
       sustainedNotes: frozenNumbers(sustainedNotes),
       soundingNotes: frozenNumbers(soundingNotes),
       expectedNoteNames: frozenStrings(expectedNoteNames),
+      correctNoteNames: frozenStrings(correctNoteNames),
+      incorrectNoteNames: frozenStrings(incorrectNoteNames),
       pressedNoteNames: frozenStrings(pressedNoteNames),
       sustainedNoteNames: frozenStrings(sustainedNoteNames),
       soundingNoteNames: frozenStrings(soundingNoteNames),

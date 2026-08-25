@@ -20,7 +20,10 @@ import {
   type ScoreSessionSnapshot,
 } from "@/features/score/application/score-session";
 import { VirtualKeyboard } from "@/features/keyboard/ui/virtual-keyboard";
+import { VirtualKeyboardStore } from "@/features/keyboard/application/virtual-keyboard-store";
 import type { MidiController } from "@/features/midi/application/midi-controller";
+import { PracticeController } from "@/features/practice/application";
+import { PracticeStatus } from "@/features/practice/ui";
 import {
   parseMusicXml,
   validateMusicXmlFile,
@@ -33,8 +36,6 @@ export interface ScorePracticeWorkspaceProps {
   readonly midiController: MidiController;
   readonly session?: ScoreSession;
 }
-
-const EMPTY_EXPECTED_NOTES: readonly number[] = Object.freeze([]);
 
 function createProductionSession(): ScoreSession {
   return new ScoreSession({
@@ -315,6 +316,15 @@ export function ScorePracticeWorkspace({
 }: ScorePracticeWorkspaceProps) {
   const [ownedSession] = useState(createProductionSession);
   const session = injectedSession ?? ownedSession;
+  const practiceRuntime = useMemo(() => {
+    const keyboardStore = new VirtualKeyboardStore(midiController);
+    const practiceController = new PracticeController({
+      midiController,
+      scoreSession: session,
+      keyboard: keyboardStore,
+    });
+    return { keyboardStore, practiceController };
+  }, [midiController, session]);
   const [rendererStatus, setRendererStatus] = useState<
     ScoreRendererStatus | "idle"
   >("idle");
@@ -326,12 +336,19 @@ export function ScorePracticeWorkspace({
 
   useEffect(() => {
     void session.start();
-    return () => session.stop();
-  }, [session]);
+    practiceRuntime.keyboardStore.start();
+    practiceRuntime.practiceController.start();
+    return () => {
+      practiceRuntime.practiceController.stop();
+      practiceRuntime.keyboardStore.stop();
+      session.stop();
+    };
+  }, [practiceRuntime, session]);
 
   const handleRendererStatus = useCallback((status: ScoreRendererStatus) => {
     setRendererStatus(status);
-  }, []);
+    practiceRuntime.practiceController.setRendererReady(status === "ready");
+  }, [practiceRuntime]);
 
   const score = snapshot.document?.score ?? null;
   const warningKey = useMemo(
@@ -340,10 +357,6 @@ export function ScorePracticeWorkspace({
   );
   const observableRendererStatus =
     snapshot.document === null ? "idle" : rendererStatus;
-  const expectedMidiNumbers =
-    observableRendererStatus === "error"
-      ? EMPTY_EXPECTED_NOTES
-      : snapshot.expectedEvent?.midiNumbers ?? EMPTY_EXPECTED_NOTES;
   const selectedScoreDiagnostic =
     snapshot.requestedBuiltInId ??
     snapshot.selectedBuiltInId ??
@@ -358,12 +371,12 @@ export function ScorePracticeWorkspace({
     >
       <header className={styles.header}>
         <div>
-          <p className="eyebrow">Fase 3 · Pentagrama interactivo</p>
+          <p className="eyebrow">Fase 4 · Motor de evaluación MIDI</p>
           <h1 id="score-practice-title">
             {score?.title ?? "Prepara tu partitura"}
           </h1>
           <p>
-            Navega por notas, acordes y compases. El NUX sigue reflejándose en el teclado sin evaluar ni avanzar la partitura.
+            Toca las notas esperadas en tu NUX. Los aciertos avanzan la partitura; los errores conservan el objetivo para reintentar.
           </p>
         </div>
         <span className={styles.phaseBadge}>
@@ -422,7 +435,9 @@ export function ScorePracticeWorkspace({
             zoomPercent={snapshot.preferences.zoom}
             hand={snapshot.preferences.handFocus}
             onStatusChange={handleRendererStatus}
+            feedbackSource={practiceRuntime.practiceController}
           />
+          <PracticeStatus controller={practiceRuntime.practiceController} />
           {observableRendererStatus === "error" ? null : (
             <ScoreNavigation snapshot={snapshot} session={session} />
           )}
@@ -481,7 +496,7 @@ export function ScorePracticeWorkspace({
       {snapshot.preferences.viewMode === "score-keyboard" ? (
         <VirtualKeyboard
           controller={midiController}
-          expectedMidiNumbers={expectedMidiNumbers}
+          store={practiceRuntime.keyboardStore}
         />
       ) : null}
     </section>

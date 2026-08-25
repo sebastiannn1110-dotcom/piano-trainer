@@ -1,7 +1,7 @@
 .keyboardPanel {
-  --keyboard-pressed: #6d4aff;
-  --keyboard-pressed-strong: #4d2dd1;
-  --keyboard-expected: #0879b9;
+  --keyboard-pressed: #0879b9;
+  --keyboard-pressed-strong: #075985;
+  --keyboard-expected: #6256d9;
   --keyboard-correct: #11855f;
   --keyboard-incorrect: #c43745;
   margin-top: 18px;
@@ -100,6 +100,17 @@
   border-color: var(--keyboard-expected);
   border-style: dashed;
   color: var(--keyboard-expected);
+}
+
+.correctMark {
+  border-color: var(--keyboard-correct);
+  border-style: double;
+  color: var(--keyboard-correct);
+}
+
+.incorrectMark {
+  border-color: var(--keyboard-incorrect);
+  color: var(--keyboard-incorrect);
 }
 
 .scroll {
@@ -318,9 +329,9 @@
 }
 
 :global(:root[data-theme="dark"]) .keyboardPanel {
-  --keyboard-pressed: #a894ff;
-  --keyboard-pressed-strong: #d1c7ff;
-  --keyboard-expected: #65c7ff;
+  --keyboard-pressed: #65c7ff;
+  --keyboard-pressed-strong: #b8e7ff;
+  --keyboard-expected: #a894ff;
   --keyboard-correct: #75d7ad;
   --keyboard-incorrect: #ff949c;
 }

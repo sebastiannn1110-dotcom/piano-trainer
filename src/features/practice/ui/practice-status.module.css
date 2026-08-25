@@ -1,0 +1,124 @@
+.panel {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.1rem;
+  background: var(--surface);
+}
+
+.heading,
+.controls,
+.metrics {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.heading {
+  justify-content: space-between;
+}
+
+.heading h2 {
+  margin: 0.2rem 0 0;
+  font-size: 1rem;
+}
+
+.mode {
+  padding: 0.42rem 0.65rem;
+  border: 1px solid color-mix(in srgb, #6256d9 34%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, #6256d9 9%, transparent);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.feedback {
+  min-height: 2.8rem;
+  margin: 0;
+  padding: 0.72rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  background: var(--surface-solid);
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.feedback[data-feedback="correct"],
+.feedback[data-feedback="partial"] {
+  border-color: color-mix(in srgb, #11855f 38%, var(--border));
+}
+
+.feedback[data-feedback="incorrect"] {
+  border-color: color-mix(in srgb, #c43745 45%, var(--border));
+  background: color-mix(in srgb, #c43745 7%, var(--surface-solid));
+}
+
+.feedback[data-feedback="completed"] {
+  border-style: double;
+  border-color: #11855f;
+}
+
+.controls {
+  flex-wrap: wrap;
+}
+
+.controls button {
+  min-height: 2.55rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface-solid);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 720;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+}
+
+.metrics > div {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.65rem;
+  border-radius: 0.75rem;
+  background: var(--surface-subtle);
+}
+
+.metrics dt {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.metrics dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 780;
+}
+
+@media (max-width: 720px) {
+  .heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (forced-colors: active) {
+  .feedback[data-feedback="correct"],
+  .feedback[data-feedback="partial"],
+  .feedback[data-feedback="incorrect"] {
+    border-width: 3px;
+  }
+}

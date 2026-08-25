@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { useTheme } from "@/components/theme-store";
 import {
@@ -28,6 +29,7 @@ import type {
   ScoreRenderer,
   ScoreRendererFactory,
   ScoreRendererLayout,
+  ScorePracticeRenderFeedback,
   ScoreRendererStatus,
 } from "@/features/score/infrastructure/score-renderer";
 import styles from "./osmd-score-view.module.css";
@@ -45,6 +47,20 @@ interface ViewState {
   readonly errorDetail: string | null;
   readonly renderedScore: Score | null;
   readonly unmappedNoteCount: number;
+  readonly evaluationUnmappedNoteCount: number;
+}
+
+export interface ScorePracticeFeedbackSnapshot {
+  readonly currentExpectedEventId: string | null;
+  readonly correctNoteIds: readonly string[];
+  readonly hasIncorrectScoreFeedback: boolean;
+  readonly lastResult: { readonly type: string } | null;
+}
+
+export interface ScorePracticeFeedbackSource {
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly getSnapshot: () => ScorePracticeFeedbackSnapshot;
+  readonly getServerSnapshot: () => ScorePracticeFeedbackSnapshot;
 }
 
 export interface ScoreRendererWatchdogTimeouts {
@@ -63,6 +79,35 @@ export interface OsmdScoreViewProps {
   /** Test seam; production uses the bounded defaults from the score lifecycle. */
   readonly watchdogTimeouts?: Partial<ScoreRendererWatchdogTimeouts>;
   readonly onStatusChange?: (status: ScoreRendererStatus) => void;
+  readonly feedbackSource?: ScorePracticeFeedbackSource;
+}
+
+const EMPTY_PRACTICE_FEEDBACK: ScorePracticeFeedbackSnapshot = Object.freeze({
+  currentExpectedEventId: null,
+  correctNoteIds: Object.freeze([]),
+  hasIncorrectScoreFeedback: false,
+  lastResult: null,
+});
+
+const subscribeToNoPracticeFeedback = (): (() => void) => () => undefined;
+const getEmptyPracticeFeedback = (): ScorePracticeFeedbackSnapshot =>
+  EMPTY_PRACTICE_FEEDBACK;
+
+function rendererPracticeFeedback(
+  expectedEvent: ExpectedEvent | null,
+  snapshot: ScorePracticeFeedbackSnapshot,
+): ScorePracticeRenderFeedback | null {
+  if (
+    expectedEvent === null ||
+    snapshot.currentExpectedEventId !== expectedEvent.id ||
+    snapshot.correctNoteIds.length === 0
+  ) {
+    return null;
+  }
+  return Object.freeze({
+    expectedEventId: expectedEvent.id,
+    correctNoteIds: Object.freeze([...snapshot.correctNoteIds]),
+  });
 }
 
 function signalWasAborted(signal: AbortSignal | undefined): boolean {
@@ -175,6 +220,7 @@ export function OsmdScoreView({
   rendererFactory,
   watchdogTimeouts,
   onStatusChange,
+  feedbackSource,
 }: OsmdScoreViewProps) {
   const theme = useTheme();
   const titleId = useId();
@@ -183,6 +229,12 @@ export function OsmdScoreView({
   const activeRendererRef = useRef<ActiveRenderer | null>(null);
   const generationRef = useRef(0);
   const expectedRef = useRef(expectedEvent);
+  const practiceFeedback = useSyncExternalStore(
+    feedbackSource?.subscribe ?? subscribeToNoPracticeFeedback,
+    feedbackSource?.getSnapshot ?? getEmptyPracticeFeedback,
+    feedbackSource?.getServerSnapshot ?? getEmptyPracticeFeedback,
+  );
+  const practiceFeedbackRef = useRef(practiceFeedback);
   const statusCallbackRef = useRef(onStatusChange);
   const layoutRef = useRef<ScoreRendererLayout>({
     zoomPercent,
@@ -190,6 +242,7 @@ export function OsmdScoreView({
     theme,
   });
   expectedRef.current = expectedEvent;
+  practiceFeedbackRef.current = practiceFeedback;
   layoutRef.current = { zoomPercent, hand, theme };
   statusCallbackRef.current = onStatusChange;
 
@@ -198,6 +251,7 @@ export function OsmdScoreView({
     errorDetail: null,
     renderedScore: null,
     unmappedNoteCount: 0,
+    evaluationUnmappedNoteCount: 0,
   });
   const [renderAttempt, setRenderAttempt] = useState(0);
   const factory = rendererFactory ?? defaultRendererFactory;
@@ -279,6 +333,7 @@ export function OsmdScoreView({
       status: "renderer-loading",
       errorDetail: null,
       unmappedNoteCount: 0,
+      evaluationUnmappedNoteCount: 0,
     }));
     notifyStatus("renderer-loading");
     scoreLifecycleTrace("renderer-loading", "view-attempt-start", {
@@ -345,6 +400,11 @@ export function OsmdScoreView({
         renderer.setExpected(
           latestExpected?.scoreId === score.id ? latestExpected : null,
         );
+        const initialFeedback = rendererPracticeFeedback(
+          latestExpected?.scoreId === score.id ? latestExpected : null,
+          practiceFeedbackRef.current,
+        );
+        const initialFeedbackResult = renderer.setPracticeFeedback(initialFeedback);
         if (
           !host.isConnected ||
           !stagingSurface.isConnected ||
@@ -381,6 +441,9 @@ export function OsmdScoreView({
           errorDetail: null,
           renderedScore: score,
           unmappedNoteCount: result.unmappedNoteIds.length,
+          evaluationUnmappedNoteCount: initialFeedbackResult.unmappedNoteIds.filter(
+            (noteId) => initialFeedback?.correctNoteIds.includes(noteId) === true,
+          ).length,
         });
         notifyStatus("ready");
         scoreLifecycleTrace("ready", "view-render-committed", {
@@ -400,6 +463,7 @@ export function OsmdScoreView({
           status: "error",
           errorDetail: errorDetail(error),
           unmappedNoteCount: 0,
+          evaluationUnmappedNoteCount: 0,
         }));
         notifyStatus("error");
       }
@@ -448,10 +512,43 @@ export function OsmdScoreView({
       active.renderer.setExpected(
         expectedEvent?.scoreId === active.scoreId ? expectedEvent : null,
       );
+      active.renderer.setPracticeFeedback(
+        rendererPracticeFeedback(
+          expectedEvent?.scoreId === active.scoreId ? expectedEvent : null,
+          practiceFeedbackRef.current,
+        ),
+      );
     } catch (error) {
       handleImperativeError("expected-marker-update-failed", error);
     }
   }, [expectedEvent, handleImperativeError]);
+
+  useEffect(() => {
+    const active = activeRendererRef.current;
+    if (active === null) {
+      return;
+    }
+    try {
+      const renderedExpected =
+        expectedEvent?.scoreId === active.scoreId ? expectedEvent : null;
+      const feedback = rendererPracticeFeedback(
+        renderedExpected,
+        practiceFeedback,
+      );
+      const result = active.renderer.setPracticeFeedback(feedback);
+      const correctIds = new Set(feedback?.correctNoteIds ?? []);
+      const evaluationUnmappedNoteCount = result.unmappedNoteIds.filter(
+        (noteId) => correctIds.has(noteId),
+      ).length;
+      setViewState((current) =>
+        current.evaluationUnmappedNoteCount === evaluationUnmappedNoteCount
+          ? current
+          : { ...current, evaluationUnmappedNoteCount },
+      );
+    } catch (error) {
+      handleImperativeError("practice-feedback-update-failed", error);
+    }
+  }, [expectedEvent, handleImperativeError, practiceFeedback]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -502,6 +599,13 @@ export function OsmdScoreView({
   const description = scoreDescription(renderedScore, renderedExpected);
   const isBusy =
     viewState.status === "renderer-loading" || viewState.status === "rendering";
+  const evaluationState = practiceFeedback.hasIncorrectScoreFeedback
+    ? "incorrect"
+    : practiceFeedback.correctNoteIds.length > 0
+      ? practiceFeedback.lastResult?.type === "correct"
+        ? "correct"
+        : "partial"
+      : "idle";
 
   return (
     <section
@@ -509,6 +613,7 @@ export function OsmdScoreView({
       data-testid="score-renderer"
       data-render-state={viewState.status}
       data-current-event-id={renderedExpected?.id}
+      data-evaluation-state={evaluationState}
     >
       <div
         className={styles.figure}
@@ -567,6 +672,19 @@ export function OsmdScoreView({
       {viewState.unmappedNoteCount > 0 ? (
         <p className={styles.warning} role="status">
           La partitura se mostró, pero {String(viewState.unmappedNoteCount)} notas no pudieron vincularse de forma segura con el renderer.
+        </p>
+      ) : null}
+
+      {viewState.evaluationUnmappedNoteCount > 0 ? (
+        <p className={`${styles.warning} ${styles.mappingWarning}`} role="status">
+          Evaluación correcta; mapping visual no disponible para {String(viewState.evaluationUnmappedNoteCount)} nota(s).
+        </p>
+      ) : null}
+
+      {practiceFeedback.hasIncorrectScoreFeedback ? (
+        <p className={styles.incorrectIndicator} data-testid="score-incorrect-indicator">
+          <strong aria-hidden="true">×</strong>
+          Ataque incorrecto · la nota esperada no cambia.
         </p>
       ) : null}
 

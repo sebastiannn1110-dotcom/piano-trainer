@@ -619,7 +619,7 @@ export function MidiWorkspace({
         </a>
         <div className="header-actions">
           <span className={`phase-pill ${listening ? "is-live" : ""}`}>
-            <span aria-hidden="true" /> Partitura · Fase 3
+            <span aria-hidden="true" /> Aprendizaje · Fase 4
           </span>
           <ThemeToggle />
         </div>

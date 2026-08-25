@@ -29,6 +29,11 @@ export interface ScoreExpectedRenderResult {
   readonly cursorPositioned: boolean;
 }
 
+export interface ScorePracticeRenderFeedback {
+  readonly expectedEventId: string;
+  readonly correctNoteIds: readonly string[];
+}
+
 /**
  * Renderer boundary used by score UI. Domain and application code must not
  * depend on OSMD, VexFlow, SVG ids, or renderer object identities.
@@ -37,6 +42,9 @@ export interface ScoreRenderer {
   load(musicXml: string): Promise<ScoreRendererLoadResult>;
   updateLayout(layout: ScoreRendererLayout): void;
   setExpected(event: ExpectedEvent | null): ScoreExpectedRenderResult;
+  setPracticeFeedback(
+    feedback: ScorePracticeRenderFeedback | null,
+  ): ScoreExpectedRenderResult;
   resize(): void;
   dispose(): void;
 }
