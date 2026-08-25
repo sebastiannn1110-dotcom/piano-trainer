@@ -4,10 +4,56 @@
 
 - **Fase 1 — PHYSICAL VALIDATION PASS.**
 - **Fase 2 — PHYSICAL VALIDATION PASS.**
-- **Fase 3 — AUTOMATED VALIDATION PASS.**
-- **Fase 3 — validación visual/física con el NUX del usuario: PENDING.**
+- **Fase 3 — validación física/visual inicial: FAILED por carga indefinida.**
+- **Fase 3 — corrección y regresión automatizada: PASS.**
+- **Fase 3 — revalidación física/visual con el NUX del usuario: PENDING.**
 
 La aprobación física previa certifica `Digital Piano` / `DREAM S.A.S.`, apertura `connected / open`, listener, Note On/Off, velocity, acordes, sustain, teclado virtual y reconexión. Fase 3 no altera ese pipeline y no evalúa lo tocado: el MIDI físico y la expectativa de la partitura son estados independientes.
+
+## Regresión física crítica y causa raíz
+
+Durante la primera validación física de Fase 3, el built-in `do-re-mi.musicxml` respondió HTTP 200 con 2191 bytes, `DOMParser` reconoció `score-partwise` y contó ocho elementos `note`, pero la interfaz quedó indefinidamente en «Preparando MusicXML y modelo musical…». El selector podía seguir mostrando «Elige una partitura».
+
+La causa exacta estaba en el lifecycle React de `ScoreSession`, no en el XML ni en OSMD:
+
+```text
+next dev + StrictMode
+  → effect setup: session.initialize() / started
+  → rehearsal cleanup: session.dispose() irreversible
+  → segundo setup: initialize() retorna por disposed
+  → usuario selecciona Do Re Mi
+  → loadBuiltIn publica loading
+  → fetch y parser terminan
+  → commitXml descarta el resultado porque disposed=true
+  → no existe transición posterior a ready ni error
+```
+
+El mensaje observado pertenecía a `ScorePracticeWorkspace`; `OsmdScoreView` todavía no se había montado. Por eso la etapa bloqueada era el commit del dominio en `ScoreSession`, antes de `import("opensheetmusicdisplay")`, `osmd.load()` y `osmd.render()`.
+
+Los 7/7 Playwright anteriores no lo detectaron porque `playwright.config.ts` ejecutaba `next start`, mientras el replay adicional de efectos ocurre en `next dev`. Los tests del workspace tampoco lo envolvían en `<StrictMode>`; el test StrictMode existente cubría sólo `OsmdScoreView` con un renderer alternativo.
+
+La corrección conserva Strict Mode y hace reiniciable la sesión:
+
+```text
+React setup  → session.start()
+React cleanup → session.stop()
+React setup  → session.start()
+```
+
+`stop()` invalida generaciones, aborta la operación pendiente, detiene el recorrido y normaliza cualquier etapa transitoria, pero no destruye permanentemente la sesión. `dispose()` queda reservado para destrucción final explícita. La selección solicitada se guarda separada de la partitura confirmada, de modo que el selector refleja A/B durante la carga y una respuesta tardía nunca gana a la selección más nueva.
+
+El estado observable quedó dividido sin acoplar dominio y renderer:
+
+```text
+dominio:  idle → fetching → validating → parsing → preparing → ready | error
+renderer: renderer-loading → rendering → ready | error
+```
+
+Cada etapa emite trazas sólo en desarrollo con generación, score, longitud, tiempos y resultado; nunca registra el XML. En `next dev` hay además un bloque discreto «Diagnóstico de partitura» con estado de sesión, parser, eventos y renderer.
+
+Aunque OSMD no originó este incidente, se cerraron sus rutas de carga infinita: restauración de preferencias, fetch, import dinámico y `renderer.load()` tienen watchdog o fallback terminal; cada generación usa `AbortController`; una fábrica que resuelve tarde se dispone; el swap sólo ocurre después de aplicar expected y comprobar un SVG real; el score/SVG anterior permanece ante fallo; tanto la sesión como el renderer ofrecen **Reintentar**. Si falla un reemplazo visual, la superficie anterior puede seguir visible, pero navegación y expected quedan suspendidos hasta reintentar para no mezclar el dominio nuevo con la notación anterior. `osmd.render()` es síncrono y JavaScript no puede interrumpirlo mientras bloquea el hilo; el límite de 5 MiB, la medición posterior y la comprobación de SVG son las defensas honestas para esa etapa.
+
+Estado posterior a la corrección: **Fixed · Automated regression PASS · Physical/visual re-validation PENDING**. No debe marcarse Fase 3 como físicamente aprobada hasta que el usuario confirme que el pentagrama aparece en su Chrome con el NUX real.
 
 ## Alcance implementado
 
@@ -107,6 +153,8 @@ future:   feedback none | correct | incorrect
 ## UI y preferencias
 
 - La partitura es la primera interfaz y ocupa el viewport central.
+- Sin selección el estado es `idle`, el selector queda en «Elige una partitura», se muestra «Selecciona una partitura para comenzar» y no se crea OSMD ni aparece un spinner.
+- La carga sólo comienza tras elegir o importar una partitura; el selector permanece operable para poder reemplazar A por B durante una operación pendiente.
 - Los dos ejercicios incluidos muestran gran pentagrama con claves de Sol/Fa.
 - Vistas implementadas: `Pentagrama` y `Pentagrama + teclado`.
 - El tipo futuro `score-roll-keyboard` está reservado, pero no aparece como control falso.
@@ -177,6 +225,10 @@ La suite añadida cubre:
 - timeline, acorde único, unísono, manos y navegación;
 - validación de extensión/tamaño/MIME diagnóstico/XML seguro;
 - carreras de carga e importación fallida preservando score;
+- lifecycle completo `start → stop → start` y workspace bajo `<StrictMode>`;
+- estado inicial sin selección `idle`, selector operable y carrera A pendiente → B ready → A tardía descartada;
+- fetch/fábrica/renderer colgados con timeout terminal, cleanup tardío y reintento;
+- renderer sin SVG, fallo de marcador antes del swap y conservación de la superficie válida;
 - preferencias de vista/mano/zoom y almacenamiento bloqueado;
 - OSMD transaccional, mapping, cursor sin rerender, resize/zoom/tema/mano y cleanup;
 - expected C→D y acorde C–E–G en partitura/teclado;
@@ -184,19 +236,30 @@ La suite añadida cubre:
 - Playwright con SVG real, MIDI simulado, importación, persistencia, responsive y Axe;
 - toda la regresión previa de Fases 1–2 sin relajar assertions.
 
-Resultados finales registrados el 24 de agosto de 2026:
+Resultados finales de la corrección registrados el 24 de agosto de 2026:
 
 ```text
 lint: PASS (0 warnings)
 typecheck: PASS
-Vitest: PASS — 24 archivos, 260/260 pruebas
-Playwright: PASS — 7/7 flujos Chromium (4 MIDI previos + 3 score)
+Vitest: PASS — 25 archivos, 275/275 pruebas
+Playwright producción: PASS — 7/7 flujos Chromium (4 MIDI previos + 3 score)
+Playwright desarrollo: PASS — 1/1 flujo Chromium con next dev + StrictMode
 build: PASS — Next.js 16.3.2, rutas estáticas / y /_not-found
 npm run test:regression: PASS
-coverage: 87.27% statements · 76.47% branches · 92.96% functions · 87.36% lines
+coverage: 86.96% statements · 76.59% branches · 93.02% functions · 87.07% lines
 ```
 
-Los 3 flujos nuevos ejecutan OSMD real en Chromium. Axe WCAG 2 A/AA se ejecuta en claro/oscuro; el viewport 320 px verifica scroll interno de partitura/teclado y ausencia de overflow del documento.
+Cobertura focalizada de los componentes críticos (`statements · branches · functions · lines`):
+
+```text
+musicxml-parser:          87.29% · 74.50% · 91.93% · 87.08%
+score-session:            86.11% · 73.33% · 92.98% · 87.04%
+score-practice-workspace: 87.32% · 71.42% · 84.37% · 88.40%
+osmd-score-view:          82.52% · 79.09% · 87.87% · 82.58%
+osmd-score-renderer:      84.82% · 65.00% · 94.59% · 84.70%
+```
+
+Los 3 flujos de producción y el flujo específico de desarrollo ejecutan OSMD real en Chromium. El E2E de desarrollo usa el HTTP real de `/scores/do-re-mi.musicxml`, parser real, import dinámico real, OSMD real y SVG real; comienza con selector vacío, avanza C4→D4 y conserva una captura de evidencia. Axe WCAG 2 A/AA se ejecuta en claro/oscuro; el viewport 320 px verifica scroll interno de partitura/teclado y ausencia de overflow del documento.
 
 Commits de esta fase:
 
@@ -208,30 +271,40 @@ bf0b632 chore(score): add renderer and preference foundations
 453392e feat(score): render MusicXML with isolated OSMD
 9498308 feat(score): add interactive practice workspace
 4b5ded6 test(score): cover phase 3 browser flow
+aff1f4c fix(score): accept standard MusicXML doctype safely
+e00217c fix(score): make phase 3 loading terminal
+c4d71cc test(score): reproduce phase 3 under next dev
 ```
 
 ## Validación manual exacta con el NUX
 
 1. Conecta y enciende el NUX NPK-10 por USB; cierra temporalmente otros monitores MIDI.
-2. Ejecuta `npm install` y `npm run dev` desde la raíz.
-3. Abre `http://localhost:3000` en Chrome 151 o posterior compatible.
-4. Espera que **Ejercicio de prueba — Do Re Mi** muestre gran pentagrama y claves de Sol/Fa.
-5. Confirma que el renderer queda listo, Do/C4 aparece esperado en la partitura y C4/MIDI 60 tiene `◎`/borde esperado en el teclado.
-6. Pulsa **Siguiente**: C4 deja expected y D4/MIDI 62 pasa a expected, sin tocar el NUX.
-7. Repite hasta G4; prueba **Anterior**, **Compás anterior/siguiente** e **Ir al compás**.
-8. Elige **Ejercicio de prueba — Do Mi Sol** y confirma un solo momento esperado con C4+E4+G4; las tres teclas deben marcarse simultáneamente.
-9. Cambia entre **Pentagrama** y **Pentagrama + teclado**; el score y la posición no deben reiniciarse.
-10. Prueba zoom 80/100/120/140, recarga y confirma que se conserva.
-11. Importa `public/scores/grand-staff.musicxml`; prueba Derecha, Izquierda y Ambas.
-12. Importa un `.musicxml` válido propio. Luego intenta un XML truncado: debe aparecer error y permanecer intacta la partitura anterior.
-13. Abre **Diagnóstico MIDI**, pulsa **Permitir acceso MIDI** y selecciona `Digital Piano` / `DREAM S.A.S.`; no exijas el nombre `NUX NPK-10`.
-14. No aceptes conexión hasta ver `connected`, `open`, listener activo y **Escuchando**.
-15. Deja D4 como expected y toca físicamente C4: C4 debe verse `pressed`, D4 debe seguir `expected`, ninguna tecla debe ser verde/roja y la posición no debe avanzar.
-16. Suelta C4, prueba acorde/sustain y confirma que la capa física funciona como en Fase 2 sin borrar expected.
-17. Desconecta/reconecta USB y confirma que el teclado físico se limpia/reabre, mientras score y expected permanecen.
-18. Comprueba consola sin errores y repite con modo claro/oscuro y, si es posible, ventana de 1024 px.
+2. Desde la raíz ejecuta `npm run dev`. Espera `Ready` y deja esa terminal abierta.
+3. Abre `http://localhost:3000` en Chrome 151 o posterior compatible y haz recarga forzada una vez.
+4. Confirma el estado inicial: selector **Elige una partitura**, mensaje **Selecciona una partitura para comenzar**, sin spinner y sin pentagrama vacío intentando cargar.
+5. Abre **Partitura** y elige **Ejercicio de prueba — Do Re Mi**.
+6. En pocos segundos deben desaparecer todos los mensajes de descarga/preparación. Si una etapa vence, debe aparecer un error con **Reintentar**, nunca un spinner permanente.
+7. Confirma el gran pentagrama con claves de Sol/Fa, el resumen **C4** y C4/MIDI 60 con `◎`/borde expected en el teclado.
+8. Pulsa **Siguiente**: C4 deja expected y D4/MIDI 62 pasa a expected. Pulsa otra vez y confirma E4; prueba también **Anterior**, **Compás anterior/siguiente** e **Ir al compás**.
+9. Cambia zoom entre 80%, 100%, 120% y 140%; no debe reiniciarse el score ni reaparecer una carga infinita. Cambia modo claro/oscuro.
+10. Cambia foco entre **Derecha**, **Izquierda** y **Ambas**; el renderer debe terminar en `ready` en cada caso.
+11. Elige **Ejercicio de prueba — Do Mi Sol** y confirma un único ExpectedEvent C4+E4+G4; las tres teclas deben quedar expected simultáneamente.
+12. Importa `public/scores/grand-staff.musicxml`; prueba Derecha, Izquierda y Ambas. Luego importa XML truncado: debe aparecer error y permanecer intacta la partitura/SVG anterior.
+13. Si aparece un error de fuente u OSMD, pulsa **Reintentar** y confirma que recupera sin recargar toda la aplicación.
+14. Abre **Diagnóstico MIDI**, pulsa **Permitir acceso MIDI** y selecciona `Digital Piano` / `DREAM S.A.S.`; no exijas el nombre `NUX NPK-10`.
+15. No aceptes conexión hasta ver `connected`, `open`, listener activo y **Escuchando**.
+16. Deja D4 como expected y toca físicamente C4: C4 debe verse `pressed`, D4 debe seguir `expected`, ninguna tecla debe ser verde/roja y la posición no debe avanzar.
+17. Toca acordes, prueba sustain y desconecta/reconecta USB; la capa física debe funcionar como en Fase 2 sin borrar expected ni reiniciar la partitura.
+18. Abre **Diagnóstico de partitura** y confirma `Score state: ready`, `Parser: complete`, eventos no vacíos y `Renderer: ready`; comprueba consola sin errores reales.
 
 Registra navegador/versión, sistema, dispositivo/fabricante mostrado, resultado de cada paso y cualquier nota que no pueda mapearse. Sólo después de esta secuencia debe cambiarse Fase 3 a **PHYSICAL/VISUAL VALIDATION PASS**.
+
+## Riesgos pendientes de esta corrección
+
+- La regresión reproduce `next dev` con Chromium automatizado, no sustituye la nueva comprobación visual en Chrome 151 con el NUX físico.
+- El watchdog puede terminar la espera de `osmd.load()`, pero no puede interrumpir `osmd.render()` mientras esa llamada síncrona bloquee el hilo principal. El límite de entrada y las fixtures acotadas reducen el riesgo.
+- Una operación subyacente que no acepte `AbortSignal` puede finalizar tarde; el token de generación impide su commit y dispone cualquier renderer tardío.
+- El panel diagnóstico existe sólo en desarrollo para no añadir ruido técnico a producción.
 
 ## Riesgos para Fase 4
 

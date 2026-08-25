@@ -78,9 +78,30 @@ La UI anterior mostró «Piano conectado / Escuchando» mientras el puerto segu�
 - La carga OSMD usa una superficie staging y swap atómico. Parser/render fallido no elimina la partitura válida anterior.
 - La UI pasó a priorizar partitura, controles y teclado; el diagnóstico físico validado se conserva completo como sección secundaria.
 
+### Corrección crítica posterior a la validación física
+
+La validación real encontró este fallo aunque el MusicXML built-in devolvía HTTP 200 y era válido: **«Built-in MusicXML fetched successfully but UI remained indefinitely in preparation state during physical validation.»**
+
+La etapa exacta era anterior a OSMD. En `next dev`, Strict Mode ejecutaba setup/cleanup/setup; el workspace llamaba `initialize()` y luego `dispose()` sobre la misma `ScoreSession`. El cleanup dejaba `disposed=true` de forma irreversible. Una selección manual todavía publicaba `loading`, pero el parser terminado no podía hacer commit porque `isCurrent()` rechazaba toda operación de una sesión disposed. El selector no se actualizaba y no existía transición terminal.
+
+Los 7/7 Playwright anteriores usaban `next start` y los tests del workspace no envolvían la sesión completa en `<StrictMode>`, por lo que no ejercían esa secuencia de desarrollo.
+
+Correcciones auditadas:
+
+- lifecycle reiniciable `start/stop/start`; `dispose` ya no se usa como cleanup React;
+- sesión inicial `idle` sin selección, spinner ni instancia OSMD;
+- estados explícitos `fetching/validating/parsing/preparing` y `renderer-loading/rendering`, todos con salida `ready/error`;
+- selección solicitada separada de la confirmada, selector operable y generaciones A/B;
+- timeout y cancelación cooperativa para fetch, import dinámico y load del renderer;
+- retry de fuente/renderer, disposición de resultados tardíos y preservación del score/SVG previo;
+- verificación de contenedor conectado y SVG real antes de `ready`;
+- trazas por etapa sólo en desarrollo y E2E adicional contra `next dev` con parser/MusicXML/OSMD reales.
+
+La corrección automatizada está en **PASS**. La primera validación física/visual de Fase 3 queda registrada como **FAILED** y su repetición como **PENDING**; no se declara aprobación física en esta auditoría.
+
 La arquitectura, subset, matriz de pruebas e instrucciones físicas están en [docs/PHASE-3-VALIDATION.md](./docs/PHASE-3-VALIDATION.md).
 
-Regresión final de Fase 3: lint/typecheck/build PASS, 260/260 pruebas Vitest y 7/7 flujos Playwright Chromium PASS, incluidos los cuatro flujos MIDI anteriores. Cobertura V8: 87.27% statements, 76.47% branches, 92.96% funciones y 87.36% líneas. Axe WCAG 2 A/AA pasa en temas claro/oscuro y la regresión de 320 px confirma overflow local. La validación visual/física de Fase 3 permanece pendiente del usuario.
+Regresión final de la corrección: lint/typecheck/build PASS, 275/275 pruebas Vitest, 7/7 flujos Playwright de producción y 1/1 flujo Playwright `next dev`/Strict Mode PASS, incluidos los cuatro flujos MIDI anteriores. Cobertura V8: 86.96% statements, 76.59% branches, 93.02% funciones y 87.07% líneas. Axe WCAG 2 A/AA pasa en temas claro/oscuro y la regresión de 320 px confirma overflow local. La revalidación visual/física de Fase 3 permanece pendiente del usuario.
 
 ## Límite de esta entrega
 
