@@ -12,7 +12,10 @@ import type {
   ScoreRendererFactory,
   ScoreRendererLoadResult,
 } from "@/features/score/infrastructure/score-renderer";
-import { OsmdScoreView } from "./osmd-score-view";
+import {
+  OsmdScoreView,
+  type ScorePracticeFeedbackSnapshot,
+} from "./osmd-score-view";
 
 const SCORE_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <score-partwise version="4.0">
@@ -40,6 +43,7 @@ interface FakeRendererHarness {
   readonly load: ReturnType<typeof vi.fn>;
   readonly updateLayout: ReturnType<typeof vi.fn>;
   readonly setExpected: ReturnType<typeof vi.fn>;
+  readonly setPracticeFeedback: ReturnType<typeof vi.fn>;
   readonly resize: ReturnType<typeof vi.fn>;
   readonly dispose: ReturnType<typeof vi.fn>;
   readonly surface: HTMLElement;
@@ -71,13 +75,26 @@ function createFakeRenderer(
     unmappedNoteIds: [],
     cursorPositioned: true,
   }));
+  const setPracticeFeedback = vi.fn(() => ({
+    highlightedNoteIds: [],
+    unmappedNoteIds: [],
+    cursorPositioned: true,
+  }));
   const resize = vi.fn();
   const dispose = vi.fn(() => surface.replaceChildren());
   return {
-    renderer: { load, updateLayout, setExpected, resize, dispose },
+    renderer: {
+      load,
+      updateLayout,
+      setExpected,
+      setPracticeFeedback,
+      resize,
+      dispose,
+    },
     load,
     updateLayout,
     setExpected,
+    setPracticeFeedback,
     resize,
     dispose,
     surface,
@@ -114,6 +131,31 @@ class ControlledResizeObserver implements ResizeObserver {
       [{ contentRect: { width } } as ResizeObserverEntry],
       this,
     );
+  }
+}
+
+class FakePracticeFeedbackSource {
+  private readonly listeners = new Set<() => void>();
+  private snapshot: ScorePracticeFeedbackSnapshot = {
+    currentExpectedEventId: null,
+    correctNoteIds: [],
+    hasIncorrectScoreFeedback: false,
+    lastResult: null,
+  };
+
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  readonly getSnapshot = (): ScorePracticeFeedbackSnapshot => this.snapshot;
+  readonly getServerSnapshot = (): ScorePracticeFeedbackSnapshot => this.snapshot;
+
+  set(snapshot: ScorePracticeFeedbackSnapshot): void {
+    this.snapshot = snapshot;
+    for (const listener of this.listeners) {
+      listener();
+    }
   }
 }
 
@@ -206,6 +248,77 @@ describe("OsmdScoreView", () => {
     await waitFor(() => {
       expect(instances[0]?.resize).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("applies practice feedback imperatively and reports mapping gaps without reloading", async () => {
+    const score = parseMusicXml(SCORE_XML);
+    const expected = expectedEvent(score);
+    const source = new FakePracticeFeedbackSource();
+    const instances: FakeRendererHarness[] = [];
+    const factory: ScoreRendererFactory = async ({ container }) => {
+      const instance = createFakeRenderer(container, "feedback");
+      instances.push(instance);
+      return instance.renderer;
+    };
+    render(
+      <OsmdScoreView
+        score={score}
+        musicXml={SCORE_XML}
+        expectedEvent={expected}
+        zoomPercent={100}
+        hand="both"
+        rendererFactory={factory}
+        feedbackSource={source}
+      />,
+    );
+    const root = screen.getByTestId("score-renderer");
+    await waitFor(() => expect(root).toHaveAttribute("data-render-state", "ready"));
+    expect(instances[0]?.load).toHaveBeenCalledTimes(1);
+
+    const correctNoteId = expected.noteIds[0];
+    if (correctNoteId === undefined) {
+      throw new Error("Expected fixture note id");
+    }
+    instances[0]?.setPracticeFeedback.mockReturnValue({
+      highlightedNoteIds: expected.noteIds,
+      unmappedNoteIds: [correctNoteId],
+      cursorPositioned: true,
+    });
+    act(() => {
+      source.set({
+        currentExpectedEventId: expected.id,
+        correctNoteIds: [correctNoteId],
+        hasIncorrectScoreFeedback: true,
+        lastResult: { type: "partial" },
+      });
+    });
+
+    await waitFor(() => {
+      expect(instances[0]?.setPracticeFeedback).toHaveBeenLastCalledWith({
+        expectedEventId: expected.id,
+        correctNoteIds: [correctNoteId],
+      });
+      expect(root).toHaveAttribute("data-evaluation-state", "incorrect");
+    });
+    expect(screen.getByTestId("score-incorrect-indicator")).toHaveTextContent(
+      "la nota esperada no cambia",
+    );
+    expect(screen.getByText(/mapping visual no disponible/i)).toBeVisible();
+    expect(instances[0]?.load).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      source.set({
+        currentExpectedEventId: expected.id,
+        correctNoteIds: [correctNoteId],
+        hasIncorrectScoreFeedback: false,
+        lastResult: { type: "correct" },
+      });
+    });
+    await waitFor(() => {
+      expect(root).toHaveAttribute("data-evaluation-state", "correct");
+      expect(screen.queryByTestId("score-incorrect-indicator")).not.toBeInTheDocument();
+    });
+    expect(instances[0]?.load).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the last valid SVG visible when a replacement document fails", async () => {

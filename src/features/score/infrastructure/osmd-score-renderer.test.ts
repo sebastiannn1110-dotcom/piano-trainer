@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildExpectedTimeline } from "@/features/score/domain";
 import { parseMusicXml } from "./musicxml-parser";
@@ -205,6 +207,16 @@ describe("OSMD score renderer", () => {
       container.querySelectorAll('[data-score-expected="true"]'),
     ).toHaveLength(1);
 
+    const feedbackResult = renderer.setPracticeFeedback({
+      expectedEventId: firstExpected?.id ?? "missing",
+      correctNoteIds: firstExpected?.noteIds ?? [],
+    });
+    expect(feedbackResult.unmappedNoteIds).toEqual([]);
+    expect(container.querySelector("svg")).toBe(renderedSvg);
+    expect(
+      container.querySelectorAll('[data-score-correct="true"]'),
+    ).toHaveLength(1);
+
     const secondResult = renderer.setExpected(secondExpected ?? null);
     expect(secondResult).toMatchObject({
       highlightedNoteIds: secondExpected?.noteIds,
@@ -215,6 +227,9 @@ describe("OSMD score renderer", () => {
     expect(
       container.querySelectorAll('[data-score-expected="true"]'),
     ).toHaveLength(1);
+    expect(
+      container.querySelectorAll('[data-score-correct="true"]'),
+    ).toHaveLength(0);
 
     renderer.setExpected(null);
     expect(
@@ -223,6 +238,69 @@ describe("OSMD score renderer", () => {
     renderer.dispose();
     renderer.dispose();
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("colors only matched chord ScoreNote ids without rerendering or inventing notes", async () => {
+    const xml = readFileSync(
+      resolve(process.cwd(), "public", "scores", "do-mi-sol.musicxml"),
+      "utf8",
+    );
+    const runtime = await import("opensheetmusicdisplay");
+    const score = parseMusicXml(xml, { sourceName: "do-mi-sol.musicxml" });
+    const expected = buildExpectedTimeline(score)[0];
+    if (expected === undefined) {
+      throw new Error("Chord fixture has no ExpectedEvent");
+    }
+    const container = document.createElement("div");
+    document.body.append(container);
+    const renderer = createOsmdScoreRenderer(runtime, {
+      container,
+      score,
+      layout: { zoomPercent: 100, hand: "both", theme: "light" },
+    });
+    await renderer.load(xml);
+    renderer.setExpected(expected);
+    const renderedSvg = container.querySelector("svg");
+    const firstNoteId = expected.noteIds[0];
+    if (firstNoteId === undefined) {
+      throw new Error("Chord fixture has no note ids");
+    }
+
+    const result = renderer.setPracticeFeedback({
+      expectedEventId: expected.id,
+      correctNoteIds: [firstNoteId],
+    });
+
+    expect(result.highlightedNoteIds).toEqual(expected.noteIds);
+    expect(result.unmappedNoteIds).toEqual([]);
+    expect(container.querySelector("svg")).toBe(renderedSvg);
+    expect(
+      container.querySelectorAll('[data-score-expected="true"]'),
+    ).toHaveLength(3);
+    expect(
+      container.querySelectorAll('[data-score-correct="true"]'),
+    ).toHaveLength(1);
+    expect(
+      container.querySelector(
+        `[data-score-note-id="${firstNoteId}"] path`,
+      ),
+    ).toHaveAttribute("fill", "#11855F");
+    for (const missingNoteId of expected.noteIds.slice(1)) {
+      expect(
+        container.querySelector(
+          `[data-score-note-id="${missingNoteId}"] path`,
+        ),
+      ).toHaveAttribute("fill", "#6256D9");
+    }
+
+    renderer.setPracticeFeedback(null);
+    expect(
+      container.querySelectorAll('[data-score-correct="true"]'),
+    ).toHaveLength(0);
+    expect(
+      container.querySelectorAll('[data-score-expected="true"]'),
+    ).toHaveLength(3);
+    renderer.dispose();
   });
 
   it("honors cooperative cancellation before OSMD starts loading", async () => {

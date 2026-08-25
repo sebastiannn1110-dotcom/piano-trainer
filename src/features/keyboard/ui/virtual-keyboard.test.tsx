@@ -59,6 +59,8 @@ describe("VirtualKeyboard expected notes", () => {
       "Esperadas: C4.",
     );
     expect(screen.getByText("Esperada")).toBeInTheDocument();
+    expect(screen.getByText("Correcta")).toBeInTheDocument();
+    expect(screen.getByText("Incorrecta")).toBeInTheDocument();
     expect(screen.getByText(/Conecta y selecciona una entrada MIDI/)).toBeInTheDocument();
 
     rerender(
@@ -96,6 +98,43 @@ describe("VirtualKeyboard expected notes", () => {
       expect(pianoKey(62)).toHaveAttribute("data-expected", "false");
     });
     expect(screen.queryByTestId("expected-note-summary")).not.toBeInTheDocument();
+  });
+
+  it("combines correct and incorrect feedback with the expected layer and accessible text", async () => {
+    const controller = createDisconnectedController();
+    const { rerender } = render(
+      <VirtualKeyboard
+        controller={controller}
+        expectedMidiNumbers={[60]}
+        correctMidiNumbers={[]}
+        incorrectMidiNumbers={[62]}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
+      expect(pianoKey(62)).toHaveAttribute("data-feedback", "incorrect");
+    });
+    expect(screen.getByTestId("incorrect-note-summary")).toHaveTextContent(
+      "Incorrectas: D4.",
+    );
+
+    rerender(
+      <VirtualKeyboard
+        controller={controller}
+        expectedMidiNumbers={[60]}
+        correctMidiNumbers={[60]}
+        incorrectMidiNumbers={[]}
+      />,
+    );
+    await waitFor(() => {
+      expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
+      expect(pianoKey(60)).toHaveAttribute("data-feedback", "correct");
+      expect(pianoKey(62)).toHaveAttribute("data-feedback", "none");
+    });
+    expect(screen.getByTestId("correct-note-summary")).toHaveTextContent(
+      "Correctas: C4.",
+    );
   });
 
   it("keeps physical notes intact while the stable expected prop changes", async () => {

@@ -5,6 +5,23 @@ interface ScoreMidiTestApi {
   emit(data: readonly number[]): void;
 }
 
+interface AttackObservation {
+  readonly keyPhysical: string | null;
+  readonly keyFeedback: string | null;
+  readonly practiceFeedback: string | null;
+  readonly practiceText: string;
+  readonly positionText: string;
+  readonly scoreCorrectCount: number;
+}
+
+interface ChordObservation {
+  readonly practiceFeedback: string | null;
+  readonly practiceText: string;
+  readonly positionText: string;
+  readonly scoreCorrectCount: number;
+  readonly keyFeedback: Readonly<Record<string, string | null>>;
+}
+
 const DEFAULT_SCORE_TITLE = "Ejercicio de prueba — Do Re Mi";
 const CHORD_SCORE_TITLE = "Ejercicio de prueba — Do Mi Sol";
 const GRAND_STAFF_TITLE = "Gran pentagrama — Manos separadas";
@@ -118,17 +135,124 @@ async function installUnsupportedMidi(page: Page): Promise<void> {
   });
 }
 
-async function emitMidi(page: Page, data: readonly number[]): Promise<void> {
-  await page.evaluate((packet) => {
+async function emitAttackAndObserve(
+  page: Page,
+  midiNumber: number,
+  velocity = 80,
+): Promise<AttackObservation> {
+  return page.evaluate(
+    async ({ note, attackVelocity }) => {
+      const api = (
+        window as unknown as { readonly __scoreMidiTest: ScoreMidiTestApi }
+      ).__scoreMidiTest;
+      api.emit([0x90, note, attackVelocity]);
+      await new Promise<void>((resolve) => {
+        window.setTimeout(() => requestAnimationFrame(() => resolve()), 0);
+      });
+
+      const key = document.querySelector<HTMLElement>(
+        `[data-midi-note="${String(note)}"]`,
+      );
+      const feedback = document.querySelector<HTMLElement>(
+        '[data-testid="practice-feedback"]',
+      );
+      const observation = {
+        keyPhysical: key?.dataset.physical ?? null,
+        keyFeedback: key?.dataset.feedback ?? null,
+        practiceFeedback: feedback?.dataset.feedback ?? null,
+        practiceText: feedback?.textContent ?? "",
+        positionText:
+          document.querySelector<HTMLElement>('[data-testid="score-position"]')
+            ?.textContent ?? "",
+        scoreCorrectCount: document.querySelectorAll(
+          '[data-score-correct="true"]',
+        ).length,
+      };
+
+      api.emit([0x80, note, 0]);
+      return observation;
+    },
+    { note: midiNumber, attackVelocity: velocity },
+  );
+}
+
+async function performChordPracticeSequence(
+  page: Page,
+): Promise<{
+  readonly cPartial: ChordObservation;
+  readonly extraF: ChordObservation;
+  readonly complete: ChordObservation;
+}> {
+  return page.evaluate(async () => {
     const api = (
       window as unknown as { readonly __scoreMidiTest: ScoreMidiTestApi }
     ).__scoreMidiTest;
-    api.emit(packet);
-  }, data);
+    const settleUi = () =>
+      new Promise<void>((resolve) => {
+        window.setTimeout(() => requestAnimationFrame(() => resolve()), 0);
+      });
+    const observe = (): ChordObservation => {
+      const keyFeedback = Object.fromEntries(
+        [60, 64, 65, 67].map((note) => [
+          String(note),
+          document
+            .querySelector<HTMLElement>(`[data-midi-note="${String(note)}"]`)
+            ?.getAttribute("data-feedback") ?? null,
+        ]),
+      );
+      const feedback = document.querySelector<HTMLElement>(
+        '[data-testid="practice-feedback"]',
+      );
+      return {
+        practiceFeedback: feedback?.dataset.feedback ?? null,
+        practiceText: feedback?.textContent ?? "",
+        positionText:
+          document.querySelector<HTMLElement>('[data-testid="score-position"]')
+            ?.textContent ?? "",
+        scoreCorrectCount: document.querySelectorAll(
+          '[data-score-correct="true"]',
+        ).length,
+        keyFeedback,
+      };
+    };
+    const attack = async (note: number) => {
+      api.emit([0x90, note, 82]);
+      await settleUi();
+      const observation = observe();
+      api.emit([0x80, note, 0]);
+      return observation;
+    };
+
+    const cPartial = await attack(60);
+    const extraF = await attack(65);
+    // Finish the remaining chord attacks in one browser task. The preceding
+    // observations already prove partial and extra-note UI, while keeping E-G
+    // together avoids spending the real 300 ms chord window on test polling.
+    api.emit([0x90, 64, 82]);
+    api.emit([0x80, 64, 0]);
+    const complete = await attack(67);
+    return { cPartial, extraF, complete };
+  });
 }
 
 function pianoKey(page: Page, midiNumber: number) {
   return page.locator(`[data-midi-note="${String(midiNumber)}"]`);
+}
+
+function practiceMetric(page: Page, label: string) {
+  return page
+    .getByTestId("practice-status")
+    .locator("dl > div")
+    .filter({ has: page.getByText(label, { exact: true }) })
+    .locator("dd");
+}
+
+async function connectScoreMidi(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Permitir acceso MIDI" }).click();
+  await expect(page.getByText("Piano conectado")).toBeVisible();
+  await expect(page.getByTestId("practice-status")).toContainText(
+    "Evaluación activa",
+  );
 }
 
 async function expectReadyScore(page: Page, title: string): Promise<void> {
@@ -193,7 +317,7 @@ async function waitForSavedScoreZoom(page: Page, zoom: number): Promise<void> {
   }, zoom);
 }
 
-test("opens the OSMD score, navigates expectations, and keeps MIDI reflection non-evaluative", async ({
+test("opens the OSMD score, preserves manual navigation, and rejects a wrong MIDI attack", async ({
   page,
 }) => {
   test.slow();
@@ -246,18 +370,27 @@ test("opens the OSMD score, navigates expectations, and keeps MIDI reflection no
   expect(d4EventId).not.toBeNull();
   expect(d4EventId).not.toBe(c4EventId);
 
-  await page.getByRole("button", { name: "Permitir acceso MIDI" }).click();
-  await expect(page.getByText("Piano conectado")).toBeVisible();
-  await emitMidi(page, [0x90, 60, 88]);
+  await connectScoreMidi(page);
+  const wrongC = await emitAttackAndObserve(page, 60, 88);
 
-  await expect(pianoKey(page, 60)).toHaveAttribute("data-physical", "pressed");
-  await expect(pianoKey(page, 60)).toHaveAttribute("data-feedback", "none");
+  expect(wrongC).toMatchObject({
+    keyPhysical: "pressed",
+    keyFeedback: "incorrect",
+    practiceFeedback: "incorrect",
+  });
+  expect(wrongC.practiceText).toContain("Tocaste Do (C4)");
+  expect(wrongC.positionText).toContain("evento 2 de 5");
+  expect(wrongC.scoreCorrectCount).toBe(0);
+  await expect(pianoKey(page, 60)).toHaveAttribute(
+    "data-feedback",
+    "incorrect",
+  );
   await expect(pianoKey(page, 62)).toHaveAttribute("data-expected", "true");
   await expect(pianoKey(page, 62)).toHaveAttribute("data-feedback", "none");
   await expect(renderer).toHaveAttribute("data-current-event-id", d4EventId ?? "");
   await expect(expectedSummary).toContainText("D4");
   await expect(page.getByTestId("score-position")).toContainText("evento 2 de 5");
-  await emitMidi(page, [0x80, 60, 0]);
+  await expect(page.getByTestId("practice-incorrect-attempts")).toHaveText("1");
 
   const scoreOnly = page.getByRole("radio", {
     name: "Pentagrama",
@@ -289,6 +422,182 @@ test("opens the OSMD score, navigates expectations, and keeps MIDI reflection no
   await expect(page.getByLabel("Ejercicio MusicXML")).toHaveValue("");
   await selectBuiltInScore(page, "do-re-mi", DEFAULT_SCORE_TITLE);
   await expect(scoreAndKeyboard).toBeChecked();
+});
+
+test("evaluates wrong and correct notes, pauses safely, restarts, and completes the exercise", async ({
+  page,
+}) => {
+  test.slow();
+  await installScoreMidiMock(page);
+  await page.goto("/");
+  await selectBuiltInScore(page, "do-re-mi", DEFAULT_SCORE_TITLE);
+  await connectScoreMidi(page);
+
+  const expectedSummary = page.getByTestId("score-expected-summary");
+  await expect(expectedSummary).toContainText("C4");
+  await expect(page.getByTestId("practice-feedback")).toContainText(
+    "Toca Do (C4)",
+  );
+
+  const wrongD = await emitAttackAndObserve(page, 62, 72);
+  expect(wrongD).toMatchObject({
+    keyPhysical: "pressed",
+    keyFeedback: "incorrect",
+    practiceFeedback: "incorrect",
+  });
+  expect(wrongD.practiceText).toContain("Tocaste Re (D4)");
+  expect(wrongD.practiceText).toContain("se esperaba Do (C4)");
+  expect(wrongD.positionText).toContain("evento 1 de 5");
+  await expect(pianoKey(page, 60)).toHaveAttribute("data-expected", "true");
+  await expect(page.getByTestId("practice-correct-attempts")).toHaveText("0");
+  await expect(page.getByTestId("practice-incorrect-attempts")).toHaveText("1");
+
+  const correctC = await emitAttackAndObserve(page, 60, 76);
+  expect(correctC).toMatchObject({
+    keyPhysical: "pressed",
+    keyFeedback: "correct",
+    practiceFeedback: "correct",
+  });
+  expect(correctC.practiceText).toContain("Correcta: Do (C4)");
+  expect(correctC.scoreCorrectCount).toBeGreaterThanOrEqual(1);
+  await expect(expectedSummary).toContainText("D4");
+  await expect(page.getByTestId("score-position")).toContainText("evento 2 de 5");
+  await expect(page.getByTestId("practice-correct-attempts")).toHaveText("1");
+
+  await page.getByRole("button", { name: "Pausar evaluación" }).click();
+  await expect(page.getByTestId("practice-status")).toHaveAttribute(
+    "data-practice-state",
+    "paused",
+  );
+  const pausedD = await emitAttackAndObserve(page, 62, 78);
+  expect(pausedD).toMatchObject({
+    keyPhysical: "pressed",
+    keyFeedback: "none",
+  });
+  expect(pausedD.practiceText).toContain("Evaluación pausada");
+  expect(pausedD.positionText).toContain("evento 2 de 5");
+  await expect(page.getByTestId("practice-correct-attempts")).toHaveText("1");
+  await expect(page.getByTestId("practice-incorrect-attempts")).toHaveText("1");
+
+  await page.getByRole("button", { name: "Reiniciar ejercicio" }).click();
+  await expect(expectedSummary).toContainText("C4");
+  await expect(page.getByTestId("score-position")).toContainText("evento 1 de 5");
+  await expect(page.getByTestId("practice-correct-attempts")).toHaveText("0");
+  await expect(page.getByTestId("practice-incorrect-attempts")).toHaveText("0");
+  await expect(practiceMetric(page, "Eventos")).toHaveText("0 / 5");
+  await page.getByRole("button", { name: "Activar evaluación" }).click();
+
+  const exercise = [
+    { midi: 60, current: "C4", next: "D4" },
+    { midi: 62, current: "D4", next: "E4" },
+    { midi: 64, current: "E4", next: "F4" },
+    { midi: 65, current: "F4", next: "G4" },
+    { midi: 67, current: "G4", next: null },
+  ] as const;
+
+  for (const [index, note] of exercise.entries()) {
+    await expect(expectedSummary).toContainText(note.current);
+    const observation = await emitAttackAndObserve(page, note.midi, 80 + index);
+    expect(observation.keyFeedback).toBe("correct");
+    expect(observation.practiceFeedback).toBe("correct");
+    expect(observation.scoreCorrectCount).toBeGreaterThanOrEqual(1);
+    if (note.next !== null) {
+      await expect(expectedSummary).toContainText(note.next);
+      await expect(page.getByTestId("score-position")).toContainText(
+        `evento ${String(index + 2)} de 5`,
+      );
+    }
+  }
+
+  await expect(page.getByTestId("practice-status")).toHaveAttribute(
+    "data-practice-state",
+    "completed",
+  );
+  await expect(page.getByTestId("practice-feedback")).toContainText(
+    "Ejercicio completado",
+  );
+  await expect(page.getByTestId("practice-correct-attempts")).toHaveText("5");
+  await expect(page.getByTestId("practice-incorrect-attempts")).toHaveText("0");
+  await expect(practiceMetric(page, "Eventos")).toHaveText("5 / 5");
+  await expect(page.getByTestId("practice-accuracy")).toContainText("100");
+  await expect(pianoKey(page, 67)).toHaveAttribute("data-feedback", "correct");
+});
+
+test("keeps chord progress through an extra note, completes once, and passes Axe with feedback", async ({
+  page,
+}) => {
+  test.slow();
+  await installScoreMidiMock(page);
+  await page.goto("/");
+  await selectBuiltInScore(page, "do-mi-sol", CHORD_SCORE_TITLE);
+  await connectScoreMidi(page);
+
+  const observations = await performChordPracticeSequence(page);
+  expect(observations.cPartial).toMatchObject({
+    practiceFeedback: "partial",
+    keyFeedback: {
+      "60": "correct",
+      "64": "none",
+      "65": "none",
+      "67": "none",
+    },
+  });
+  expect(observations.cPartial.practiceText).toContain("falta Mi (E4) + Sol (G4)");
+  expect(observations.cPartial.positionText).toContain("evento 1 de 1");
+  expect(observations.cPartial.scoreCorrectCount).toBeGreaterThanOrEqual(1);
+
+  expect(observations.extraF).toMatchObject({
+    practiceFeedback: "incorrect",
+    keyFeedback: {
+      "60": "correct",
+      "64": "none",
+      "65": "incorrect",
+      "67": "none",
+    },
+  });
+  expect(observations.extraF.practiceText).toContain("Tocaste Fa (F4)");
+  expect(observations.extraF.positionText).toContain("evento 1 de 1");
+
+  expect(observations.complete).toMatchObject({
+    practiceFeedback: "correct",
+    keyFeedback: {
+      "60": "correct",
+      "64": "correct",
+      "65": "incorrect",
+      "67": "correct",
+    },
+  });
+  expect(observations.complete.practiceText).toContain(
+    "Correcta: Do (C4) + Mi (E4) + Sol (G4)",
+  );
+  expect(observations.complete.scoreCorrectCount).toBeGreaterThanOrEqual(3);
+
+  await expect(page.getByTestId("practice-status")).toHaveAttribute(
+    "data-practice-state",
+    "completed",
+  );
+  await expect(page.getByTestId("practice-feedback")).toContainText(
+    "Ejercicio completado",
+  );
+  await expect(page.getByTestId("practice-correct-attempts")).toHaveText("3");
+  await expect(page.getByTestId("practice-incorrect-attempts")).toHaveText("1");
+  await expect(practiceMetric(page, "Extras")).toHaveText("1");
+  await expect(practiceMetric(page, "Eventos")).toHaveText("1 / 1");
+  await expect(page.getByTestId("practice-accuracy")).toContainText("75");
+  for (const midiNumber of [60, 64, 67]) {
+    await expect(pianoKey(page, midiNumber)).toHaveAttribute(
+      "data-feedback",
+      "correct",
+    );
+  }
+  await expect(
+    page.getByTestId("score-renderer").locator('[data-score-correct="true"]'),
+  ).toHaveCount(3);
+
+  const accessibility = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa"])
+    .analyze();
+  expect(accessibility.violations).toEqual([]);
 });
 
 test("renders one C-E-G event and preserves a valid grand-staff import after a bad file", async ({

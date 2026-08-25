@@ -245,6 +245,42 @@ describe("ScoreSession", () => {
     });
   });
 
+  it("restarts at the first expected event, stops playback, and revisions every navigation command", async () => {
+    const cancellations: ReturnType<typeof vi.fn>[] = [];
+    const session = new ScoreSession(
+      dependencies({
+        schedule() {
+          const cancel = vi.fn();
+          cancellations.push(cancel);
+          return cancel;
+        },
+      }),
+    );
+    await loadDefault(session);
+    const initialRevision = session.getSnapshot().navigationRevision;
+    session.next();
+    expect(session.getSnapshot()).toMatchObject({
+      navigationRevision: initialRevision + 1,
+      expectedEvent: { midiNumbers: [62] },
+    });
+    session.togglePlayback();
+    expect(session.getSnapshot().isPlaying).toBe(true);
+
+    session.restart();
+
+    expect(session.getSnapshot()).toMatchObject({
+      navigationRevision: initialRevision + 2,
+      isPlaying: false,
+      position: { eventIndex: 0 },
+      expectedEvent: { midiNumbers: [60] },
+    });
+    expect(cancellations[0]).toHaveBeenCalledOnce();
+
+    // Even a clamped command is observable to timer guards.
+    session.previous();
+    expect(session.getSnapshot().navigationRevision).toBe(initialRevision + 3);
+  });
+
   it("filters focus by correctable staff hand metadata", async () => {
     const saved: ScorePreferences = {
       zoom: 100,

@@ -180,7 +180,7 @@ afterEach(async () => {
 });
 
 describe("ScorePracticeWorkspace", () => {
-  it("starts on C4, advances C to D manually and ignores physical Note On", async () => {
+  it("keeps a wrong note pending and advances once after the expected Note On", async () => {
     const user = userEvent.setup();
     const { access, controller, piano } = await createMidiHarness();
     const { session } = createScoreHarness();
@@ -224,17 +224,52 @@ describe("ScorePracticeWorkspace", () => {
     const positionLabelBeforeMidi = screen.getByTestId("score-position").textContent;
 
     act(() => {
-      access.emit(piano.id, [0x90, 60, 91], performance.now());
+      access.emit(piano.id, [0x90, 62, 76], performance.now());
     });
     await waitFor(() => {
-      expect(pianoKey(60)).toHaveAttribute("data-physical", "pressed");
+      expect(pianoKey(62)).toHaveAttribute("data-physical", "pressed");
+      expect(pianoKey(62)).toHaveAttribute("data-feedback", "incorrect");
       expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
     });
-    expect(pianoKey(60)).toHaveAttribute("data-feedback", "none");
+    expect(screen.getByTestId("practice-feedback")).toHaveAttribute(
+      "data-feedback",
+      "incorrect",
+    );
+    expect(screen.getByTestId("practice-feedback")).toHaveTextContent(
+      /Tocaste Re \(D4\).*se esperaba Do \(C4\)/,
+    );
+    expect(screen.getByTestId("practice-incorrect-attempts")).toHaveTextContent(
+      "1",
+    );
     expect(session.getSnapshot().position).toEqual(positionBeforeMidi);
     expect(screen.getByTestId("score-position").textContent).toBe(
       positionLabelBeforeMidi,
     );
+
+    act(() => {
+      access.emit(piano.id, [0x80, 62, 0], performance.now());
+      access.emit(piano.id, [0x90, 60, 91], performance.now());
+    });
+    await waitFor(() => {
+      expect(pianoKey(60)).toHaveAttribute("data-physical", "pressed");
+      expect(pianoKey(60)).toHaveAttribute("data-feedback", "correct");
+      expect(screen.getByTestId("practice-feedback")).toHaveAttribute(
+        "data-feedback",
+        "correct",
+      );
+    });
+    expect(screen.getByTestId("practice-correct-attempts")).toHaveTextContent(
+      "1",
+    );
+    await waitFor(() => {
+      expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([62]);
+      expect(pianoKey(60)).toHaveAttribute("data-expected", "false");
+      expect(pianoKey(62)).toHaveAttribute("data-expected", "true");
+    });
+
+    act(() => {
+      access.emit(piano.id, [0x80, 60, 0], performance.now());
+    });
 
     await user.click(screen.getByRole("button", { name: "Compás siguiente" }));
     await waitFor(() => {
@@ -282,6 +317,120 @@ describe("ScorePracticeWorkspace", () => {
       "data-expected-midi",
       "60",
     );
+  });
+
+  it("moves evaluation subscriptions when injected MIDI and score sources change", async () => {
+    const user = userEvent.setup();
+    const firstMidi = await createMidiHarness();
+    const secondMidi = await createMidiHarness();
+    const firstScore = createScoreHarness();
+    const secondScore = createScoreHarness();
+    const { rerender } = render(
+      <ScorePracticeWorkspace
+        midiController={firstMidi.controller}
+        session={firstScore.session}
+      />,
+    );
+    await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
+
+    rerender(
+      <ScorePracticeWorkspace
+        midiController={secondMidi.controller}
+        session={secondScore.session}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByLabelText("Ejercicio MusicXML")).toHaveValue("");
+    });
+    await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
+
+    act(() => {
+      firstMidi.access.emit(
+        firstMidi.piano.id,
+        [0x90, 60, 70],
+        performance.now(),
+      );
+    });
+    await new Promise((resolve) => globalThis.setTimeout(resolve, 25));
+    expect(screen.getByTestId("practice-correct-attempts")).toHaveTextContent(
+      "0",
+    );
+    expect(secondScore.session.getSnapshot().position?.eventIndex).toBe(0);
+
+    act(() => {
+      secondMidi.access.emit(
+        secondMidi.piano.id,
+        [0x90, 60, 70],
+        performance.now(),
+      );
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("practice-correct-attempts")).toHaveTextContent(
+        "1",
+      );
+    });
+  });
+
+  it("pauses evaluation without hiding physical MIDI and restarts the run in place", async () => {
+    const user = userEvent.setup();
+    const { access, controller, piano } = await createMidiHarness();
+    const { session } = createScoreHarness();
+    render(
+      <ScorePracticeWorkspace midiController={controller} session={session} />,
+    );
+    await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
+
+    await user.click(screen.getByRole("button", { name: "Pausar evaluación" }));
+    expect(screen.getByTestId("practice-status")).toHaveAttribute(
+      "data-practice-state",
+      "paused",
+    );
+    act(() => {
+      access.emit(piano.id, [0x90, 60, 88], performance.now());
+    });
+    await waitFor(() => {
+      expect(pianoKey(60)).toHaveAttribute("data-physical", "pressed");
+    });
+    expect(pianoKey(60)).toHaveAttribute("data-feedback", "none");
+    expect(screen.getByTestId("practice-correct-attempts")).toHaveTextContent(
+      "0",
+    );
+    expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([60]);
+
+    act(() => {
+      access.emit(piano.id, [0x80, 60, 0], performance.now());
+    });
+    await user.click(screen.getByRole("button", { name: "Activar evaluación" }));
+    act(() => {
+      access.emit(piano.id, [0x90, 60, 93], performance.now());
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("practice-correct-attempts")).toHaveTextContent(
+        "1",
+      );
+      expect(pianoKey(60)).toHaveAttribute("data-feedback", "correct");
+    });
+    await waitFor(() => {
+      expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([62]);
+    });
+
+    act(() => {
+      access.emit(piano.id, [0x80, 60, 0], performance.now());
+    });
+    await user.click(screen.getByRole("button", { name: "Reiniciar ejercicio" }));
+    await waitFor(() => {
+      expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([60]);
+      expect(screen.getByTestId("practice-correct-attempts")).toHaveTextContent(
+        "0",
+      );
+      expect(screen.getByTestId("practice-incorrect-attempts")).toHaveTextContent(
+        "0",
+      );
+    });
+    expect(controller.getSnapshot()).toMatchObject({
+      status: "connected",
+      selectedInput: { id: piano.id },
+    });
   });
 
   it("keeps the selector operable and prevents a late A load from replacing B", async () => {
@@ -352,7 +501,7 @@ describe("ScorePracticeWorkspace", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("disables score navigation and expected keys while renderer recovery is required", async () => {
+  it("keeps domain evaluation available while renderer recovery hides score navigation", async () => {
     const user = userEvent.setup();
     const { controller } = await createMidiHarness();
     const rendererFailureXml = DO_RE_MI_XML.replace(
@@ -373,7 +522,7 @@ describe("ScorePracticeWorkspace", () => {
           name: "Navegación por la partitura",
         }),
       ).not.toBeInTheDocument();
-      expect(pianoKey(60)).toHaveAttribute("data-expected", "false");
+      expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
     });
     expect(session.getSnapshot()).toMatchObject({
       status: "ready",
@@ -383,7 +532,7 @@ describe("ScorePracticeWorkspace", () => {
 
   it("treats C-E-G as one event and restores all expected keys after view changes", async () => {
     const user = userEvent.setup();
-    const { controller } = await createMidiHarness();
+    const { access, controller, piano } = await createMidiHarness();
     const { session } = createScoreHarness();
     render(
       <ScorePracticeWorkspace midiController={controller} session={session} />,
@@ -422,6 +571,58 @@ describe("ScorePracticeWorkspace", () => {
       for (const note of [60, 64, 67]) {
         expect(pianoKey(note)).toHaveAttribute("data-expected", "true");
       }
+    });
+
+    act(() => {
+      access.emit(piano.id, [0x90, 60, 80], performance.now());
+      access.emit(piano.id, [0x90, 64, 82], performance.now());
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("practice-feedback")).toHaveAttribute(
+        "data-feedback",
+        "partial",
+      );
+      expect(pianoKey(60)).toHaveAttribute("data-feedback", "correct");
+      expect(pianoKey(64)).toHaveAttribute("data-feedback", "correct");
+      expect(pianoKey(67)).toHaveAttribute("data-feedback", "none");
+    });
+    expect(screen.getByTestId("practice-feedback")).toHaveTextContent(
+      /Do \(C4\) ✓.*Mi \(E4\) ✓.*falta Sol \(G4\)/,
+    );
+
+    act(() => {
+      access.emit(piano.id, [0x90, 65, 70], performance.now());
+    });
+    await waitFor(() => {
+      expect(pianoKey(65)).toHaveAttribute("data-feedback", "incorrect");
+      expect(screen.getByTestId("practice-incorrect-attempts")).toHaveTextContent(
+        "1",
+      );
+    });
+    expect(pianoKey(60)).toHaveAttribute("data-feedback", "correct");
+    expect(pianoKey(64)).toHaveAttribute("data-feedback", "correct");
+
+    act(() => {
+      access.emit(piano.id, [0x80, 65, 0], performance.now());
+      access.emit(piano.id, [0x90, 67, 84], performance.now());
+    });
+    await waitFor(() => {
+      for (const note of [60, 64, 67]) {
+        expect(pianoKey(note)).toHaveAttribute("data-feedback", "correct");
+      }
+      expect(screen.getByTestId("practice-feedback")).toHaveAttribute(
+        "data-feedback",
+        "correct",
+      );
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId("practice-status")).toHaveAttribute(
+        "data-practice-state",
+        "completed",
+      );
+      expect(screen.getByTestId("practice-feedback")).toHaveTextContent(
+        "Ejercicio completado",
+      );
     });
   });
 

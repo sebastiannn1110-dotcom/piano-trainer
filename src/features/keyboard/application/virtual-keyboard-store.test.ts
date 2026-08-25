@@ -311,6 +311,68 @@ describe("VirtualKeyboardStore", () => {
     });
   });
 
+  it("publishes evaluation feedback by key without replacing expected or physical layers", async () => {
+    const { access, keyboardFrames, store } = await createHarness();
+    const c4 = vi.fn();
+    const d4 = vi.fn();
+    const e4 = vi.fn();
+    const summary = vi.fn();
+    store.subscribeKey(60, c4);
+    store.subscribeKey(62, d4);
+    store.subscribeKey(64, e4);
+    store.subscribeSummary(summary);
+
+    store.setExpectedNotes([60]);
+    access.emit("dream-piano", [0x90, 60, 90], 100);
+    store.setEvaluationFeedback([60], [62]);
+    keyboardFrames.flush();
+
+    expect(store.getKeySnapshot(60)).toMatchObject({
+      physical: "pressed",
+      expected: true,
+      feedback: "correct",
+    });
+    expect(store.getKeySnapshot(62)).toMatchObject({
+      physical: "idle",
+      expected: false,
+      feedback: "incorrect",
+    });
+    expect(store.getSummarySnapshot()).toMatchObject({
+      expectedNotes: [60],
+      correctNotes: [60],
+      correctNoteNames: ["C4"],
+      incorrectNotes: [62],
+      incorrectNoteNames: ["D4"],
+      pressedNotes: [60],
+    });
+    expect(c4).toHaveBeenCalledOnce();
+    expect(d4).toHaveBeenCalledOnce();
+    expect(e4).not.toHaveBeenCalled();
+    expect(summary).toHaveBeenCalledOnce();
+
+    const requestsBeforeEquivalent = keyboardFrames.requestCount;
+    store.setEvaluationFeedback([60, 60, 20, 109], [62, 62]);
+    expect(keyboardFrames.requestCount).toBe(requestsBeforeEquivalent);
+
+    store.setEvaluationFeedback([60], [64]);
+    keyboardFrames.flush();
+    expect(store.getKeySnapshot(60).feedback).toBe("correct");
+    expect(store.getKeySnapshot(62).feedback).toBe("none");
+    expect(store.getKeySnapshot(64).feedback).toBe("incorrect");
+    expect(c4).toHaveBeenCalledOnce();
+    expect(d4).toHaveBeenCalledTimes(2);
+    expect(e4).toHaveBeenCalledOnce();
+
+    store.setEvaluationFeedback([], []);
+    keyboardFrames.flush();
+    expect(store.getKeySnapshot(60)).toMatchObject({
+      physical: "pressed",
+      expected: true,
+      feedback: "none",
+    });
+    expect(store.getKeySnapshot(64).feedback).toBe("none");
+  });
+
   it("separates a physically released key from a note held by sustain", async () => {
     const { access, keyboardFrames, store } = await createHarness();
 
