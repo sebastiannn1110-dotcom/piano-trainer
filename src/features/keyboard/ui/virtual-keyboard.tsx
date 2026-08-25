@@ -285,7 +285,7 @@ function VirtualKeyboardComponent({
         <div
           className={styles.bed}
           data-testid="virtual-keyboard"
-          role="img"
+          role="group"
           aria-label="Teclado virtual de 88 teclas, desde A0 hasta C8"
         >
           {NPK10_PIANO_KEYS.map((descriptor) => (

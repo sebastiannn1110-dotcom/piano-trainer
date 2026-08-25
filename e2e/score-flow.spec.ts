@@ -8,6 +8,7 @@ interface ScoreMidiTestApi {
 interface AttackObservation {
   readonly keyPhysical: string | null;
   readonly keyFeedback: string | null;
+  readonly keyBackgroundColor: string | null;
   readonly practiceFeedback: string | null;
   readonly practiceText: string;
   readonly positionText: string;
@@ -159,6 +160,8 @@ async function emitAttackAndObserve(
       const observation = {
         keyPhysical: key?.dataset.physical ?? null,
         keyFeedback: key?.dataset.feedback ?? null,
+        keyBackgroundColor:
+          key === null ? null : globalThis.getComputedStyle(key).backgroundColor,
         practiceFeedback: feedback?.dataset.feedback ?? null,
         practiceText: feedback?.textContent ?? "",
         positionText:
@@ -443,14 +446,46 @@ test("evaluates wrong and correct notes, pauses safely, restarts, and completes 
   expect(wrongD).toMatchObject({
     keyPhysical: "pressed",
     keyFeedback: "incorrect",
+    keyBackgroundColor: "rgb(196, 55, 69)",
     practiceFeedback: "incorrect",
   });
   expect(wrongD.practiceText).toContain("Tocaste Re (D4)");
   expect(wrongD.practiceText).toContain("se esperaba Do (C4)");
   expect(wrongD.positionText).toContain("evento 1 de 5");
+  await expect(pianoKey(page, 62)).toHaveAttribute("data-physical", "idle");
+  await expect(pianoKey(page, 62)).toHaveAttribute(
+    "data-feedback",
+    "incorrect",
+  );
+  await expect(pianoKey(page, 62)).toHaveAttribute("role", "img");
+  await expect(pianoKey(page, 62)).toHaveAccessibleName(
+    /Re \(D4\).*incorrecta/i,
+  );
+  await expect
+    .poll(() =>
+      pianoKey(page, 62).evaluate(
+        (key) => globalThis.getComputedStyle(key).backgroundColor,
+      ),
+    )
+    .toBe("rgb(196, 55, 69)");
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "dark";
+  });
+  await expect
+    .poll(() =>
+      pianoKey(page, 62).evaluate(
+        (key) => globalThis.getComputedStyle(key).backgroundColor,
+      ),
+    )
+    .toBe("rgb(196, 55, 69)");
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "light";
+  });
   await expect(pianoKey(page, 60)).toHaveAttribute("data-expected", "true");
   await expect(page.getByTestId("practice-correct-attempts")).toHaveText("0");
   await expect(page.getByTestId("practice-incorrect-attempts")).toHaveText("1");
+  await page.waitForTimeout(550);
+  await expect(pianoKey(page, 62)).toHaveAttribute("data-feedback", "none");
 
   const correctC = await emitAttackAndObserve(page, 60, 76);
   expect(correctC).toMatchObject({

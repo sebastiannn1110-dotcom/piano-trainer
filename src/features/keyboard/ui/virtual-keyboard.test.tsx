@@ -115,6 +115,16 @@ describe("VirtualKeyboard expected notes", () => {
       expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
       expect(pianoKey(62)).toHaveAttribute("data-feedback", "incorrect");
     });
+    expect(
+      screen.getByRole("group", {
+        name: "Teclado virtual de 88 teclas, desde A0 hasta C8",
+      }),
+    ).toBeInTheDocument();
+    expect(pianoKey(62)).toHaveAttribute("role", "img");
+    expect(pianoKey(62)).toHaveAccessibleName(/Re \(D4\).*incorrecta/i);
+    expect(
+      screen.getByRole("img", { name: /Re \(D4\).*incorrecta/i }),
+    ).toBe(pianoKey(62));
     expect(screen.getByTestId("incorrect-note-summary")).toHaveTextContent(
       "Incorrectas: D4.",
     );

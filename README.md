@@ -86,7 +86,7 @@ La regresión completa se ejecuta con `npm run test:regression`.
 
 Las pruebas de navegador usan una implementación Web MIDI inyectada que comienza en el estado real `connected / closed` y sólo entrega eventos después de `open()`. Con el NUX físico quedaron validadas las Fases 1–3: USB, ALSA, descubrimiento Web MIDI, apertura real, listener, eventos, acordes, sustain, teclado virtual, reconexión y pentagrama. La evidencia MIDI está en [docs/MIDI-VALIDATION.md](./docs/MIDI-VALIDATION.md).
 
-Estado de la entrega: 316 pruebas Vitest en 27 archivos, 9 flujos Playwright de producción y 1 flujo `next dev`/Strict Mode, todos aprobados. La cobertura V8 es 88.11% de statements, 78.58% de branches, 93.61% de funciones y 88.21% de líneas. Fases 1–3 tienen validación física/visual PASS; Fase 4 tiene validación automatizada PASS y validación física pendiente.
+Estado tras el hotfix: 317 pruebas Vitest en 27 archivos, 9 flujos Playwright de producción y 1 flujo `next dev`/Strict Mode, todos aprobados. La cobertura V8 es 88.14% de statements, 78.63% de branches, 93.61% de funciones y 88.23% de líneas. Fases 1–3 tienen validación física/visual PASS; el núcleo de Fase 4 tiene validación física PASS; el hotfix visual de nota incorrecta tiene validación automatizada PASS y revalidación física pendiente.
 
 Para verificar la Fase 2 con el piano físico, sigue [la secuencia exacta de validación](./docs/PHASE-2-VALIDATION.md). La evidencia de Fase 3 está en [PHASE-3-VALIDATION.md](./docs/PHASE-3-VALIDATION.md). Para aprobar físicamente notas, acordes, sustain y autoavance de Fase 4, usa [PHASE-4-VALIDATION.md](./docs/PHASE-4-VALIDATION.md).
 

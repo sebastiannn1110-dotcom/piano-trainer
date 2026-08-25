@@ -106,7 +106,8 @@ Regresión final de la corrección: lint/typecheck/build PASS, 275/275 pruebas V
 ## Implementación y auditoría de Fase 4
 
 - Fases 1–3: **PHYSICAL/VISUAL VALIDATION PASS**.
-- Fase 4: **AUTOMATED VALIDATION PASS · PHYSICAL VALIDATION PENDING**.
+- Fase 4 core: **CORE PHYSICAL VALIDATION PASS** con el NUX real.
+- Hotfix visual de nota incorrecta: **AUTOMATED VALIDATION PASS · PHYSICAL REVALIDATION PENDING**.
 - Alcance implementado: evaluación de ataques por nota/acorde en Modo Aprendizaje, feedback correcta/incorrecta/parcial, contadores en memoria y avance automático.
 - Fuera de alcance: ritmo, duración, early/late, metrónomo, puntuación de tempo o velocity y cualquier fase posterior.
 
@@ -118,19 +119,21 @@ Las carreras se protegen con generación y fingerprint de documento/mano/navegac
 
 El teclado combina capas físicas/expected/feedback por diferencia simétrica. OSMD aplica feedback imperativo por `ScoreNote.id`; en acordes usa el índice VexFlow de cada cabeza, porque el grupo SVG es compartido. Un fallo de mapping publica diagnóstico, pero no altera evaluación ni avance.
 
+La validación física confirmó Do correcto, verde y autoavance a Re, pero reveló que Re incorrecta conservaba el fondo de pulsación/reposo y sólo recibía un contorno rojo poco perceptible. La traza probó que `feedback=incorrect` sí sobrevivía a Note Off durante 500 ms. El hotfix da prioridad visual explícita al feedback mediante relleno, patrón, borde, `×` y nombre accesible, con regresión de estilo computado en claro/oscuro y protección contra timers obsoletos.
+
 Regresión final:
 
 ```text
 lint/typecheck/build: PASS
-Vitest: 27 archivos, 316/316 pruebas PASS
+Vitest: 27 archivos, 317/317 pruebas PASS
 Playwright producción: 9/9 PASS
 Playwright next dev/Strict Mode: 1/1 PASS
 Axe WCAG 2 A/AA: PASS
-coverage: 88.11% statements · 78.58% branches · 93.61% functions · 88.21% lines
+coverage: 88.14% statements · 78.63% branches · 93.61% functions · 88.23% lines
 ```
 
 Arquitectura, políticas, matriz, riesgos e instrucciones físicas están en [docs/PHASE-4-VALIDATION.md](./docs/PHASE-4-VALIDATION.md).
 
-## Límite de la entrega activa
+## Límite tras el hotfix de Fase 4
 
-Sólo Fase 4 sobre la base validada de Fases 0–3. No se implementan ritmo/duración, biblioteca, OMR, PDF/fotos, reconocimiento de partituras ni profesor IA. La validación física de Fase 4 debe permanecer pendiente hasta que el usuario confirme el autoavance con su NUX real.
+El núcleo de Fase 4 está aprobado físicamente. La corrección visual automatizada permanece pendiente de revalidación con el NUX real; no se afirma lo contrario. Fases posteriores deben conservar Aprendizaje sin penalización temporal.

@@ -201,6 +201,12 @@ describe("PracticeController", () => {
       incorrectMidiNumbers: [62],
     });
 
+    current.emit([0x80, 62, 0]);
+    expect(current.practice.getSnapshot()).toMatchObject({
+      lastResult: { type: "incorrect" },
+      incorrectMidiNumbers: [62],
+    });
+
     current.time.advance(499);
     expect(current.practice.getSnapshot().lastResult?.type).toBe("incorrect");
     current.time.advance(1);
@@ -210,6 +216,36 @@ describe("PracticeController", () => {
       counters: { incorrectAttempts: 1 },
     });
     expect(current.score.getSnapshot().expectedEvent?.midiNumbers).toEqual([60]);
+  });
+
+  it("does not let an older wrong-note timer clear newer red feedback", async () => {
+    const current = await harness();
+    await current.load("do-re-mi");
+    current.emit([0x90, 62, 88]);
+    current.emit([0x80, 62, 0]);
+
+    current.time.advance(250);
+    current.emit([0x90, 64, 82]);
+    current.emit([0x80, 64, 0]);
+    expect(current.practice.getSnapshot()).toMatchObject({
+      lastResult: { type: "incorrect", midiNumber: 64 },
+      incorrectMidiNumbers: [62, 64],
+    });
+
+    current.time.advance(250);
+    expect(current.practice.getSnapshot()).toMatchObject({
+      lastResult: { type: "incorrect", midiNumber: 64 },
+      incorrectMidiNumbers: [64],
+    });
+
+    current.time.advance(249);
+    expect(current.practice.getSnapshot().incorrectMidiNumbers).toEqual([64]);
+    current.time.advance(1);
+    expect(current.practice.getSnapshot()).toMatchObject({
+      lastResult: null,
+      incorrectMidiNumbers: [],
+      counters: { incorrectAttempts: 2 },
+    });
   });
 
   it("does not let a stale correct timer advance twice after manual navigation", async () => {

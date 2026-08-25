@@ -10,6 +10,21 @@ interface PianoKeyProps {
   readonly store: VirtualKeyboardStore;
 }
 
+const SPANISH_PITCH_NAMES: Readonly<Record<string, string>> = Object.freeze({
+  C: "Do",
+  "C#": "Do sostenido",
+  D: "Re",
+  "D#": "Re sostenido",
+  E: "Mi",
+  F: "Fa",
+  "F#": "Fa sostenido",
+  G: "Sol",
+  "G#": "Sol sostenido",
+  A: "La",
+  "A#": "La sostenido",
+  B: "Si",
+});
+
 function keyPosition(descriptor: PianoKeyDescriptor): CSSProperties {
   return {
     left: `${descriptor.leftPercent}%`,
@@ -38,6 +53,19 @@ function stateMarker(
   return physical === "sustained" ? "S" : "";
 }
 
+function feedbackAccessibleName(
+  descriptor: PianoKeyDescriptor,
+  feedback: "none" | "correct" | "incorrect",
+): string | undefined {
+  if (feedback === "none") {
+    return undefined;
+  }
+  const pitchName =
+    SPANISH_PITCH_NAMES[descriptor.pitchClass] ?? descriptor.pitchClass;
+  const evaluation = feedback === "correct" ? "correcta" : "incorrecta";
+  return `${pitchName} (${descriptor.noteName}), nota ${evaluation}`;
+}
+
 function PianoKeyComponent({ descriptor, store }: PianoKeyProps) {
   const subscribe = useCallback(
     (listener: () => void) => store.subscribeKey(descriptor.midiNote, listener),
@@ -62,6 +90,10 @@ function PianoKeyComponent({ descriptor, store }: PianoKeyProps) {
     snapshot.expected,
     snapshot.feedback,
   );
+  const accessibleFeedback = feedbackAccessibleName(
+    descriptor,
+    snapshot.feedback,
+  );
 
   return (
     <span
@@ -79,7 +111,9 @@ function PianoKeyComponent({ descriptor, store }: PianoKeyProps) {
       data-expected={String(snapshot.expected)}
       data-feedback={snapshot.feedback}
       title={`${descriptor.noteName} · MIDI ${descriptor.midiNote}`}
-      aria-hidden="true"
+      role={accessibleFeedback === undefined ? undefined : "img"}
+      aria-label={accessibleFeedback}
+      aria-hidden={accessibleFeedback === undefined ? "true" : undefined}
     >
       <span className={styles.stateMarker}>{marker}</span>
       <span className={styles.noteLabel}>

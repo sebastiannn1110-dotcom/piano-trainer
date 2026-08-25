@@ -3,10 +3,11 @@
 ## Estado
 
 - **Fases 1–3 — PHYSICAL/VISUAL VALIDATION PASS.**
-- **Fase 4 — AUTOMATED VALIDATION PASS.**
-- **Fase 4 — PHYSICAL VALIDATION PENDING.**
+- **Fase 4, núcleo — CORE PHYSICAL VALIDATION PASS.**
+- **Fase 4, hotfix visual de nota incorrecta — AUTOMATED VALIDATION PASS.**
+- **Fase 4, hotfix visual de nota incorrecta — PHYSICAL REVALIDATION PENDING.**
 
-La aprobación automatizada certifica el dominio, la integración, el renderer, el teclado y los flujos de navegador. No sustituye tocar el NUX NPK-10 real. Fase 4 sólo podrá declararse físicamente aprobada cuando el usuario confirme que una nota/acorde correcto mueve la partitura.
+El 24 de agosto de 2026 el usuario confirmó con su NUX NPK-10 real el pipeline MIDI, el acierto verde y el autoavance Do → Re. En esa misma validación encontró que una Re incorrecta no se percibía roja aunque el evaluador conservara Do como objetivo. El defecto visual ya tiene corrección y regresión automatizada completa; falta repetir ese caso concreto con el hardware real.
 
 ## Alcance
 
@@ -109,6 +110,23 @@ Antes del primer intento, accuracy es `null` y la UI muestra `—`; nunca se fab
 
 El teclado combina `physical`, `expected` y `feedback` sin reemplazar capas. `VirtualKeyboardStore` calcula diferencias y sólo ensucia/notifica las notas que cambian; no rerenderiza las 88 teclas por cada paquete.
 
+### Hotfix posterior a la validación física
+
+La traza completa demostró que el rojo no se perdía en MIDI ni en estado:
+
+```text
+Note On D4 → EvaluationResult incorrect
+→ PracticeController incorrectMidiNumbers=[62]
+→ VirtualKeyboardStore feedback=incorrect
+→ PianoKey data-feedback=incorrect
+→ Note Off cambia physical a idle, pero conserva feedback
+→ timer de 500 ms limpia sólo ese feedback
+```
+
+La causa exacta estaba en CSS: el estado `pressed` mantenía su fondo morado y `incorrect` sólo añadía un contorno rojo estrecho; al soltar, quedaba fondo blanco con el mismo contorno. La cobertura anterior comprobaba el atributo, no su precedencia visual.
+
+El hotfix hace explícita la prioridad pedagógica `correct/incorrect > expected > physical/sustain`. Correcta e incorrecta reciben relleno dominante, patrón, borde y `✓`/`×`; presión y sustain continúan siendo estados independientes. Los rellenos mantienen contraste en claro y oscuro, y la tecla evaluada deja de estar oculta al árbol accesible: expone, por ejemplo, `Re (D4), nota incorrecta`. La región textual `aria-live` sigue anunciando `✕ Tocaste Re (D4) · se esperaba Do (C4)`.
+
 OSMD recibe IDs estables, no decisiones musicales. En acordes VexFlow comparte un grupo SVG; el adaptador usa `vfnoteIndex` para decorar cada cabeza individual, de modo que C y E pueden quedar verdes mientras G continúa morada. El cambio es imperativo y no vuelve a cargar/renderizar la partitura. Una nota extra no crea un símbolo falso.
 
 La UI publica nombres españoles, símbolos y una región `aria-live`. Si el dominio acepta una nota que OSMD no logra mapear, evaluación y avance continúan y aparece `Evaluación correcta; mapping visual no disponible`.
@@ -123,6 +141,8 @@ Vitest cubre, entre otros:
 - Note Off, velocity cero, duplicate Note On, sustain, CC123 y reset;
 - A0/C8, unísonos y cambio de target con ID reutilizado;
 - avance a 180 ms, rojo a 500 ms, navegación/reinicio/cambio de score;
+- Note On incorrecto, Note Off inmediato, rojo todavía presente a 499 ms y limpio a 500 ms;
+- dos errores consecutivos cuyos timers no borran el feedback más reciente;
 - pausa durante confirmación, disconnect/reconnect y final del ejercicio;
 - conteo único al repetir manualmente un ExpectedEvent;
 - Strict Mode y reemplazo de MIDI/session inyectados;
@@ -132,7 +152,7 @@ Vitest cubre, entre otros:
 Playwright producción cubre:
 
 1. Flujo MIDI previo completo, puerto inicialmente `connected / closed`, apertura real, sustain y reconexión.
-2. Incorrecta sin avance y correcta con autoavance.
+2. Incorrecta con relleno rojo computado mientras está pulsada y tras Note Off, en claro/oscuro, sin avance; luego correcta con autoavance.
 3. Pausa, reinicio, cinco notas y final 5/5.
 4. Acorde parcial, extra, completo, tres cabezas OSMD correctas y Axe con feedback visible.
 5. Regresiones MusicXML/import/manos/zoom, responsive 320 px, claro/oscuro y Axe.
@@ -144,7 +164,7 @@ Playwright `next dev` usa MusicXML, parser, import dinámico, OSMD y SVG reales 
 ```text
 lint: PASS — 0 warnings
 typecheck: PASS
-Vitest: PASS — 27 archivos, 316/316 pruebas
+Vitest: PASS — 27 archivos, 317/317 pruebas
 build: PASS — Next.js 16.3.2; rutas estáticas / y /_not-found
 Playwright producción: PASS — 9/9 flujos Chromium
 Playwright next dev/Strict Mode: PASS — 1/1 flujo Chromium
@@ -156,7 +176,7 @@ git diff --check: PASS
 Cobertura V8 global:
 
 ```text
-Statements 88.11% · Branches 78.58% · Functions 93.61% · Lines 88.21%
+Statements 88.14% · Branches 78.63% · Functions 93.61% · Lines 88.23%
 ```
 
 Cobertura focal (`statements · branches · functions · lines`):
@@ -195,6 +215,8 @@ La partitura espera **Do**. Toca **Re**.
 - Do sigue morada/esperada.
 - La partitura no avanza.
 - Errores sube a 1.
+- Aunque sueltes Re inmediatamente, el rojo debe permanecer aproximadamente 500 ms.
+- La `×`, el patrón y el mensaje deben permitir reconocer el error sin depender sólo del color.
 
 ### Caso 2 — correcta y avance
 
@@ -227,7 +249,7 @@ Prueba además **Pausar evaluación**: las teclas físicas deben seguir moviénd
 
 ## Riesgos y límites pendientes
 
-- La validación física de Fase 4 sigue pendiente; los mocks no sustituyen el timing del NUX/Chrome real.
+- El núcleo de Fase 4 tiene validación física PASS; sólo queda pendiente revalidar con el NUX el hotfix visual de Re incorrecta durante ~500 ms.
 - La ventana inicial de acorde es 300 ms y puede ajustarse tras esa validación, sin cambiar el dominio.
 - Durante los 180 ms verdes no se almacena play-ahead: un ataque anticipado del evento siguiente se ignora y debe reatacarse.
 - Dos notas consecutivas iguales requieren Note Off y un nuevo ataque físico.
@@ -241,7 +263,8 @@ Prueba además **Pausar evaluación**: las teclas físicas deben seguir moviénd
 ```text
 da40ca3 feat(practice): add MIDI evaluation engine
 8ba1226 test(practice): cover phase 4 evaluation flows
-docs(practice): record phase 4 validation (este documento)
+0d347a9 docs(practice): record phase 4 validation
+fix(practice): keep incorrect note feedback visible (hotfix aislado)
 ```
 
 El hash del commit de documentación se informa en la entrega final porque contiene esta propia lista.
@@ -251,7 +274,10 @@ El hash del commit de documentación se informa en la entrega final porque conti
 No se implementaron ritmo, duración, early/late, metrónomo, tempo score ni velocity score. El estado final es:
 
 ```text
-Fase 4:
+Fase 4 core:
+CORE PHYSICAL VALIDATION PASS
+
+Hotfix visual incorrecta:
 AUTOMATED VALIDATION PASS
-PHYSICAL VALIDATION PENDING
+PHYSICAL REVALIDATION PENDING
 ```

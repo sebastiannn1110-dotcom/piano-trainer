@@ -3,7 +3,9 @@
   --keyboard-pressed-strong: #075985;
   --keyboard-expected: #6256d9;
   --keyboard-correct: #11855f;
+  --keyboard-correct-fill: #11855f;
   --keyboard-incorrect: #c43745;
+  --keyboard-incorrect-fill: #c43745;
   margin-top: 18px;
   overflow: hidden;
   padding: 26px 0 22px;
@@ -150,7 +152,6 @@
   justify-content: center;
   border: 0;
   transition:
-    background-color 70ms linear,
     box-shadow 70ms linear,
     transform 60ms ease-out;
 }
@@ -237,16 +238,40 @@
 .key[data-feedback="correct"] {
   outline: 4px double var(--keyboard-correct);
   outline-offset: -6px;
+  background-color: var(--keyboard-correct-fill);
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.2) 0 6px,
+    transparent 6px 13px
+  );
+  color: #ffffff;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.8),
+    0 0 0 2px color-mix(in srgb, var(--keyboard-correct) 72%, transparent);
 }
 
 .key[data-feedback="incorrect"] {
   outline: 4px solid var(--keyboard-incorrect);
   outline-offset: -6px;
+  background-color: var(--keyboard-incorrect-fill);
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.22) 0 5px,
+    transparent 5px 11px
+  );
+  color: #ffffff;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.9),
+    0 0 0 2px color-mix(in srgb, var(--keyboard-incorrect) 75%, transparent);
 }
 
 .blackKey[data-physical="pressed"],
 .blackKey[data-physical="sustained"] {
   z-index: 5;
+}
+
+.blackKey:not([data-feedback="none"]) {
+  z-index: 6;
 }
 
 .stateMarker {
@@ -286,11 +311,15 @@
 }
 
 .key[data-feedback="correct"] .stateMarker {
-  color: var(--keyboard-correct);
+  border-color: #ffffff;
+  background: var(--keyboard-correct-fill);
+  color: #ffffff;
 }
 
 .key[data-feedback="incorrect"] .stateMarker {
-  color: var(--keyboard-incorrect);
+  border-color: #ffffff;
+  background: var(--keyboard-incorrect-fill);
+  color: #ffffff;
 }
 
 .key[data-expected="true"][data-feedback="none"] .stateMarker {
@@ -356,6 +385,26 @@
       transparent 7px 14px
     ),
     linear-gradient(180deg, #f5f5f7 0%, #cdc5ef 100%);
+}
+
+:global(:root[data-theme="dark"]) .whiteKey[data-feedback="correct"] {
+  background-color: var(--keyboard-correct-fill);
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.2) 0 6px,
+    transparent 6px 13px
+  );
+  color: #ffffff;
+}
+
+:global(:root[data-theme="dark"]) .whiteKey[data-feedback="incorrect"] {
+  background-color: var(--keyboard-incorrect-fill);
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.22) 0 5px,
+    transparent 5px 11px
+  );
+  color: #ffffff;
 }
 
 @media (max-width: 1180px) {
