@@ -171,13 +171,23 @@ describe("OSMD score renderer", () => {
 
     const container = document.createElement("div");
     document.body.append(container);
+    const loadAbortController = new AbortController();
     const renderer = createOsmdScoreRenderer(runtime, {
       container,
       score,
       layout: { zoomPercent: 100, hand: "both", theme: "light" },
+      signal: loadAbortController.signal,
     });
 
     const loadResult = await renderer.load(SIMPLE_SCORE_XML);
+    loadAbortController.abort();
+    expect(() =>
+      renderer.updateLayout({
+        zoomPercent: 100,
+        hand: "both",
+        theme: "light",
+      }),
+    ).not.toThrow();
     expect(loadResult).toEqual({ mappedNoteCount: 2, unmappedNoteIds: [] });
     const renderedSvg = container.querySelector("svg");
     expect(renderedSvg).not.toBeNull();
@@ -213,5 +223,53 @@ describe("OSMD score renderer", () => {
     renderer.dispose();
     renderer.dispose();
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("honors cooperative cancellation before OSMD starts loading", async () => {
+    const runtime = await import("opensheetmusicdisplay");
+    const score = parseMusicXml(SIMPLE_SCORE_XML);
+    const container = document.createElement("div");
+    document.body.append(container);
+    const abortController = new AbortController();
+    const renderer = createOsmdScoreRenderer(runtime, {
+      container,
+      score,
+      layout: { zoomPercent: 100, hand: "both", theme: "light" },
+      signal: abortController.signal,
+    });
+
+    abortController.abort();
+    await expect(renderer.load(SIMPLE_SCORE_XML)).rejects.toMatchObject({
+      name: "AbortError",
+    });
+    renderer.dispose();
+  });
+
+  it("rejects a successful OSMD pipeline that produced no SVG", async () => {
+    class SvglessOsmd {
+      Zoom = 1;
+      readonly Sheet = { Instruments: [] };
+
+      async load(): Promise<void> {}
+      render(): void {}
+      clear(): void {}
+    }
+
+    const score = parseMusicXml(SIMPLE_SCORE_XML);
+    const container = document.createElement("div");
+    document.body.append(container);
+    const renderer = createOsmdScoreRenderer(
+      { OpenSheetMusicDisplay: SvglessOsmd },
+      {
+        container,
+        score,
+        layout: { zoomPercent: 100, hand: "both", theme: "light" },
+      },
+    );
+
+    await expect(renderer.load(SIMPLE_SCORE_XML)).rejects.toThrow(
+      "without producing an SVG score surface",
+    );
+    renderer.dispose();
   });
 });

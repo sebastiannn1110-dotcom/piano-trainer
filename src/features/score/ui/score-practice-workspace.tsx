@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { AlertIcon, InfoIcon, NoteIcon } from "@/components/icons";
 import { IndexedDbScorePreferencesRepository } from "@/features/score/application/score-preferences";
 import {
@@ -8,6 +16,7 @@ import {
 } from "@/features/score/application/built-in-scores";
 import {
   ScoreSession,
+  isScorePreparing,
   type ScoreSessionSnapshot,
 } from "@/features/score/application/score-session";
 import { VirtualKeyboard } from "@/features/keyboard/ui/virtual-keyboard";
@@ -16,6 +25,7 @@ import {
   parseMusicXml,
   validateMusicXmlFile,
 } from "@/features/score/infrastructure";
+import type { ScoreRendererStatus } from "@/features/score/infrastructure/score-renderer";
 import { OsmdScoreView } from "./osmd-score-view";
 import styles from "./score-practice-workspace.module.css";
 
@@ -54,6 +64,10 @@ function BuiltInAndImportControls({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const imported = snapshot.document !== null && snapshot.selectedBuiltInId === null;
+  const selectedValue =
+    snapshot.requestedBuiltInId ??
+    snapshot.selectedBuiltInId ??
+    (imported ? "imported" : "");
 
   return (
     <div className={styles.sourceControls}>
@@ -61,15 +75,14 @@ function BuiltInAndImportControls({
         <span>Partitura</span>
         <select
           aria-label="Ejercicio MusicXML"
-          value={snapshot.selectedBuiltInId ?? (imported ? "imported" : "")}
-          disabled={snapshot.status === "loading"}
+          value={selectedValue}
           onChange={(event) => {
             if (event.currentTarget.value !== "imported") {
               void session.loadBuiltIn(event.currentTarget.value);
             }
           }}
         >
-          {snapshot.selectedBuiltInId === null && !imported ? (
+          {selectedValue === "" ? (
             <option value="">Elige una partitura</option>
           ) : null}
           {BUILT_IN_SCORES.map((score) => (
@@ -281,12 +294,30 @@ function ScoreNavigation({
   );
 }
 
+function preparationLabel(snapshot: ScoreSessionSnapshot): string {
+  switch (snapshot.status) {
+    case "fetching":
+      return "Descargando la partitura MusicXML…";
+    case "validating":
+      return "Validando la partitura MusicXML…";
+    case "parsing":
+      return "Interpretando el modelo musical…";
+    case "preparing":
+      return "Preparando notas y acordes esperados…";
+    default:
+      return "Preparando la partitura…";
+  }
+}
+
 export function ScorePracticeWorkspace({
   midiController,
   session: injectedSession,
 }: ScorePracticeWorkspaceProps) {
   const [ownedSession] = useState(createProductionSession);
   const session = injectedSession ?? ownedSession;
+  const [rendererStatus, setRendererStatus] = useState<
+    ScoreRendererStatus | "idle"
+  >("idle");
   const snapshot = useSyncExternalStore(
     session.subscribe,
     session.getSnapshot,
@@ -294,20 +325,37 @@ export function ScorePracticeWorkspace({
   );
 
   useEffect(() => {
-    void session.initialize();
-    return () => session.dispose();
+    void session.start();
+    return () => session.stop();
   }, [session]);
 
-  const expectedMidiNumbers =
-    snapshot.expectedEvent?.midiNumbers ?? EMPTY_EXPECTED_NOTES;
+  const handleRendererStatus = useCallback((status: ScoreRendererStatus) => {
+    setRendererStatus(status);
+  }, []);
+
   const score = snapshot.document?.score ?? null;
   const warningKey = useMemo(
     () => score?.warnings.map((warning) => warning.code).join("|") ?? "",
     [score],
   );
+  const observableRendererStatus =
+    snapshot.document === null ? "idle" : rendererStatus;
+  const expectedMidiNumbers =
+    observableRendererStatus === "error"
+      ? EMPTY_EXPECTED_NOTES
+      : snapshot.expectedEvent?.midiNumbers ?? EMPTY_EXPECTED_NOTES;
+  const selectedScoreDiagnostic =
+    snapshot.requestedBuiltInId ??
+    snapshot.selectedBuiltInId ??
+    (snapshot.document === null ? "ninguna" : snapshot.document.sourceName);
 
   return (
-    <section className={styles.workspace} aria-labelledby="score-practice-title">
+    <section
+      className={styles.workspace}
+      aria-labelledby="score-practice-title"
+      data-score-session-state={snapshot.status}
+      data-score-selection={selectedScoreDiagnostic}
+    >
       <header className={styles.header}>
         <div>
           <p className="eyebrow">Fase 3 · Pentagrama interactivo</p>
@@ -337,24 +385,31 @@ export function ScorePracticeWorkspace({
       {snapshot.importError !== null ? (
         <div
           className={styles.importError}
-          role={snapshot.importError.kind === "import" ? "alert" : "status"}
+          role="alert"
           data-score-error-kind={snapshot.importError.kind}
         >
           <AlertIcon />
           <div>
             <strong>{snapshot.importError.message}</strong>
-            <span>La partitura anterior se mantiene sin cambios.</span>
+            {snapshot.document !== null ? (
+              <span>La partitura anterior se mantiene sin cambios.</span>
+            ) : null}
             <details>
               <summary>Detalle técnico</summary>
               <code>{snapshot.importError.code}: {snapshot.importError.detail}</code>
             </details>
+            {snapshot.retryAvailable ? (
+              <button type="button" onClick={() => void session.retry()}>
+                Reintentar
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}
 
-      {snapshot.status === "loading" ? (
+      {isScorePreparing(snapshot.status) ? (
         <p className={styles.loading} role="status" aria-live="polite">
-          Preparando MusicXML y modelo musical…
+          {preparationLabel(snapshot)}
         </p>
       ) : null}
 
@@ -366,8 +421,11 @@ export function ScorePracticeWorkspace({
             expectedEvent={snapshot.expectedEvent}
             zoomPercent={snapshot.preferences.zoom}
             hand={snapshot.preferences.handFocus}
+            onStatusChange={handleRendererStatus}
           />
-          <ScoreNavigation snapshot={snapshot} session={session} />
+          {observableRendererStatus === "error" ? null : (
+            <ScoreNavigation snapshot={snapshot} session={session} />
+          )}
 
           {warningKey.length > 0 ? (
             <details className={styles.parserWarnings}>
@@ -384,12 +442,40 @@ export function ScorePracticeWorkspace({
             </details>
           ) : null}
         </>
-      ) : snapshot.status !== "loading" ? (
+      ) : !isScorePreparing(snapshot.status) ? (
         <div className={styles.emptyScore}>
           <NoteIcon />
-          <strong>Aún no hay una partitura disponible.</strong>
+          <strong>Selecciona una partitura para comenzar.</strong>
           <span>Elige un ejercicio incluido o importa un archivo .musicxml/.xml.</span>
         </div>
+      ) : null}
+
+      {process.env.NODE_ENV === "development" ? (
+        <details className={styles.diagnostics}>
+          <summary>Diagnóstico de partitura</summary>
+          <dl>
+            <div>
+              <dt>Score state</dt>
+              <dd>{snapshot.status}</dd>
+            </div>
+            <div>
+              <dt>Score</dt>
+              <dd>{selectedScoreDiagnostic}</dd>
+            </div>
+            <div>
+              <dt>Parser</dt>
+              <dd>{snapshot.document === null ? "pending" : "complete"}</dd>
+            </div>
+            <div>
+              <dt>Events</dt>
+              <dd>{String(snapshot.document?.timeline.length ?? 0)}</dd>
+            </div>
+            <div>
+              <dt>Renderer</dt>
+              <dd>{observableRendererStatus}</dd>
+            </div>
+          </dl>
+        </details>
       ) : null}
 
       {snapshot.preferences.viewMode === "score-keyboard" ? (

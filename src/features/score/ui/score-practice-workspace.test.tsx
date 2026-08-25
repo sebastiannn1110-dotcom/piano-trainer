@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { StrictMode, useEffect } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +10,10 @@ import {
   MemoryScorePreferencesRepository,
   type ScorePreferences,
 } from "@/features/score/application/score-preferences";
-import { ScoreSession } from "@/features/score/application/score-session";
+import {
+  ScoreSession,
+  type ScoreSessionDependencies,
+} from "@/features/score/application/score-session";
 import type {
   ExpectedEvent,
   Score,
@@ -32,6 +36,9 @@ interface MockOsmdScoreViewProps {
   readonly expectedEvent: ExpectedEvent | null;
   readonly zoomPercent: number;
   readonly hand: ScoreHandSelection;
+  readonly onStatusChange?: (
+    status: "renderer-loading" | "rendering" | "ready" | "error",
+  ) => void;
 }
 
 vi.mock("./osmd-score-view", () => ({
@@ -40,7 +47,11 @@ vi.mock("./osmd-score-view", () => ({
     expectedEvent,
     zoomPercent,
     hand,
+    onStatusChange,
   }: MockOsmdScoreViewProps) {
+    useEffect(() => {
+      onStatusChange?.(score.title === "Renderer failure" ? "error" : "ready");
+    }, [onStatusChange, score.title]);
     return (
       <div
         data-testid="mock-score-view"
@@ -75,6 +86,8 @@ class RecordingScorePreferencesRepository extends MemoryScorePreferencesReposito
 function createScoreHarness(options: {
   readonly preferences?: RecordingScorePreferencesRepository;
   readonly defaultBuiltInXml?: string;
+  readonly loadBuiltIn?: ScoreSessionDependencies["loadBuiltIn"];
+  readonly sourceTimeoutMs?: number;
 } = {}) {
   const preferences =
     options.preferences ??
@@ -83,14 +96,32 @@ function createScoreHarness(options: {
     preferences,
     parse: (xml, sourceName) => parseMusicXml(xml, { sourceName }),
     readFile: validateMusicXmlFile,
-    loadBuiltIn: async (definition) => {
-      if (definition.id === "do-re-mi") {
-        return options.defaultBuiltInXml ?? DO_RE_MI_XML;
-      }
-      return DO_MI_SOL_XML;
-    },
+    loadBuiltIn:
+      options.loadBuiltIn ??
+      (async (definition) => {
+        if (definition.id === "do-re-mi") {
+          return options.defaultBuiltInXml ?? DO_RE_MI_XML;
+        }
+        return DO_MI_SOL_XML;
+      }),
+    ...(options.sourceTimeoutMs === undefined
+      ? {}
+      : { sourceTimeoutMs: options.sourceTimeoutMs }),
   });
   return { preferences, session };
+}
+
+function deferred<T>() {
+  let resolvePromise: ((value: T) => void) | undefined;
+  const promise = new Promise<T>((resolve) => {
+    resolvePromise = resolve;
+  });
+  return {
+    promise,
+    resolve(value: T) {
+      resolvePromise?.(value);
+    },
+  };
 }
 
 const midiControllers: MidiController[] = [];
@@ -134,6 +165,15 @@ async function waitForBuiltInScore(title: string): Promise<void> {
   });
 }
 
+async function chooseBuiltIn(
+  user: ReturnType<typeof userEvent.setup>,
+  id: "do-re-mi" | "do-mi-sol",
+  title: string,
+): Promise<void> {
+  await user.selectOptions(screen.getByLabelText("Ejercicio MusicXML"), id);
+  await waitForBuiltInScore(title);
+}
+
 afterEach(async () => {
   const controllers = midiControllers.splice(0);
   await Promise.all(controllers.map((controller) => controller.stop()));
@@ -148,7 +188,14 @@ describe("ScorePracticeWorkspace", () => {
       <ScorePracticeWorkspace midiController={controller} session={session} />,
     );
 
-    await waitForBuiltInScore("Ejercicio de prueba — Do Re Mi");
+    expect(screen.getByLabelText("Ejercicio MusicXML")).toHaveValue("");
+    expect(
+      screen.getByText("Selecciona una partitura para comenzar."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Preparando MusicXML y modelo musical/i),
+    ).not.toBeInTheDocument();
+    await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
     await waitFor(() => {
       expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
     });
@@ -212,6 +259,128 @@ describe("ScorePracticeWorkspace", () => {
     });
   });
 
+  it("survives the full workspace Strict Mode lifecycle and reaches ready", async () => {
+    const user = userEvent.setup();
+    const { controller } = await createMidiHarness();
+    const { session } = createScoreHarness();
+
+    render(
+      <StrictMode>
+        <ScorePracticeWorkspace midiController={controller} session={session} />
+      </StrictMode>,
+    );
+
+    expect(screen.getByLabelText("Ejercicio MusicXML")).toHaveValue("");
+    await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
+
+    expect(session.getSnapshot()).toMatchObject({
+      status: "ready",
+      selectedBuiltInId: "do-re-mi",
+      expectedEvent: { midiNumbers: [60] },
+    });
+    expect(screen.getByTestId("mock-score-view")).toHaveAttribute(
+      "data-expected-midi",
+      "60",
+    );
+  });
+
+  it("keeps the selector operable and prevents a late A load from replacing B", async () => {
+    const user = userEvent.setup();
+    const { controller } = await createMidiHarness();
+    const first = deferred<string>();
+    const second = deferred<string>();
+    const { session } = createScoreHarness({
+      loadBuiltIn: (definition) =>
+        definition.id === "do-re-mi" ? first.promise : second.promise,
+    });
+    render(
+      <ScorePracticeWorkspace midiController={controller} session={session} />,
+    );
+    const selector = screen.getByLabelText("Ejercicio MusicXML");
+
+    await user.selectOptions(selector, "do-re-mi");
+    await waitFor(() => {
+      expect(selector).toHaveValue("do-re-mi");
+      expect(selector).not.toBeDisabled();
+      expect(session.getSnapshot().status).toBe("fetching");
+    });
+
+    await user.selectOptions(selector, "do-mi-sol");
+    second.resolve(DO_MI_SOL_XML);
+    await waitForBuiltInScore("Ejercicio de prueba — Do Mi Sol");
+    first.resolve(DO_RE_MI_XML);
+    await first.promise;
+
+    expect(selector).toHaveValue("do-mi-sol");
+    expect(session.getSnapshot()).toMatchObject({
+      status: "ready",
+      selectedBuiltInId: "do-mi-sol",
+      expectedEvent: { midiNumbers: [60, 64, 67] },
+    });
+  });
+
+  it("shows a terminal catalog error and retries a timed-out source in place", async () => {
+    const user = userEvent.setup();
+    const { controller } = await createMidiHarness();
+    const never = new Promise<string>(() => undefined);
+    let attempts = 0;
+    const { session } = createScoreHarness({
+      sourceTimeoutMs: 10,
+      loadBuiltIn: async () => {
+        attempts += 1;
+        return attempts === 1 ? never : DO_RE_MI_XML;
+      },
+    });
+    render(
+      <ScorePracticeWorkspace midiController={controller} session={session} />,
+    );
+
+    await user.selectOptions(
+      screen.getByLabelText("Ejercicio MusicXML"),
+      "do-re-mi",
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("No pudimos preparar esta partitura.");
+    expect(alert).not.toHaveTextContent(
+      "La partitura anterior se mantiene sin cambios.",
+    );
+    expect(session.getSnapshot().status).toBe("error");
+
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+    await waitForBuiltInScore("Ejercicio de prueba — Do Re Mi");
+    expect(attempts).toBe(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("disables score navigation and expected keys while renderer recovery is required", async () => {
+    const user = userEvent.setup();
+    const { controller } = await createMidiHarness();
+    const rendererFailureXml = DO_RE_MI_XML.replace(
+      "Ejercicio de prueba — Do Re Mi",
+      "Renderer failure",
+    );
+    const { session } = createScoreHarness({
+      defaultBuiltInXml: rendererFailureXml,
+    });
+    render(
+      <ScorePracticeWorkspace midiController={controller} session={session} />,
+    );
+
+    await chooseBuiltIn(user, "do-re-mi", "Renderer failure");
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("navigation", {
+          name: "Navegación por la partitura",
+        }),
+      ).not.toBeInTheDocument();
+      expect(pianoKey(60)).toHaveAttribute("data-expected", "false");
+    });
+    expect(session.getSnapshot()).toMatchObject({
+      status: "ready",
+      expectedEvent: { midiNumbers: [60] },
+    });
+  });
+
   it("treats C-E-G as one event and restores all expected keys after view changes", async () => {
     const user = userEvent.setup();
     const { controller } = await createMidiHarness();
@@ -219,13 +388,13 @@ describe("ScorePracticeWorkspace", () => {
     render(
       <ScorePracticeWorkspace midiController={controller} session={session} />,
     );
-    await waitForBuiltInScore("Ejercicio de prueba — Do Re Mi");
+    await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
 
-    await user.selectOptions(
-      screen.getByLabelText("Ejercicio MusicXML"),
+    await chooseBuiltIn(
+      user,
       "do-mi-sol",
+      "Ejercicio de prueba — Do Mi Sol",
     );
-    await waitForBuiltInScore("Ejercicio de prueba — Do Mi Sol");
 
     expect(session.getSnapshot().visibleTimeline).toHaveLength(1);
     expect(session.getSnapshot().expectedEvent).toMatchObject({
@@ -266,7 +435,7 @@ describe("ScorePracticeWorkspace", () => {
       <ScorePracticeWorkspace midiController={controller} session={session} />,
     );
 
-    await waitForBuiltInScore("Gran pentagrama — Manos separadas");
+    await chooseBuiltIn(user, "do-re-mi", "Gran pentagrama — Manos separadas");
     expect(screen.getByRole("radio", { name: "Ambas" })).toBeChecked();
     expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([48, 72]);
     await waitFor(() => {
@@ -314,7 +483,7 @@ describe("ScorePracticeWorkspace", () => {
     const firstRender = render(
       <ScorePracticeWorkspace midiController={controller} session={first.session} />,
     );
-    await waitForBuiltInScore("Ejercicio de prueba — Do Re Mi");
+    await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
 
     await user.selectOptions(screen.getByLabelText("Zoom del pentagrama"), "120");
     await user.click(screen.getByRole("radio", { name: "Pentagrama" }));
@@ -338,7 +507,7 @@ describe("ScorePracticeWorkspace", () => {
         session={restored.session}
       />,
     );
-    await waitForBuiltInScore("Ejercicio de prueba — Do Re Mi");
+    await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
 
     expect(screen.getByLabelText("Zoom del pentagrama")).toHaveValue("120");
     expect(screen.getByRole("radio", { name: "Pentagrama" })).toBeChecked();
@@ -352,7 +521,7 @@ describe("ScorePracticeWorkspace", () => {
     render(
       <ScorePracticeWorkspace midiController={controller} session={session} />,
     );
-    await waitForBuiltInScore("Ejercicio de prueba — Do Re Mi");
+    await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
     await waitFor(() => {
       expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
     });
@@ -385,7 +554,7 @@ describe("ScorePracticeWorkspace", () => {
     render(
       <ScorePracticeWorkspace midiController={controller} session={session} />,
     );
-    await waitForBuiltInScore("Ejercicio de prueba — Do Re Mi");
+    await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
 
     await user.upload(
       screen.getByLabelText("Archivo MusicXML"),

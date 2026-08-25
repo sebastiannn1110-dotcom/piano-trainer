@@ -28,10 +28,12 @@ export function getBuiltInScore(
 
 export async function fetchBuiltInScore(
   definition: BuiltInScoreDefinition,
+  signal?: AbortSignal,
 ): Promise<string> {
   const response = await fetch(definition.path, {
     credentials: "same-origin",
     headers: { Accept: "application/vnd.recordare.musicxml+xml, application/xml, text/xml" },
+    ...(signal === undefined ? {} : { signal }),
   });
   if (!response.ok) {
     throw new Error(

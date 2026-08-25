@@ -6,6 +6,11 @@ import type {
   OpenSheetMusicDisplay,
 } from "opensheetmusicdisplay";
 import {
+  isScoreAbortError,
+  scoreLifecycleError,
+  scoreLifecycleTrace,
+} from "@/features/score/application/score-load-lifecycle";
+import {
   createMusicalTime,
   musicalTimeKey,
   type ExpectedEvent,
@@ -251,34 +256,90 @@ export class OsmdScoreRenderer implements ScoreRenderer {
   private highlightedSourceNotes: OsmdNote[] = [];
   private readonly cursorStepByPosition = new Map<string, number>();
   private currentCursorStep = 0;
+  private loadSignal: AbortSignal | undefined;
 
   constructor(
     runtime: OsmdRuntimeApi,
     private readonly container: HTMLElement,
     private readonly score: Score,
     layout: ScoreRendererLayout,
+    signal?: AbortSignal,
   ) {
     this.layout = layout;
+    this.loadSignal = signal;
     this.osmd = new runtime.OpenSheetMusicDisplay(
       container,
       osmdOptions(layout.theme),
     );
     this.osmd.Zoom = layout.zoomPercent / 100;
+    scoreLifecycleTrace("renderer-loading", "osmd-instance-created", {
+      scoreId: score.id,
+      containerConnected: container.isConnected,
+      containerWidth: container.getBoundingClientRect().width,
+    });
   }
 
   async load(musicXml: string): Promise<ScoreRendererLoadResult> {
-    this.assertUsable();
-    await this.osmd.load(musicXml, this.score.title);
-    this.assertUsable();
+    const context = {
+      scoreId: this.score.id,
+      xmlLength: musicXml.length,
+      containerConnected: this.container.isConnected,
+    };
+    try {
+      this.assertUsable();
+      scoreLifecycleTrace("rendering", "osmd-load-start", context);
+      const loadStartedAt = performance.now();
+      await this.osmd.load(musicXml, this.score.title);
+      this.assertUsable();
+      scoreLifecycleTrace("rendering", "osmd-load-complete", {
+        ...context,
+        elapsedMs: Math.round(performance.now() - loadStartedAt),
+      });
 
-    this.applyHandVisibility();
-    this.osmd.render();
-    this.loaded = true;
-    this.enableCursor();
-    this.decorateSvg();
-    const result = this.rebuildNoteMapping();
-    this.rebuildCursorIndex();
-    return result;
+      this.applyHandVisibility();
+      this.assertUsable();
+      scoreLifecycleTrace("rendering", "osmd-render-start", context);
+      const renderStartedAt = performance.now();
+      // OSMD's SVG render is synchronous. A timer cannot pre-empt it, so the
+      // elapsed measurement is diagnostic while input limits remain the hard
+      // protection against pathological documents.
+      this.osmd.render();
+      this.assertUsable();
+      scoreLifecycleTrace("rendering", "osmd-render-complete", {
+        ...context,
+        elapsedMs: Math.round(performance.now() - renderStartedAt),
+      });
+      this.assertRenderedSurface();
+
+      this.loaded = true;
+      this.enableCursor();
+      this.decorateSvg();
+      scoreLifecycleTrace("rendering", "note-mapping-start", context);
+      const result = this.rebuildNoteMapping();
+      scoreLifecycleTrace("rendering", "note-mapping-complete", {
+        ...context,
+        mappedNoteCount: result.mappedNoteCount,
+        unmappedNoteCount: result.unmappedNoteIds.length,
+      });
+      this.assertUsable();
+      scoreLifecycleTrace("rendering", "cursor-index-start", context);
+      this.rebuildCursorIndex();
+      scoreLifecycleTrace("rendering", "cursor-index-complete", {
+        ...context,
+        cursorPositionCount: this.cursorStepByPosition.size,
+      });
+      // The generation signal protects creation and initial load only. Once
+      // committed, this renderer may remain visible while a replacement loads.
+      this.loadSignal = undefined;
+      return result;
+    } catch (error) {
+      if (isScoreAbortError(error)) {
+        scoreLifecycleTrace("rendering", "osmd-pipeline-cancelled", context);
+      } else {
+        scoreLifecycleError("rendering", "osmd-pipeline-failed", error, context);
+      }
+      throw error;
+    }
   }
 
   updateLayout(layout: ScoreRendererLayout): void {
@@ -381,8 +442,17 @@ export class OsmdScoreRenderer implements ScoreRenderer {
   }
 
   private assertUsable(): void {
-    if (this.disposed) {
+    if (this.disposed || this.loadSignal?.aborted === true) {
       throw new DOMException("Score rendering was cancelled", "AbortError");
+    }
+  }
+
+  private assertRenderedSurface(): void {
+    if (!this.container.isConnected) {
+      throw new Error("OSMD rendered into a detached score container");
+    }
+    if (this.container.querySelector("svg") === null) {
+      throw new Error("OSMD completed without producing an SVG score surface");
     }
   }
 
@@ -557,6 +627,7 @@ export class OsmdScoreRenderer implements ScoreRenderer {
     } else {
       this.osmd.render();
     }
+    this.assertRenderedSurface();
     this.decorateSvg();
     this.rebuildCursorIndex();
     this.setExpected(expected);
@@ -572,5 +643,6 @@ export function createOsmdScoreRenderer(
     input.container,
     input.score,
     input.layout,
+    input.signal,
   );
 }

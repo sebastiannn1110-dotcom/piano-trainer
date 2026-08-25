@@ -81,6 +81,11 @@
   color: var(--text-primary, #1d1d1f);
 }
 
+.errorPanel {
+  position: static;
+  inset: auto;
+}
+
 .error strong,
 .error span {
   display: block;
@@ -89,6 +94,31 @@
 .error span {
   margin-top: 0.15rem;
   color: var(--text-secondary, #5f6368);
+}
+
+.errorContent {
+  min-width: 0;
+}
+
+.retryButton {
+  margin-top: 0.65rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid color-mix(in srgb, #6256d9 38%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, #6256d9 10%, transparent);
+  color: var(--text-primary, #1d1d1f);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.retryButton:hover {
+  background: color-mix(in srgb, #6256d9 17%, transparent);
+}
+
+.retryButton:focus-visible {
+  outline: 3px solid color-mix(in srgb, #6256d9 45%, transparent);
+  outline-offset: 2px;
 }
 
 .warning {

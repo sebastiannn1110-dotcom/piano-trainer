@@ -6,6 +6,12 @@ import type {
 
 export type ScoreRendererTheme = "light" | "dark";
 
+export type ScoreRendererStatus =
+  | "renderer-loading"
+  | "rendering"
+  | "ready"
+  | "error";
+
 export interface ScoreRendererLayout {
   readonly zoomPercent: number;
   readonly hand: ScoreHandSelection;
@@ -39,6 +45,8 @@ export interface ScoreRendererFactoryInput {
   readonly container: HTMLElement;
   readonly score: Score;
   readonly layout: ScoreRendererLayout;
+  /** Cooperative cancellation for factories and renderers that can honor it. */
+  readonly signal?: AbortSignal;
 }
 
 export type ScoreRendererFactory = (

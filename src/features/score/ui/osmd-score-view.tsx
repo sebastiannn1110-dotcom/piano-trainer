@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -8,6 +9,15 @@ import {
   useState,
 } from "react";
 import { useTheme } from "@/components/theme-store";
+import {
+  isScoreAbortError,
+  runScoreOperation,
+  SCORE_RENDERER_FACTORY_TIMEOUT_MS,
+  SCORE_RENDERER_LOAD_TIMEOUT_MS,
+  ScoreOperationTimeoutError,
+  scoreLifecycleError,
+  scoreLifecycleTrace,
+} from "@/features/score/application/score-load-lifecycle";
 import type {
   ExpectedEvent,
   Score,
@@ -18,6 +28,7 @@ import type {
   ScoreRenderer,
   ScoreRendererFactory,
   ScoreRendererLayout,
+  ScoreRendererStatus,
 } from "@/features/score/infrastructure/score-renderer";
 import styles from "./osmd-score-view.module.css";
 
@@ -30,10 +41,15 @@ interface ActiveRenderer {
 }
 
 interface ViewState {
-  readonly status: "loading" | "ready" | "error";
+  readonly status: ScoreRendererStatus;
   readonly errorDetail: string | null;
   readonly renderedScore: Score | null;
   readonly unmappedNoteCount: number;
+}
+
+export interface ScoreRendererWatchdogTimeouts {
+  readonly factoryMs: number;
+  readonly loadMs: number;
 }
 
 export interface OsmdScoreViewProps {
@@ -44,25 +60,77 @@ export interface OsmdScoreViewProps {
   readonly hand: ScoreHandSelection;
   /** Test/alternate-renderer seam. Production uses the dynamic OSMD factory. */
   readonly rendererFactory?: ScoreRendererFactory;
+  /** Test seam; production uses the bounded defaults from the score lifecycle. */
+  readonly watchdogTimeouts?: Partial<ScoreRendererWatchdogTimeouts>;
+  readonly onStatusChange?: (status: ScoreRendererStatus) => void;
+}
+
+function signalWasAborted(signal: AbortSignal | undefined): boolean {
+  return signal?.aborted === true;
 }
 
 const defaultRendererFactory: ScoreRendererFactory = async (input) => {
   // Keep the 1.3 MB UMD bundle outside the server graph and initial client
   // chunk. This function is invoked exclusively from the client effect below.
-  const runtime = await import("opensheetmusicdisplay");
-  return createOsmdScoreRenderer(runtime, input);
+  const context = {
+    scoreId: input.score.id,
+    containerConnected: input.container.isConnected,
+    containerWidth: input.container.getBoundingClientRect().width,
+  };
+  if (signalWasAborted(input.signal)) {
+    scoreLifecycleTrace(
+      "renderer-loading",
+      "dynamic-import-cancelled-before-start",
+      context,
+    );
+    throw new DOMException("Score renderer creation was cancelled", "AbortError");
+  }
+  scoreLifecycleTrace("renderer-loading", "dynamic-import-start", context);
+  try {
+    const runtime = await import("opensheetmusicdisplay");
+    if (signalWasAborted(input.signal)) {
+      throw new DOMException("Score renderer creation was cancelled", "AbortError");
+    }
+    scoreLifecycleTrace("renderer-loading", "dynamic-import-complete", context);
+    return createOsmdScoreRenderer(runtime, input);
+  } catch (error) {
+    if (isScoreAbortError(error)) {
+      scoreLifecycleTrace(
+        "renderer-loading",
+        "dynamic-import-cancelled",
+        context,
+      );
+    } else {
+      scoreLifecycleError(
+        "renderer-loading",
+        "dynamic-import-failed",
+        error,
+        context,
+      );
+    }
+    throw error;
+  }
 };
 
 function errorDetail(error: unknown): string {
+  if (error instanceof ScoreOperationTimeoutError) {
+    return error.stage === "renderer-loading"
+      ? "El motor de partitura tardó demasiado en responder. Puedes reintentarlo."
+      : "El renderizado tardó demasiado en responder. Puedes reintentarlo.";
+  }
   return error instanceof Error && error.message.trim().length > 0
     ? error.message
     : "OpenSheetMusicDisplay no pudo completar el renderizado.";
 }
 
-function disposeRenderer(renderer: ScoreRenderer): void {
+function disposeRenderer(
+  renderer: ScoreRenderer,
+  context: Readonly<Record<string, unknown>> = {},
+): void {
   try {
     renderer.dispose();
-  } catch {
+  } catch (error) {
+    scoreLifecycleError("error", "renderer-dispose-failed", error, context);
     // Cleanup must not strand the prior or next transactional surface if an
     // alternate renderer violates the port's idempotent-dispose contract.
   }
@@ -105,6 +173,8 @@ export function OsmdScoreView({
   zoomPercent,
   hand,
   rendererFactory,
+  watchdogTimeouts,
+  onStatusChange,
 }: OsmdScoreViewProps) {
   const theme = useTheme();
   const titleId = useId();
@@ -113,6 +183,7 @@ export function OsmdScoreView({
   const activeRendererRef = useRef<ActiveRenderer | null>(null);
   const generationRef = useRef(0);
   const expectedRef = useRef(expectedEvent);
+  const statusCallbackRef = useRef(onStatusChange);
   const layoutRef = useRef<ScoreRendererLayout>({
     zoomPercent,
     hand,
@@ -120,14 +191,38 @@ export function OsmdScoreView({
   });
   expectedRef.current = expectedEvent;
   layoutRef.current = { zoomPercent, hand, theme };
+  statusCallbackRef.current = onStatusChange;
 
   const [viewState, setViewState] = useState<ViewState>({
-    status: "loading",
+    status: "renderer-loading",
     errorDetail: null,
     renderedScore: null,
     unmappedNoteCount: 0,
   });
+  const [renderAttempt, setRenderAttempt] = useState(0);
   const factory = rendererFactory ?? defaultRendererFactory;
+  const factoryTimeoutMs =
+    watchdogTimeouts?.factoryMs ?? SCORE_RENDERER_FACTORY_TIMEOUT_MS;
+  const loadTimeoutMs =
+    watchdogTimeouts?.loadMs ?? SCORE_RENDERER_LOAD_TIMEOUT_MS;
+  const notifyStatus = useCallback((status: ScoreRendererStatus): void => {
+    statusCallbackRef.current?.(status);
+  }, []);
+  const handleImperativeError = useCallback(
+    (event: string, error: unknown): void => {
+      const active = activeRendererRef.current;
+      scoreLifecycleError("error", event, error, {
+        scoreId: active?.scoreId,
+      });
+      setViewState((current) => ({
+        ...current,
+        status: "error",
+        errorDetail: errorDetail(error),
+      }));
+      notifyStatus("error");
+    },
+    [notifyStatus],
+  );
 
   useEffect(() => {
     return () => {
@@ -135,7 +230,10 @@ export function OsmdScoreView({
       const active = activeRendererRef.current;
       activeRendererRef.current = null;
       if (active !== null) {
-        disposeRenderer(active.renderer);
+        disposeRenderer(active.renderer, {
+          scoreId: active.scoreId,
+          reason: "view-unmount",
+        });
       }
       active?.surface.remove();
     };
@@ -149,16 +247,27 @@ export function OsmdScoreView({
 
     const generation = generationRef.current + 1;
     generationRef.current = generation;
+    const abortController = new AbortController();
     let cancelled = false;
     let committed = false;
     let pendingRenderer: ScoreRenderer | null = null;
     let pendingRendererDisposed = false;
+    const context = {
+      generation,
+      scoreId: score.id,
+      xmlLength: musicXml.length,
+    };
+    const isCurrent = (): boolean =>
+      !cancelled && generationRef.current === generation;
     const disposePendingRenderer = (): void => {
       if (pendingRenderer === null || pendingRendererDisposed) {
         return;
       }
       pendingRendererDisposed = true;
-      disposeRenderer(pendingRenderer);
+      disposeRenderer(pendingRenderer, {
+        ...context,
+        reason: "pending-renderer-cleanup",
+      });
     };
     const stagingSurface = document.createElement("div");
     stagingSurface.className = `${styles.surface} ${styles.staging}`;
@@ -167,29 +276,84 @@ export function OsmdScoreView({
     host.append(stagingSurface);
     setViewState((current) => ({
       ...current,
-      status: "loading",
+      status: "renderer-loading",
       errorDetail: null,
       unmappedNoteCount: 0,
     }));
+    notifyStatus("renderer-loading");
+    scoreLifecycleTrace("renderer-loading", "view-attempt-start", {
+      ...context,
+      hostConnected: host.isConnected,
+      containerConnected: stagingSurface.isConnected,
+      containerWidth: stagingSurface.getBoundingClientRect().width,
+    });
 
     void (async () => {
       try {
-        const renderer = await factory({
-          container: stagingSurface,
-          score,
-          layout: layoutRef.current,
+        const factoryOperation = Promise.resolve().then(() =>
+          factory({
+            container: stagingSurface,
+            score,
+            layout: layoutRef.current,
+            signal: abortController.signal,
+          }),
+        );
+        const renderer = await runScoreOperation(factoryOperation, {
+          stage: "renderer-loading",
+          timeoutMs: factoryTimeoutMs,
+          signal: abortController.signal,
+          onTimeout: () => abortController.abort(),
+          onLateResolve: (lateRenderer) =>
+            disposeRenderer(lateRenderer, {
+              ...context,
+              reason: "late-factory-resolution",
+            }),
         });
         pendingRenderer = renderer;
-        if (cancelled || generationRef.current !== generation) {
+        if (!isCurrent()) {
           disposePendingRenderer();
           stagingSurface.remove();
           return;
         }
-        const result = await renderer.load(musicXml);
-        if (cancelled || generationRef.current !== generation) {
+        setViewState((current) => ({
+          ...current,
+          status: "rendering",
+          errorDetail: null,
+        }));
+        notifyStatus("rendering");
+        scoreLifecycleTrace("rendering", "view-render-start", context);
+
+        const result = await runScoreOperation(renderer.load(musicXml), {
+          stage: "rendering",
+          timeoutMs: loadTimeoutMs,
+          signal: abortController.signal,
+          onTimeout: () => {
+            abortController.abort();
+            disposePendingRenderer();
+          },
+        });
+        if (!isCurrent()) {
           disposePendingRenderer();
           stagingSurface.remove();
           return;
+        }
+
+        // Apply any layout changes made while OSMD was loading, then prepare
+        // the expected marker before replacing the last known-good surface.
+        renderer.updateLayout(layoutRef.current);
+        const latestExpected = expectedRef.current;
+        renderer.setExpected(
+          latestExpected?.scoreId === score.id ? latestExpected : null,
+        );
+        if (
+          !host.isConnected ||
+          !stagingSurface.isConnected ||
+          !host.contains(stagingSurface)
+        ) {
+          throw new Error("The score renderer container was detached before commit");
+        }
+        if (stagingSurface.querySelector("svg") === null) {
+          throw new Error("The score renderer completed without an SVG surface");
         }
 
         const oldActive = activeRendererRef.current;
@@ -204,61 +368,90 @@ export function OsmdScoreView({
         };
         committed = true;
         if (oldActive !== null) {
-          disposeRenderer(oldActive.renderer);
+          disposeRenderer(oldActive.renderer, {
+            ...context,
+            replacedScoreId: oldActive.scoreId,
+            reason: "successful-transactional-replacement",
+          });
         }
         oldActive?.surface.remove();
 
-        const latestExpected = expectedRef.current;
-        renderer.setExpected(
-          latestExpected?.scoreId === score.id ? latestExpected : null,
-        );
         setViewState({
           status: "ready",
           errorDetail: null,
           renderedScore: score,
           unmappedNoteCount: result.unmappedNoteIds.length,
         });
+        notifyStatus("ready");
+        scoreLifecycleTrace("ready", "view-render-committed", {
+          ...context,
+          mappedNoteCount: result.mappedNoteCount,
+          unmappedNoteCount: result.unmappedNoteIds.length,
+        });
       } catch (error) {
-        if (cancelled || generationRef.current !== generation) {
+        if (!isCurrent()) {
           return;
         }
         disposePendingRenderer();
         stagingSurface.remove();
+        scoreLifecycleError("error", "view-render-failed", error, context);
         setViewState((current) => ({
           ...current,
           status: "error",
           errorDetail: errorDetail(error),
           unmappedNoteCount: 0,
         }));
+        notifyStatus("error");
       }
     })();
 
     return () => {
       cancelled = true;
+      abortController.abort();
       if (!committed) {
         disposePendingRenderer();
         stagingSurface.remove();
       }
     };
-  }, [factory, musicXml, score]);
-
-  useEffect(() => {
-    activeRendererRef.current?.renderer.updateLayout({
-      zoomPercent,
-      hand,
-      theme,
-    });
-  }, [hand, theme, zoomPercent]);
+  }, [
+    factory,
+    factoryTimeoutMs,
+    loadTimeoutMs,
+    musicXml,
+    notifyStatus,
+    renderAttempt,
+    score,
+  ]);
 
   useEffect(() => {
     const active = activeRendererRef.current;
     if (active === null) {
       return;
     }
-    active.renderer.setExpected(
-      expectedEvent?.scoreId === active.scoreId ? expectedEvent : null,
-    );
-  }, [expectedEvent]);
+    try {
+      active.renderer.updateLayout({
+        zoomPercent,
+        hand,
+        theme,
+      });
+    } catch (error) {
+      handleImperativeError("layout-update-failed", error);
+    }
+  }, [hand, handleImperativeError, theme, zoomPercent]);
+
+  useEffect(() => {
+    const active = activeRendererRef.current;
+    if (active === null) {
+      return;
+    }
+    try {
+      active.renderer.setExpected(
+        expectedEvent?.scoreId === active.scoreId ? expectedEvent : null,
+      );
+    } catch (error) {
+      handleImperativeError("expected-marker-update-failed", error);
+    }
+  }, [expectedEvent, handleImperativeError]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -278,7 +471,15 @@ export function OsmdScoreView({
         clearTimeout(resizeTimeout);
       }
       resizeTimeout = setTimeout(() => {
-        activeRendererRef.current?.renderer.resize();
+        const active = activeRendererRef.current;
+        if (active === null) {
+          return;
+        }
+        try {
+          active.renderer.resize();
+        } catch (error) {
+          handleImperativeError("resize-failed", error);
+        }
       }, RESIZE_DEBOUNCE_MS);
     });
     observer.observe(host);
@@ -289,7 +490,7 @@ export function OsmdScoreView({
         clearTimeout(resizeTimeout);
       }
     };
-  }, []);
+  }, [handleImperativeError]);
 
   const renderedScore = viewState.renderedScore ?? score;
   const renderedExpected =
@@ -299,6 +500,8 @@ export function OsmdScoreView({
     [renderedExpected, renderedScore],
   );
   const description = scoreDescription(renderedScore, renderedExpected);
+  const isBusy =
+    viewState.status === "renderer-loading" || viewState.status === "rendering";
 
   return (
     <section
@@ -312,7 +515,7 @@ export function OsmdScoreView({
         role="img"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        aria-busy={viewState.status === "loading"}
+        aria-busy={isBusy}
         tabIndex={0}
       >
         <span className={styles.srOnly} id={titleId}>
@@ -323,20 +526,12 @@ export function OsmdScoreView({
         </span>
         <div className={styles.canvasHost} ref={hostRef} aria-hidden="true" />
 
-        {viewState.status === "loading" ? (
+        {isBusy ? (
           <div className={styles.status} role="status" aria-live="polite">
             <span className={styles.spinner} aria-hidden="true" />
-            Preparando la partitura…
-          </div>
-        ) : null}
-
-        {viewState.status === "error" ? (
-          <div className={`${styles.status} ${styles.error}`} role="alert">
-            <span aria-hidden="true">!</span>
-            <span>
-              <strong>No pudimos mostrar esta partitura.</strong>
-              <span>{viewState.errorDetail}</span>
-            </span>
+            {viewState.status === "renderer-loading"
+              ? "Cargando el motor de partitura…"
+              : "Preparando la partitura…"}
           </div>
         ) : null}
 
@@ -346,6 +541,28 @@ export function OsmdScoreView({
           </span>
         ) : null}
       </div>
+
+      {viewState.status === "error" ? (
+        <div className={`${styles.status} ${styles.error} ${styles.errorPanel}`} role="alert">
+          <span aria-hidden="true">!</span>
+          <span className={styles.errorContent}>
+            <strong>No pudimos mostrar esta partitura.</strong>
+            <span>{viewState.errorDetail}</span>
+            {viewState.renderedScore !== null ? (
+              <span>
+                La partitura anterior sigue visible. Reintenta antes de navegar.
+              </span>
+            ) : null}
+            <button
+              className={styles.retryButton}
+              type="button"
+              onClick={() => setRenderAttempt((attempt) => attempt + 1)}
+            >
+              Reintentar
+            </button>
+          </span>
+        </div>
+      ) : null}
 
       {viewState.unmappedNoteCount > 0 ? (
         <p className={styles.warning} role="status">

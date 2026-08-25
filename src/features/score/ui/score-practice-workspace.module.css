@@ -264,6 +264,18 @@
   font-size: 0.78rem;
 }
 
+.importError button {
+  min-height: 2.35rem;
+  margin-top: 0.65rem;
+  padding: 0 0.85rem;
+  border: 1px solid currentColor;
+  border-radius: 0.65rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-weight: 750;
+}
+
 .parserWarnings {
   padding: 0.8rem 1rem;
   color: var(--muted);
@@ -298,6 +310,42 @@
 
 .emptyScore strong {
   color: var(--text);
+}
+
+.diagnostics {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.diagnostics summary {
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.diagnostics dl {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.65rem 0 0;
+}
+
+.diagnostics dl > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.diagnostics dt {
+  font-weight: 750;
+}
+
+.diagnostics dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 1100px) {

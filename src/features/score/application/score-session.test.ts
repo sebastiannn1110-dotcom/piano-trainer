@@ -167,16 +167,55 @@ function dependencies(
   };
 }
 
+async function loadDefault(session: ScoreSession): Promise<void> {
+  await session.initialize();
+  await session.loadBuiltIn("do-re-mi");
+}
+
+function deferred<T>() {
+  let resolvePromise: ((value: T) => void) | undefined;
+  const promise = new Promise<T>((resolve) => {
+    resolvePromise = resolve;
+  });
+  return {
+    promise,
+    resolve(value: T) {
+      resolvePromise?.(value);
+    },
+  };
+}
+
 describe("ScoreSession", () => {
-  it("loads the default score and navigates expected notes and measures", async () => {
+  it("starts idle, exposes every preparation stage, and navigates after an explicit selection", async () => {
     const session = new ScoreSession(dependencies());
     await session.initialize();
+    expect(session.getSnapshot()).toMatchObject({
+      status: "idle",
+      document: null,
+      selectedBuiltInId: null,
+      requestedBuiltInId: null,
+    });
+
+    const statuses: string[] = [];
+    const unsubscribe = session.subscribe(() => {
+      statuses.push(session.getSnapshot().status);
+    });
+    await session.loadBuiltIn("do-re-mi");
+    unsubscribe();
 
     expect(session.getSnapshot()).toMatchObject({
       status: "ready",
       selectedBuiltInId: "do-re-mi",
+      requestedBuiltInId: null,
       expectedEvent: { midiNumbers: [60], measureIndex: 0, beat: 1 },
     });
+    expect(statuses).toEqual([
+      "fetching",
+      "validating",
+      "parsing",
+      "preparing",
+      "ready",
+    ]);
 
     session.next();
     expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([62]);
@@ -219,7 +258,7 @@ describe("ScoreSession", () => {
         loadBuiltIn: async () => "grand",
       }),
     );
-    await session.initialize();
+    await loadDefault(session);
     expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([48, 60]);
 
     session.setHandFocus("right");
@@ -232,7 +271,7 @@ describe("ScoreSession", () => {
 
   it("preserves the active score and expected event after an invalid import", async () => {
     const session = new ScoreSession(dependencies());
-    await session.initialize();
+    await loadDefault(session);
     session.next();
     const before = session.getSnapshot();
     const badFile = new File(["invalid"], "broken.musicxml", {
@@ -271,6 +310,140 @@ describe("ScoreSession", () => {
     await slow;
 
     expect(session.getSnapshot().document?.score.id).toBe("chord");
+  });
+
+  it("is restartable across a Strict Mode style start-stop-start lifecycle", async () => {
+    const firstPreferences = deferred<ScorePreferences>();
+    const secondPreferences = deferred<ScorePreferences>();
+    let reads = 0;
+    const repository: ScorePreferencesRepository = {
+      get: vi.fn(() => {
+        reads += 1;
+        return reads === 1 ? firstPreferences.promise : secondPreferences.promise;
+      }),
+      save: vi.fn(async () => undefined),
+    };
+    const session = new ScoreSession(dependencies({ preferences: repository }));
+
+    const firstStart = session.start();
+    session.stop();
+    const secondStart = session.start();
+    secondPreferences.resolve({
+      zoom: 120,
+      viewMode: "score-keyboard",
+      handFocus: "both",
+    });
+    await secondStart;
+    firstPreferences.resolve({
+      zoom: 80,
+      viewMode: "score",
+      handFocus: "left",
+    });
+    await firstStart;
+
+    expect(repository.get).toHaveBeenCalledTimes(2);
+    expect(session.getSnapshot()).toMatchObject({
+      status: "idle",
+      preferences: { zoom: 120, viewMode: "score-keyboard", handFocus: "both" },
+    });
+
+    await session.loadBuiltIn("do-re-mi");
+    expect(session.getSnapshot()).toMatchObject({
+      status: "ready",
+      selectedBuiltInId: "do-re-mi",
+      expectedEvent: { midiNumbers: [60] },
+    });
+  });
+
+  it("falls back from stalled preference storage and still loads the selection", async () => {
+    const repository: ScorePreferencesRepository = {
+      get: vi.fn(() => new Promise<ScorePreferences>(() => undefined)),
+      save: vi.fn(async () => undefined),
+    };
+    const session = new ScoreSession(
+      dependencies({
+        preferences: repository,
+        preferencesTimeoutMs: 10,
+      }),
+    );
+
+    await session.loadBuiltIn("do-re-mi");
+
+    expect(session.getSnapshot()).toMatchObject({
+      status: "ready",
+      selectedBuiltInId: "do-re-mi",
+      expectedEvent: { midiNumbers: [60] },
+    });
+    expect(session.getSnapshot().storageWarning).toContain(
+      "no se pudieron restaurar",
+    );
+  });
+
+  it("keeps B active when A resolves after a rapid built-in change", async () => {
+    const first = deferred<string>();
+    const second = deferred<string>();
+    const session = new ScoreSession(
+      dependencies({
+        loadBuiltIn: (definition) =>
+          definition.id === "do-re-mi" ? first.promise : second.promise,
+      }),
+    );
+    await session.start();
+
+    const loadA = session.loadBuiltIn("do-re-mi");
+    await vi.waitFor(() => {
+      expect(session.getSnapshot()).toMatchObject({
+        status: "fetching",
+        requestedBuiltInId: "do-re-mi",
+      });
+    });
+    const loadB = session.loadBuiltIn("do-mi-sol");
+    second.resolve("chord");
+    await loadB;
+    first.resolve("do-re-mi");
+    await loadA;
+
+    expect(session.getSnapshot()).toMatchObject({
+      status: "ready",
+      selectedBuiltInId: "do-mi-sol",
+      requestedBuiltInId: null,
+      document: { score: { id: "chord" } },
+      expectedEvent: { midiNumbers: [60, 64, 67] },
+    });
+  });
+
+  it("turns a hung source into a recoverable timeout and retries without reload", async () => {
+    let attempts = 0;
+    const never = new Promise<string>(() => undefined);
+    const session = new ScoreSession(
+      dependencies({
+        sourceTimeoutMs: 10,
+        loadBuiltIn: async () => {
+          attempts += 1;
+          return attempts === 1 ? never : "do-re-mi";
+        },
+      }),
+    );
+    await session.start();
+
+    await session.loadBuiltIn("do-re-mi");
+    expect(session.getSnapshot()).toMatchObject({
+      status: "error",
+      requestedBuiltInId: "do-re-mi",
+      retryAvailable: true,
+      importError: {
+        code: "SCORE_OPERATION_TIMEOUT",
+        message: "No pudimos preparar esta partitura.",
+      },
+    });
+
+    await session.retry();
+    expect(attempts).toBe(2);
+    expect(session.getSnapshot()).toMatchObject({
+      status: "ready",
+      selectedBuiltInId: "do-re-mi",
+      retryAvailable: false,
+    });
   });
 
   it("persists view and zoom while storage failure stays non-fatal", async () => {
@@ -312,7 +485,7 @@ describe("ScoreSession", () => {
         },
       }),
     );
-    await session.initialize();
+    await loadDefault(session);
 
     session.togglePlayback();
     expect(session.getSnapshot().isPlaying).toBe(true);
@@ -334,9 +507,12 @@ describe("ScoreSession", () => {
 
     session.dispose();
     const calls = listener.mock.calls.length;
+    const snapshotAfterDispose = session.getSnapshot();
     session.setZoom(120);
+    await session.loadBuiltIn("do-re-mi");
     expect(listener).toHaveBeenCalledTimes(calls);
     await session.initialize();
+    expect(session.getSnapshot()).toBe(snapshotAfterDispose);
     expect(session.getSnapshot().document).toBeNull();
   });
 });

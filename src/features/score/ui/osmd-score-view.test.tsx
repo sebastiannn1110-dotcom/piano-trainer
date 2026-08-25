@@ -147,9 +147,9 @@ describe("OsmdScoreView", () => {
     );
 
     const root = screen.getByTestId("score-renderer");
-    expect(root).toHaveAttribute("data-render-state", "loading");
+    expect(root).toHaveAttribute("data-render-state", "renderer-loading");
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Preparando la partitura",
+      "Cargando el motor de partitura",
     );
     await waitFor(() => {
       expect(root).toHaveAttribute("data-render-state", "ready");
@@ -258,8 +258,12 @@ describe("OsmdScoreView", () => {
       />,
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    const replacementAlert = await screen.findByRole("alert");
+    expect(replacementAlert).toHaveTextContent(
       "SVG backend rejected the document",
+    );
+    expect(replacementAlert).toHaveTextContent(
+      "La partitura anterior sigue visible. Reintenta antes de navegar.",
     );
     expect(document.querySelector(`[data-fake-renderer="${firstScore.id}"]`)).toBe(
       validSvg,
@@ -325,5 +329,198 @@ describe("OsmdScoreView", () => {
       document.querySelector('[data-fake-renderer="generation-1"]'),
     ).not.toBeInTheDocument();
     expect(instances[1]?.dispose).not.toHaveBeenCalled();
+  });
+
+  it("times out a stuck factory and disposes its late renderer", async () => {
+    const score = parseMusicXml(SCORE_XML);
+    const gate = deferred<ScoreRenderer>();
+    const statuses: string[] = [];
+    let lateInstance: FakeRendererHarness | null = null;
+    const factory: ScoreRendererFactory = ({ container }) => {
+      lateInstance = createFakeRenderer(container, "late-factory");
+      return gate.promise;
+    };
+
+    render(
+      <OsmdScoreView
+        score={score}
+        musicXml={SCORE_XML}
+        expectedEvent={expectedEvent(score)}
+        zoomPercent={100}
+        hand="both"
+        rendererFactory={factory}
+        watchdogTimeouts={{ factoryMs: 15, loadMs: 100 }}
+        onStatusChange={(status) => statuses.push(status)}
+      />,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "El motor de partitura tardó demasiado",
+    );
+    expect(screen.getByTestId("score-renderer")).toHaveAttribute(
+      "data-render-state",
+      "error",
+    );
+    expect(
+      document.querySelector('[data-score-render-surface="staging"]'),
+    ).toBeNull();
+    expect(statuses).toEqual(["renderer-loading", "error"]);
+
+    await act(async () => {
+      if (lateInstance === null) {
+        throw new Error("The late renderer factory was never invoked");
+      }
+      gate.resolve(lateInstance.renderer);
+      await gate.promise;
+    });
+    await waitFor(() => {
+      expect(lateInstance?.dispose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("times out a stuck renderer load and stays terminal after a late resolve", async () => {
+    const score = parseMusicXml(SCORE_XML);
+    const gate = deferred<ScoreRendererLoadResult>();
+    const instances: FakeRendererHarness[] = [];
+    const factory: ScoreRendererFactory = async ({ container }) => {
+      const instance = createFakeRenderer(
+        container,
+        "stuck-load",
+        async () => gate.promise,
+      );
+      instances.push(instance);
+      return instance.renderer;
+    };
+
+    render(
+      <OsmdScoreView
+        score={score}
+        musicXml={SCORE_XML}
+        expectedEvent={expectedEvent(score)}
+        zoomPercent={100}
+        hand="both"
+        rendererFactory={factory}
+        watchdogTimeouts={{ factoryMs: 100, loadMs: 15 }}
+      />,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "El renderizado tardó demasiado",
+    );
+    expect(instances[0]?.dispose).toHaveBeenCalledTimes(1);
+    expect(
+      document.querySelector('[data-score-render-surface="staging"]'),
+    ).toBeNull();
+
+    await act(async () => {
+      gate.resolve({ mappedNoteCount: 2, unmappedNoteIds: [] });
+      await gate.promise;
+    });
+    expect(screen.getByTestId("score-renderer")).toHaveAttribute(
+      "data-render-state",
+      "error",
+    );
+    expect(instances[0]?.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a renderer without SVG and recovers through retry", async () => {
+    const score = parseMusicXml(SCORE_XML);
+    const instances: FakeRendererHarness[] = [];
+    const factory: ScoreRendererFactory = async ({ container }) => {
+      const instance = createFakeRenderer(
+        container,
+        `svg-attempt-${String(instances.length + 1)}`,
+      );
+      instances.push(instance);
+      if (instances.length === 1) {
+        container.replaceChildren();
+      }
+      return instance.renderer;
+    };
+
+    render(
+      <OsmdScoreView
+        score={score}
+        musicXml={SCORE_XML}
+        expectedEvent={expectedEvent(score)}
+        zoomPercent={100}
+        hand="both"
+        rendererFactory={factory}
+      />,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "without an SVG surface",
+    );
+    expect(instances[0]?.dispose).toHaveBeenCalledTimes(1);
+
+    screen.getByRole("button", { name: "Reintentar" }).click();
+    await waitFor(() => {
+      expect(screen.getByTestId("score-renderer")).toHaveAttribute(
+        "data-render-state",
+        "ready",
+      );
+    });
+    expect(instances).toHaveLength(2);
+    expect(
+      document.querySelector('[data-fake-renderer="svg-attempt-2"]'),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the last valid SVG when expected-marker setup fails before swap", async () => {
+    const firstScore = parseMusicXml(SCORE_XML);
+    const secondXml = SCORE_XML.replace("Dos notas", "Marcador roto");
+    const secondScore = parseMusicXml(secondXml);
+    const instances: FakeRendererHarness[] = [];
+    const factory: ScoreRendererFactory = async ({ container, score }) => {
+      const instance = createFakeRenderer(container, score.id);
+      if (score.id === secondScore.id) {
+        instance.setExpected.mockImplementation(() => {
+          throw new Error("Expected marker failed");
+        });
+      }
+      instances.push(instance);
+      return instance.renderer;
+    };
+
+    const { rerender } = render(
+      <OsmdScoreView
+        score={firstScore}
+        musicXml={SCORE_XML}
+        expectedEvent={expectedEvent(firstScore)}
+        zoomPercent={100}
+        hand="both"
+        rendererFactory={factory}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("score-renderer")).toHaveAttribute(
+        "data-render-state",
+        "ready",
+      );
+    });
+    const validSvg = document.querySelector(
+      `[data-fake-renderer="${firstScore.id}"]`,
+    );
+
+    rerender(
+      <OsmdScoreView
+        score={secondScore}
+        musicXml={secondXml}
+        expectedEvent={expectedEvent(secondScore)}
+        zoomPercent={100}
+        hand="both"
+        rendererFactory={factory}
+      />,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Expected marker failed",
+    );
+    expect(document.querySelector(`[data-fake-renderer="${firstScore.id}"]`)).toBe(
+      validSvg,
+    );
+    expect(instances[0]?.dispose).not.toHaveBeenCalled();
+    expect(instances[1]?.dispose).toHaveBeenCalledTimes(1);
   });
 });
