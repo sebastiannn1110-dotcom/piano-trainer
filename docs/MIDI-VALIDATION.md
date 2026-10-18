@@ -8,6 +8,9 @@ La validación se realizó en Linux con un NUX NPK-10 físico y Chrome 151. Post
 
 - **Phase 1 physical validation: PASS.**
 - **Phase 2 physical validation after `open()` fix: PASS.**
+- **Fases 3 y 4 core: physical/visual PASS.**
+- **Hotfix visual de Fase 4: physical revalidation pending.**
+- **Fase 5: automated PASS; physical validation pending.**
 
 ## Evidencia física registrada
 
@@ -97,3 +100,5 @@ Al repetirla, registra sistema operativo, navegador y versión, nombre/fabricant
 - Si el permiso quedó bloqueado, restablécelo en la configuración del sitio y vuelve a intentarlo.
 
 El fabricante documenta que el NPK-10 dispone de USB MIDI en la [página oficial del producto](https://nuxaudio.com/product/npk10/). Web MIDI requiere un contexto seguro y permiso explícito, según [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Web_MIDI_API).
+
+La secuencia nueva de hotfix y Ritmo con metrónomo está en [PHASE-5-VALIDATION.md](./PHASE-5-VALIDATION.md). Ese documento no atribuye aprobación física a Fase 5 hasta recibir la confirmación del usuario con su NUX real.

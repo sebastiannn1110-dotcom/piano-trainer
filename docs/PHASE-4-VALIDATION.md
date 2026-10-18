@@ -11,9 +11,9 @@ El 24 de agosto de 2026 el usuario confirmó con su NUX NPK-10 real el pipeline 
 
 ## Alcance
 
-El único modo funcional es **Aprendizaje**. Compara ataques MIDI por altura, espera indefinidamente y no penaliza tiempo. Una respuesta incorrecta conserva el objetivo; una respuesta correcta confirma visualmente y avanza.
+El comportamiento propio de Fase 4 vive en **Aprendizaje**. Compara ataques MIDI por altura, espera indefinidamente y no penaliza tiempo. Una respuesta incorrecta conserva el objetivo; una respuesta correcta confirma visualmente y avanza.
 
-Quedan expresamente fuera: ritmo, duración, early/late, BPM, metrónomo, cuantización, rubato, puntuación de velocity, biblioteca, OMR, historial persistente, gamificación y profesor IA.
+La aplicación actual incorpora además **Ritmo** como Fase 5, sin alterar este contrato. Su arquitectura, políticas y estado de validación están en [PHASE-5-VALIDATION.md](./PHASE-5-VALIDATION.md). Biblioteca, OMR, historial persistente, puntuación de velocity y fases posteriores siguen fuera.
 
 ## Arquitectura
 
@@ -48,7 +48,7 @@ Cada `PerformanceEvent` conserva ID/run/secuencia/generación, score y ExpectedE
 
 ## Política de notas y acordes
 
-- Ventana fija del acorde: **300 ms**, inclusiva en el límite.
+- Ventana configurable del acorde en Aprendizaje: **800 ms**, inclusiva en el límite y deliberadamente permisiva tras la prueba física.
 - Se abre con la primera altura esperada válida y usa timestamps MIDI.
 - El orden de las notas es libre.
 - Una nota extra suma error/extra, pero no borra matches válidos ni extiende la ventana.
@@ -136,7 +136,7 @@ La UI publica nombres españoles, símbolos y una región `aria-live`. Si el dom
 Vitest cubre, entre otros:
 
 - correcta, incorrecta, varios errores y recuperación;
-- acordes en cualquier orden, extra, ventana exacta 300/301 ms y expiración;
+- acordes en cualquier orden, extra, ventana exacta 800/801 ms y expiración;
 - timestamp MIDI distinto del timestamp de recepción;
 - Note Off, velocity cero, duplicate Note On, sustain, CC123 y reset;
 - A0/C8, unísonos y cambio de target con ID reutilizado;
@@ -234,7 +234,7 @@ Elige **Ejercicio de prueba — Do Mi Sol**. Toca **Do + Mi** casi a la vez.
 - Sol sigue esperada.
 - No avanza ni termina todavía.
 
-Sin superar aproximadamente 300 ms desde la primera nota, toca **Sol**. Las tres deben quedar verdes y debe aparecer **Ejercicio completado**.
+Sin superar aproximadamente 800 ms desde la primera nota, toca **Sol**. Las tres deben quedar verdes y debe aparecer **Ejercicio completado**.
 
 ### Caso 4 — sustain
 
@@ -250,7 +250,7 @@ Prueba además **Pausar evaluación**: las teclas físicas deben seguir moviénd
 ## Riesgos y límites pendientes
 
 - El núcleo de Fase 4 tiene validación física PASS; sólo queda pendiente revalidar con el NUX el hotfix visual de Re incorrecta durante ~500 ms.
-- La ventana inicial de acorde es 300 ms y puede ajustarse tras esa validación, sin cambiar el dominio.
+- La ventana de acorde de Aprendizaje es 800 ms; la tolerancia de spread de Ritmo es independiente y está documentada en Fase 5.
 - Durante los 180 ms verdes no se almacena play-ahead: un ataque anticipado del evento siguiente se ignora y debe reatacarse.
 - Dos notas consecutivas iguales requieren Note Off y un nuevo ataque físico.
 - Completar manualmente el último target termina el ejercicio aunque se hayan omitido eventos; el resumen `completedEvents / totalEvents` conserva la diferencia.
@@ -264,14 +264,14 @@ Prueba además **Pausar evaluación**: las teclas físicas deben seguir moviénd
 da40ca3 feat(practice): add MIDI evaluation engine
 8ba1226 test(practice): cover phase 4 evaluation flows
 0d347a9 docs(practice): record phase 4 validation
-fix(practice): keep incorrect note feedback visible (hotfix aislado)
+d35973f fix(practice): keep incorrect note feedback visible
 ```
 
 El hash del commit de documentación se informa en la entrega final porque contiene esta propia lista.
 
 ## Confirmación de alcance
 
-No se implementaron ritmo, duración, early/late, metrónomo, tempo score ni velocity score. El estado final es:
+Este documento certifica Fase 4; la entrega actual añadió únicamente Fase 5 (ritmo/duración/metrónomo/velocidad) y no implementó velocity score ni fases posteriores. El estado de Fase 4 permanece:
 
 ```text
 Fase 4 core:

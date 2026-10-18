@@ -7,7 +7,9 @@
 - **Fase 3 — validación física/visual inicial: FAILED por carga indefinida.**
 - **Fase 3 — corrección y regresión automatizada: PASS.**
 - **Fase 3 — revalidación física/visual con el NUX del usuario: PASS.**
-- **Fase 4 — AUTOMATED VALIDATION PASS; PHYSICAL VALIDATION PENDING.**
+- **Fase 4 core — PHYSICAL VALIDATION PASS.**
+- **Fase 4 hotfix incorrecta — AUTOMATED PASS; PHYSICAL REVALIDATION PENDING.**
+- **Fase 5 — AUTOMATED PASS; PHYSICAL VALIDATION PENDING.**
 
 La aprobación física previa certifica `Digital Piano` / `DREAM S.A.S.`, apertura `connected / open`, listener, Note On/Off, velocity, acordes, sustain, teclado virtual y reconexión. Históricamente Fase 3 no evaluaba lo tocado; la aplicación actual ya incorpora Fase 4, manteniendo separados el MIDI físico, la expectativa y el feedback de evaluación.
 

@@ -113,7 +113,7 @@ Regresión final de la corrección: lint/typecheck/build PASS, 275/275 pruebas V
 
 El motor se separó en `PerformanceEvaluator` puro y `PracticeController`. Consume el `MidiEvent` normalizado que `MidiController` ya publicaba síncronamente y toma `ExpectedEvent` como target; no lee React, SVG ni OSMD. `PerformanceEvent` conserva timestamps MIDI/recepción, velocity, canal, generación e IDs para métricas futuras sin acoplar IndexedDB.
 
-Política inicial auditada: acorde fijo de 300 ms gobernado por timestamp MIDI, verde 180 ms y rojo 500 ms. Note Off, velocity cero y sustain no evalúan. Una nota extra no reinicia el acorde; duplicate Note On se bloquea por canal+pitch hasta Note Off. Los contadores distinguen ataques correctos, errores, extras y ExpectedEvents únicos.
+Política original auditada: acorde fijo de 300 ms gobernado por timestamp MIDI, verde 180 ms y rojo 500 ms. Fase 5 amplió únicamente la ventana de Aprendizaje a 800 ms para hacerla permisiva; el spread rítmico vive en otra política. Note Off, velocity cero y sustain no evalúan. Una nota extra no reinicia el acorde; duplicate Note On se bloquea por canal+pitch hasta Note Off. Los contadores distinguen ataques correctos, errores, extras y ExpectedEvents únicos.
 
 Las carreras se protegen con generación y fingerprint de documento/mano/navegación/ExpectedEvent/notas. La revisión independiente encontró y se corrigieron antes del cierre: pérdida de un acierto al cambiar renderer/conexión, avance durante pausa, prioridad incorrecta del timestamp de recepción, runtime atrapado en props iniciales, rojo textual sin expiración, estado completado contradictorio y doble conteo al repetir un evento. Cada hallazgo recibió una regresión focal.
 
@@ -137,3 +137,33 @@ Arquitectura, políticas, matriz, riesgos e instrucciones físicas están en [do
 ## Límite tras el hotfix de Fase 4
 
 El núcleo de Fase 4 está aprobado físicamente. La corrección visual automatizada permanece pendiente de revalidación con el NUX real; no se afirma lo contrario. Fases posteriores deben conservar Aprendizaje sin penalización temporal.
+
+## Implementación y auditoría de Fase 5
+
+- Fases 1–3: **PHYSICAL/VISUAL VALIDATION PASS**.
+- Fase 4 core: **CORE PHYSICAL VALIDATION PASS**.
+- Hotfix incorrecta de Fase 4: **AUTOMATED PASS · PHYSICAL REVALIDATION PENDING**.
+- Fase 5: **AUTOMATED PASS · PHYSICAL VALIDATION PENDING**.
+
+Se mantuvo `PracticeController` como estrategia exclusiva de Aprendizaje y se añadió `RhythmPracticeController` detrás de `PracticeRuntimeController`; cambiar de modo detiene una estrategia antes de iniciar la otra y reinicia posición sin recargar MusicXML ni desconectar MIDI. Las preferencias viven en una key propia y las escrituras se serializan para evitar que un slider rápido termine persistiendo un valor antiguo.
+
+`PracticeClock` es timer-free y usa una fuente monotónica inyectable. Un solo wake de aplicación publica UI, procesa misses, mueve el cursor y alimenta el lookahead de Web Audio. La revisión independiente encontró y corrigió antes del cierre: tempo futuro aplicado retroactivamente, firma inicial tomada de un compás posterior, beat final ficticio, CC64 previo al primer ataque descartado, velocity-zero que no liberaba el latch del controlador, duración pendiente tras reset/disconnect, settings pausados sin rehidratar notas evaluadas, autoscroll que sólo comprobaba viewport pero no clipping interno, unísonos contados dos veces, cierre prematuro de la última ventana/duración, política de duración obsoleta tras cambiar preset en pausa y una carrera Start/Stop durante `AudioContext.resume()`.
+
+El timeline integra mapas de tempo, cambios dentro de duraciones, 25–150%, compases, count-in y ties. Pitch/timing/duración son contratos independientes. Los presets centralizan tolerancia temporal, asociación, spread y ratios; los límites exactos y +1 ms están probados para los tres niveles. Una cola silenciosa separa final visual de final evaluable, por lo que no adelanta misses ni recorta un release posterior a la barra final. `DurationTracker` mide key y sounding, usa sustain efectivo y aborta reset, desconexión o Stop sin fabricar releases.
+
+El metrónomo crea un único `AudioContext` lazy desde gesto de usuario, genera clicks locales diferenciados y no crea timers propios. Libera el contexto al desmontar, puede recrearlo tras el rehearsal de Strict Mode y rechaza un `resume()` obsoleto. La prueba `next dev`/Strict Mode verifica un solo contexto, un solo tick y un solo avance para un beat falso; el test de background demuestra que el dominio recupera posición por tiempo monotónico y no por cantidad de callbacks.
+
+La UI separa Notas/Ritmo/Duración, anuncia early/late/missed/chord spread/duración en español y conserva claro/oscuro/forced-colors. Axe halló 4,48:1 en el subtítulo seleccionado; se elevó el contraste y las pasadas finales quedaron limpias.
+
+Regresión final:
+
+```text
+lint/typecheck/build: PASS
+Vitest unidad/integración: 37 archivos, 448/448 PASS
+Playwright producción: 10/10 PASS
+Playwright next dev/Strict Mode: 2/2 PASS
+Axe WCAG 2 A/AA: PASS
+coverage: 88.86% statements · 79.94% branches · 93.25% functions · 88.99% lines
+```
+
+La especificación completa, fórmulas, matriz y prueba física están en [docs/PHASE-5-VALIDATION.md](./docs/PHASE-5-VALIDATION.md). No se implementó ninguna funcionalidad posterior a Fase 5.

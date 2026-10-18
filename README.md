@@ -1,6 +1,6 @@
 # Piano Trainer
 
-Aplicación local de aprendizaje de piano optimizada para un NUX NPK-10 por USB MIDI. Esta entrega cubre exclusivamente las fases 0–4: base técnica, Web MIDI, teclado virtual, pentagrama MusicXML interactivo y evaluación de notas/acordes en Modo Aprendizaje. No incluye ritmo, duración, puntuación temporal, biblioteca, OMR ni profesor IA.
+Aplicación local de aprendizaje de piano optimizada para un NUX NPK-10 por USB MIDI. Esta entrega cubre exclusivamente las fases 0–5: base técnica, Web MIDI, teclado virtual, pentagrama MusicXML interactivo, Modo Aprendizaje y Modo Ritmo con duración, metrónomo y velocidad. No incluye Modo Interpretación, biblioteca, OMR, historial avanzado ni profesor IA.
 
 ## Qué funciona
 
@@ -22,10 +22,17 @@ Aplicación local de aprendizaje de piano optimizada para un NUX NPK-10 por USB 
 - Timeline `ExpectedEvent[]` renderer-independent que agrupa acordes y alimenta el evaluador sin leer SVG.
 - Importación segura `.musicxml`/`.xml`, ejercicios originales incluidos y preservación transaccional del score anterior ante error.
 - `PerformanceEvaluator` puro para ataques MIDI y `PracticeController` protegido por generaciones para feedback, pausa, reinicio y autoavance.
-- Notas incorrectas en rojo sin avance; notas correctas en verde con autoavance; acordes parciales en orden libre dentro de 300 ms.
+- Notas incorrectas en rojo sin avance; notas correctas en verde con autoavance; acordes de Aprendizaje progresivos y configurables dentro de 800 ms.
 - Note Off, velocity cero y sustain no generan intentos; duplicados físicos se ignoran hasta el reataque.
 - Contadores en memoria para aciertos, errores, extras, eventos completados y precisión.
 - Feedback por cabeza de nota en OSMD sin rerenderizar la partitura y actualización diferencial por tecla en el piano virtual.
+- Estrategias aisladas `Aprendizaje | Ritmo`: Aprendizaje espera sin penalizar; Ritmo avanza por un reloj monotónico aunque no se toque.
+- Timeline por mapa de tempo MusicXML, velocidad persistente 25–150%, count-in de un compás y cursor/scroll automáticos sin rerender OSMD por beat.
+- Metrónomo Web Audio offline con un solo scheduler, acento de compás y volumen persistente.
+- Evaluación separada de pitch y timing (`early/onTime/late/missed`), presets Principiante/Normal/Estricto y chord spread propio de Ritmo.
+- Duración física y sounding separadas; sustain previo o posterior al ataque prolonga la medición efectiva hasta liberar el pedal.
+- Cola final silenciosa para respetar la última ventana/duración y unísonos multivoz resueltos por una sola tecla física.
+- Puntajes independientes de Notas, Ritmo y Duración, más feedback y resumen en español.
 
 La aplicación no envía MIDI, no escucha salidas y no usa SysEx.
 
@@ -60,9 +67,10 @@ src/features/score/domain            Modelo musical, tiempo, timeline y navegaci
 src/features/score/infrastructure    Parser/validador y adaptador OSMD aislado
 src/features/score/application       Sesión de práctica, catálogo y preferencias
 src/features/score/ui                Pentagrama, controles e integración expected
-src/features/practice/domain         Evaluación pura, resultados y PerformanceEvent
-src/features/practice/application    Orquestación, métricas, timers y autoavance
-src/features/practice/ui             Modo Aprendizaje y feedback accesible
+src/features/practice/domain         Pitch, timing, duración, timeline y políticas
+src/features/practice/application    Modos, PracticeClock, orquestación y métricas
+src/features/practice/infrastructure Metrónomo Web Audio local
+src/features/practice/ui             Controles, transporte y feedback accesible
 src/core/storage                     Repositorio y schema de IndexedDB
 public/scores                        Fixtures y ejercicios MusicXML originales
 e2e                                 Flujos completos de navegador
@@ -86,9 +94,11 @@ La regresión completa se ejecuta con `npm run test:regression`.
 
 Las pruebas de navegador usan una implementación Web MIDI inyectada que comienza en el estado real `connected / closed` y sólo entrega eventos después de `open()`. Con el NUX físico quedaron validadas las Fases 1–3: USB, ALSA, descubrimiento Web MIDI, apertura real, listener, eventos, acordes, sustain, teclado virtual, reconexión y pentagrama. La evidencia MIDI está en [docs/MIDI-VALIDATION.md](./docs/MIDI-VALIDATION.md).
 
-Estado tras el hotfix: 317 pruebas Vitest en 27 archivos, 9 flujos Playwright de producción y 1 flujo `next dev`/Strict Mode, todos aprobados. La cobertura V8 es 88.14% de statements, 78.63% de branches, 93.61% de funciones y 88.23% de líneas. Fases 1–3 tienen validación física/visual PASS; el núcleo de Fase 4 tiene validación física PASS; el hotfix visual de nota incorrecta tiene validación automatizada PASS y revalidación física pendiente.
+Estado de Fase 5: la regresión automatizada completa está documentada en [PHASE-5-VALIDATION.md](./docs/PHASE-5-VALIDATION.md). Fases 1–3 tienen validación física/visual PASS; el núcleo de Fase 4 tiene validación física PASS; su hotfix visual incorrecto tiene revalidación física pendiente; Fase 5 tiene validación automatizada PASS y validación física pendiente.
 
-Para verificar la Fase 2 con el piano físico, sigue [la secuencia exacta de validación](./docs/PHASE-2-VALIDATION.md). La evidencia de Fase 3 está en [PHASE-3-VALIDATION.md](./docs/PHASE-3-VALIDATION.md). Para aprobar físicamente notas, acordes, sustain y autoavance de Fase 4, usa [PHASE-4-VALIDATION.md](./docs/PHASE-4-VALIDATION.md).
+Resultado final de Fase 5: lint/typecheck/build PASS; 448/448 pruebas Vitest, 10/10 Playwright de producción y 2/2 Playwright `next dev`/Strict Mode PASS. Cobertura V8 global: 88.86% statements, 79.94% branches, 93.25% functions y 88.99% lines.
+
+Para verificar la Fase 2 con el piano físico, sigue [la secuencia exacta de validación](./docs/PHASE-2-VALIDATION.md). La evidencia de Fase 3 está en [PHASE-3-VALIDATION.md](./docs/PHASE-3-VALIDATION.md). Para el hotfix y Aprendizaje usa [PHASE-4-VALIDATION.md](./docs/PHASE-4-VALIDATION.md); para Ritmo al 50% con metrónomo usa [PHASE-5-VALIDATION.md](./docs/PHASE-5-VALIDATION.md).
 
 ## Privacidad
 
