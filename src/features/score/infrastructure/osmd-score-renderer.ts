@@ -32,6 +32,7 @@ const CORRECT_ACCENT = "#11855F";
 const MAX_CURSOR_STEPS = 100_000;
 const LIGHT_MUSIC_COLOR = "#1D1D1F";
 const DARK_MUSIC_COLOR = "#F5F5F7";
+const CURSOR_VIEWPORT_MARGIN_PX = 24;
 
 type OsmdConstructor = typeof OpenSheetMusicDisplay;
 
@@ -272,6 +273,52 @@ function setNoteheadColor(notehead: SVGGElement, color: string): void {
       element.setAttribute("stroke", color);
     }
   }
+}
+
+/**
+ * Keeps clock-driven navigation visible without asking OSMD to render again.
+ * The browser performs a nearest-edge smooth scroll only after the cursor has
+ * actually left the viewport; reduced-motion preferences are respected.
+ */
+export function keepScoreCursorVisible(cursorElement: HTMLElement): boolean {
+  if (!cursorElement.isConnected || typeof window === "undefined") {
+    return false;
+  }
+  const rect = cursorElement.getBoundingClientRect();
+  let outsideVisibleArea =
+    rect.bottom < CURSOR_VIEWPORT_MARGIN_PX ||
+    rect.top > window.innerHeight - CURSOR_VIEWPORT_MARGIN_PX ||
+    rect.right < CURSOR_VIEWPORT_MARGIN_PX ||
+    rect.left > window.innerWidth - CURSOR_VIEWPORT_MARGIN_PX;
+  let ancestor = cursorElement.parentElement;
+  while (!outsideVisibleArea && ancestor !== null) {
+    const style = window.getComputedStyle(ancestor);
+    const clipsX = /(auto|scroll|hidden|clip)/.test(style.overflowX);
+    const clipsY = /(auto|scroll|hidden|clip)/.test(style.overflowY);
+    if (clipsX || clipsY) {
+      const ancestorRect = ancestor.getBoundingClientRect();
+      outsideVisibleArea =
+        (clipsX &&
+          (rect.right < ancestorRect.left + CURSOR_VIEWPORT_MARGIN_PX ||
+            rect.left > ancestorRect.right - CURSOR_VIEWPORT_MARGIN_PX)) ||
+        (clipsY &&
+          (rect.bottom < ancestorRect.top + CURSOR_VIEWPORT_MARGIN_PX ||
+            rect.top > ancestorRect.bottom - CURSOR_VIEWPORT_MARGIN_PX));
+    }
+    ancestor = ancestor.parentElement;
+  }
+  if (!outsideVisibleArea) {
+    return false;
+  }
+  const reducedMotion = window.matchMedia?.(
+    "(prefers-reduced-motion: reduce)",
+  ).matches ?? false;
+  cursorElement.scrollIntoView({
+    behavior: reducedMotion ? "auto" : "smooth",
+    block: "nearest",
+    inline: "nearest",
+  });
+  return true;
 }
 
 export class OsmdScoreRenderer implements ScoreRenderer {
@@ -724,6 +771,7 @@ export class OsmdScoreRenderer implements ScoreRenderer {
     }
     this.osmd.FollowCursor = true;
     cursor.show();
+    keepScoreCursorVisible(cursor.cursorElement);
     return true;
   }
 

@@ -7,6 +7,12 @@ import {
 
 interface DevScoreMidiTestApi {
   emit(data: readonly number[]): void;
+  advance(milliseconds: number): void;
+  snapshot(): {
+    readonly audioContextCount: number;
+    readonly audioResumeCount: number;
+    readonly audioFrequencies: readonly number[];
+  };
 }
 
 const SCORE_TITLE = "Ejercicio de prueba — Do Re Mi";
@@ -15,6 +21,93 @@ const PREPARATION_TEXT = /Descargando la partitura|Validando la partitura|Interp
 
 async function installDevScoreMidiMock(page: Page): Promise<void> {
   await page.addInitScript(() => {
+    let monotonicNow = 20_000;
+    let audioContextCount = 0;
+    let audioResumeCount = 0;
+    const audioFrequencies: number[] = [];
+    Object.defineProperty(performance, "now", {
+      configurable: true,
+      value: () => monotonicNow,
+    });
+
+    class FakeAudioParam {
+      constructor(private readonly capture?: (value: number) => void) {}
+
+      setValueAtTime(value: number): this {
+        this.capture?.(value);
+        return this;
+      }
+
+      linearRampToValueAtTime(): this {
+        return this;
+      }
+
+      exponentialRampToValueAtTime(): this {
+        return this;
+      }
+    }
+
+    class FakeOscillator {
+      readonly frequency = new FakeAudioParam((value) => {
+        audioFrequencies.push(value);
+      });
+      type: OscillatorType = "sine";
+      onended: (() => void) | null = null;
+
+      connect(): undefined {
+        return undefined;
+      }
+
+      disconnect(): void {}
+      start(): void {}
+      stop(): void {}
+    }
+
+    class FakeGain {
+      readonly gain = new FakeAudioParam();
+
+      connect(): undefined {
+        return undefined;
+      }
+
+      disconnect(): void {}
+    }
+
+    class FakeAudioContext {
+      readonly destination = {};
+      state = "suspended";
+
+      constructor() {
+        audioContextCount += 1;
+      }
+
+      get currentTime(): number {
+        return monotonicNow / 1_000;
+      }
+
+      createOscillator(): FakeOscillator {
+        return new FakeOscillator();
+      }
+
+      createGain(): FakeGain {
+        return new FakeGain();
+      }
+
+      async resume(): Promise<void> {
+        audioResumeCount += 1;
+        this.state = "running";
+      }
+
+      async close(): Promise<void> {
+        this.state = "closed";
+      }
+    }
+
+    Object.defineProperty(globalThis, "AudioContext", {
+      configurable: true,
+      value: FakeAudioContext,
+    });
+
     class FakeMidiInput extends EventTarget {
       readonly id = "phase4-dev-digital-piano";
       readonly name = "Digital Piano";
@@ -39,6 +132,10 @@ async function installDevScoreMidiMock(page: Page): Promise<void> {
           configurable: false,
           enumerable: true,
           value: Uint8Array.from(data),
+        });
+        Object.defineProperty(event, "timeStamp", {
+          configurable: true,
+          value: monotonicNow,
         });
         this.dispatchEvent(event);
       }
@@ -101,6 +198,16 @@ async function installDevScoreMidiMock(page: Page): Promise<void> {
       emit(data) {
         input.emit(data);
       },
+      advance(milliseconds) {
+        monotonicNow += milliseconds;
+      },
+      snapshot() {
+        return {
+          audioContextCount,
+          audioResumeCount,
+          audioFrequencies: [...audioFrequencies],
+        };
+      },
     };
     Object.defineProperty(window, "__devScoreMidiTest", {
       configurable: true,
@@ -118,6 +225,21 @@ async function emitMidi(page: Page, data: readonly number[]): Promise<void> {
     ).__devScoreMidiTest;
     api.emit(packet);
   }, data);
+}
+
+async function advanceDevRhythmTime(
+  page: Page,
+  milliseconds: number,
+): Promise<void> {
+  await page.evaluate((amount) => {
+    const api = (
+      window as unknown as {
+        readonly __devScoreMidiTest: DevScoreMidiTestApi;
+      }
+    ).__devScoreMidiTest;
+    api.advance(amount);
+  }, milliseconds);
+  await page.waitForTimeout(75);
 }
 
 function pianoKey(page: Page, midiNumber: number) {
@@ -314,4 +436,58 @@ test("loads the real built-in score through next dev Strict Mode", async ({
     path: testInfo.outputPath("score-dev-ready.png"),
     fullPage: true,
   });
+});
+
+test("owns one rhythm clock and one metronome through next dev Strict Mode", async ({
+  page,
+}) => {
+  test.slow();
+  const pageErrors: string[] = [];
+  await installDevScoreMidiMock(page);
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.goto("/");
+
+  await page.getByLabel("Ejercicio MusicXML").selectOption("do-re-mi");
+  const renderer = page.getByTestId("score-renderer");
+  await expect(renderer).toHaveAttribute("data-render-state", "ready", {
+    timeout: 30_000,
+  });
+  await page.getByRole("button", { name: "Permitir acceso MIDI" }).click();
+  await expect(page.getByText("Piano conectado")).toBeVisible();
+
+  await page.getByRole("radio", { name: /Ritmo/ }).click();
+  await page.getByRole("checkbox", { name: /Cuenta de entrada/ }).uncheck();
+  await page.getByRole("checkbox", { name: "Metrónomo" }).check();
+  const rhythm = page.getByTestId("rhythm-practice-status");
+  await page.getByRole("button", { name: "Iniciar ritmo" }).click();
+  await expect(rhythm).toHaveAttribute("data-transport-state", "running");
+  await expect(rhythm).toHaveAttribute("data-metronome-tick-count", "1");
+  await expect(page.getByTestId("score-expected-summary")).toContainText("C4");
+
+  await advanceDevRhythmTime(page, 750);
+  await expect(rhythm).toHaveAttribute("data-metronome-tick-count", "2");
+  await expect(page.getByTestId("score-expected-summary")).toContainText("D4");
+  await expect(page.getByTestId("rhythm-missed-notes")).toHaveText("1");
+
+  await page.getByRole("button", { name: "Pausar" }).click();
+  const pausedBeat = await rhythm.getAttribute("data-musical-beat");
+  await advanceDevRhythmTime(page, 5_000);
+  await expect(rhythm).toHaveAttribute("data-metronome-tick-count", "2");
+  await expect(rhythm).toHaveAttribute(
+    "data-musical-beat",
+    pausedBeat ?? "1.000",
+  );
+
+  const mock = await page.evaluate(() => {
+    const api = (
+      window as unknown as {
+        readonly __devScoreMidiTest: DevScoreMidiTestApi;
+      }
+    ).__devScoreMidiTest;
+    return api.snapshot();
+  });
+  expect(mock.audioContextCount).toBe(1);
+  expect(mock.audioResumeCount).toBe(1);
+  expect(mock.audioFrequencies).toEqual([1_600, 1_000]);
+  expect(pageErrors).toEqual([]);
 });

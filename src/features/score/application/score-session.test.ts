@@ -281,6 +281,25 @@ describe("ScoreSession", () => {
     expect(session.getSnapshot().navigationRevision).toBe(initialRevision + 3);
   });
 
+  it("moves the rhythm playhead by index without republishing the same event", async () => {
+    const session = new ScoreSession(dependencies());
+    await loadDefault(session);
+    const initialRevision = session.getSnapshot().navigationRevision;
+
+    session.goToExpectedEventIndex(0);
+    expect(session.getSnapshot().navigationRevision).toBe(initialRevision);
+
+    session.goToExpectedEventIndex(2);
+    expect(session.getSnapshot()).toMatchObject({
+      navigationRevision: initialRevision + 1,
+      position: { eventIndex: 2 },
+      expectedEvent: { midiNumbers: [64] },
+    });
+
+    session.goToExpectedEventIndex(2);
+    expect(session.getSnapshot().navigationRevision).toBe(initialRevision + 1);
+  });
+
   it("filters focus by correctable staff hand metadata", async () => {
     const saved: ScorePreferences = {
       zoom: 100,

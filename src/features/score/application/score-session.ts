@@ -25,6 +25,7 @@ import {
   filterExpectedTimelineByHand,
   getExpectedEventAtPosition,
   moveToMeasure,
+  moveToExpectedEventIndex,
   moveToNextExpectedEvent,
   moveToNextMeasure,
   moveToPreviousExpectedEvent,
@@ -450,6 +451,26 @@ export class ScoreSession {
     this.move((document, timeline) =>
       moveToMeasure(document.score, timeline, measureIndex),
     );
+  }
+
+  /**
+   * Moves the imperative playhead to one timeline event. Unlike manual
+   * navigation commands this is idempotent so a clock wake-up cannot publish
+   * the same cursor position repeatedly.
+   */
+  goToExpectedEventIndex(eventIndex: number): void {
+    if (this.disposed || !this.started) {
+      return;
+    }
+    const timeline = this.snapshot.visibleTimeline;
+    const position = moveToExpectedEventIndex(timeline, eventIndex);
+    if (
+      position?.eventId === this.snapshot.position?.eventId &&
+      position?.eventIndex === this.snapshot.position?.eventIndex
+    ) {
+      return;
+    }
+    this.publishNavigation(timeline, position);
   }
 
   togglePlayback(): void {

@@ -414,7 +414,7 @@ describe("PracticeController", () => {
     current.emit([0x90, 60, 70]);
     expect(current.practice.getSnapshot().correctMidiNumbers).toEqual([60]);
 
-    current.time.advance(300);
+    current.time.advance(800);
     expect(current.practice.getSnapshot().correctMidiNumbers).toEqual([60]);
     current.time.advance(1);
     expect(current.practice.getSnapshot()).toMatchObject({

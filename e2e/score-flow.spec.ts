@@ -3,12 +3,25 @@ import { expect, test, type Page } from "@playwright/test";
 
 interface ScoreMidiTestApi {
   emit(data: readonly number[]): void;
+  advance(milliseconds: number): void;
+  snapshot(): {
+    readonly now: number;
+    readonly audioContextCount: number;
+    readonly audioResumeCount: number;
+    readonly audioFrequencies: readonly number[];
+  };
 }
 
 interface AttackObservation {
   readonly keyPhysical: string | null;
   readonly keyFeedback: string | null;
   readonly keyBackgroundColor: string | null;
+  readonly releasedKeyPhysical: string | null;
+  readonly releasedKeyFeedback: string | null;
+  readonly releasedKeyRole: string | null;
+  readonly releasedKeyAccessibleName: string | null;
+  readonly releasedKeyBackgroundColor: string | null;
+  readonly releasedKeyDarkBackgroundColor: string | null;
   readonly practiceFeedback: string | null;
   readonly practiceText: string;
   readonly positionText: string;
@@ -29,6 +42,93 @@ const GRAND_STAFF_TITLE = "Gran pentagrama — Manos separadas";
 
 async function installScoreMidiMock(page: Page): Promise<void> {
   await page.addInitScript(() => {
+    let monotonicNow = 10_000;
+    let audioContextCount = 0;
+    let audioResumeCount = 0;
+    const audioFrequencies: number[] = [];
+    Object.defineProperty(performance, "now", {
+      configurable: true,
+      value: () => monotonicNow,
+    });
+
+    class FakeAudioParam {
+      constructor(private readonly capture?: (value: number) => void) {}
+
+      setValueAtTime(value: number): this {
+        this.capture?.(value);
+        return this;
+      }
+
+      linearRampToValueAtTime(): this {
+        return this;
+      }
+
+      exponentialRampToValueAtTime(): this {
+        return this;
+      }
+    }
+
+    class FakeOscillator {
+      readonly frequency = new FakeAudioParam((value) => {
+        audioFrequencies.push(value);
+      });
+      type: OscillatorType = "sine";
+      onended: (() => void) | null = null;
+
+      connect(): undefined {
+        return undefined;
+      }
+
+      disconnect(): void {}
+      start(): void {}
+      stop(): void {}
+    }
+
+    class FakeGain {
+      readonly gain = new FakeAudioParam();
+
+      connect(): undefined {
+        return undefined;
+      }
+
+      disconnect(): void {}
+    }
+
+    class FakeAudioContext {
+      readonly destination = {};
+      state = "suspended";
+
+      constructor() {
+        audioContextCount += 1;
+      }
+
+      get currentTime(): number {
+        return monotonicNow / 1_000;
+      }
+
+      createOscillator(): FakeOscillator {
+        return new FakeOscillator();
+      }
+
+      createGain(): FakeGain {
+        return new FakeGain();
+      }
+
+      async resume(): Promise<void> {
+        audioResumeCount += 1;
+        this.state = "running";
+      }
+
+      async close(): Promise<void> {
+        this.state = "closed";
+      }
+    }
+
+    Object.defineProperty(globalThis, "AudioContext", {
+      configurable: true,
+      value: FakeAudioContext,
+    });
+
     class FakeMidiInput extends EventTarget {
       readonly id = "score-digital-piano";
       readonly name = "Digital Piano";
@@ -53,6 +153,10 @@ async function installScoreMidiMock(page: Page): Promise<void> {
           configurable: false,
           enumerable: true,
           value: Uint8Array.from(data),
+        });
+        Object.defineProperty(event, "timeStamp", {
+          configurable: true,
+          value: monotonicNow,
         });
         this.dispatchEvent(event);
       }
@@ -115,6 +219,17 @@ async function installScoreMidiMock(page: Page): Promise<void> {
       emit(data) {
         input.emit(data);
       },
+      advance(milliseconds) {
+        monotonicNow += milliseconds;
+      },
+      snapshot() {
+        return {
+          now: monotonicNow,
+          audioContextCount,
+          audioResumeCount,
+          audioFrequencies: [...audioFrequencies],
+        };
+      },
     };
     Object.defineProperty(window, "__scoreMidiTest", {
       configurable: true,
@@ -146,10 +261,12 @@ async function emitAttackAndObserve(
       const api = (
         window as unknown as { readonly __scoreMidiTest: ScoreMidiTestApi }
       ).__scoreMidiTest;
+      const settleUi = () =>
+        new Promise<void>((resolve) => {
+          window.setTimeout(() => requestAnimationFrame(() => resolve()), 0);
+        });
       api.emit([0x90, note, attackVelocity]);
-      await new Promise<void>((resolve) => {
-        window.setTimeout(() => requestAnimationFrame(() => resolve()), 0);
-      });
+      await settleUi();
 
       const key = document.querySelector<HTMLElement>(
         `[data-midi-note="${String(note)}"]`,
@@ -173,10 +290,69 @@ async function emitAttackAndObserve(
       };
 
       api.emit([0x80, note, 0]);
-      return observation;
+      await settleUi();
+      const releasedKey = document.querySelector<HTMLElement>(
+        `[data-midi-note="${String(note)}"]`,
+      );
+      const releasedKeyBackgroundColor =
+        releasedKey === null
+          ? null
+          : globalThis.getComputedStyle(releasedKey).backgroundColor;
+      const previousTheme = document.documentElement.dataset.theme;
+      document.documentElement.dataset.theme = "dark";
+      const releasedKeyDarkBackgroundColor =
+        releasedKey === null
+          ? null
+          : globalThis.getComputedStyle(releasedKey).backgroundColor;
+      if (previousTheme === undefined) {
+        delete document.documentElement.dataset.theme;
+      } else {
+        document.documentElement.dataset.theme = previousTheme;
+      }
+
+      return {
+        ...observation,
+        releasedKeyPhysical: releasedKey?.dataset.physical ?? null,
+        releasedKeyFeedback: releasedKey?.dataset.feedback ?? null,
+        releasedKeyRole: releasedKey?.getAttribute("role") ?? null,
+        releasedKeyAccessibleName:
+          releasedKey?.getAttribute("aria-label") ?? null,
+        releasedKeyBackgroundColor,
+        releasedKeyDarkBackgroundColor,
+      };
     },
     { note: midiNumber, attackVelocity: velocity },
   );
+}
+
+async function emitScoreMidi(page: Page, data: readonly number[]): Promise<void> {
+  await page.evaluate((packet) => {
+    const api = (
+      window as unknown as { readonly __scoreMidiTest: ScoreMidiTestApi }
+    ).__scoreMidiTest;
+    api.emit(packet);
+  }, data);
+}
+
+async function advanceRhythmTime(page: Page, milliseconds: number): Promise<void> {
+  await page.evaluate((amount) => {
+    const api = (
+      window as unknown as { readonly __scoreMidiTest: ScoreMidiTestApi }
+    ).__scoreMidiTest;
+    api.advance(amount);
+  }, milliseconds);
+  // The production controller deliberately uses one low-cadence wake loop;
+  // musical time itself comes from the fake monotonic source above.
+  await page.waitForTimeout(75);
+}
+
+async function scoreMidiSnapshot(page: Page) {
+  return page.evaluate(() => {
+    const api = (
+      window as unknown as { readonly __scoreMidiTest: ScoreMidiTestApi }
+    ).__scoreMidiTest;
+    return api.snapshot();
+  });
 }
 
 async function performChordPracticeSequence(
@@ -230,7 +406,7 @@ async function performChordPracticeSequence(
     const extraF = await attack(65);
     // Finish the remaining chord attacks in one browser task. The preceding
     // observations already prove partial and extra-note UI, while keeping E-G
-    // together avoids spending the real 300 ms chord window on test polling.
+    // together avoids spending the real 800 ms learning chord window on test polling.
     api.emit([0x90, 64, 82]);
     api.emit([0x80, 64, 0]);
     const complete = await attack(67);
@@ -248,6 +424,15 @@ function practiceMetric(page: Page, label: string) {
     .locator("dl > div")
     .filter({ has: page.getByText(label, { exact: true }) })
     .locator("dd");
+}
+
+async function waitForHydratedWorkspace(page: Page): Promise<void> {
+  // The score controls are present in the server-rendered HTML before their
+  // React handlers are attached. A MIDI status transition is the observable
+  // signal that client hydration and the first workspace effect have run.
+  await expect(
+    page.getByText("Comprobando este navegador", { exact: true }),
+  ).toHaveCount(0);
 }
 
 async function connectScoreMidi(page: Page): Promise<void> {
@@ -283,6 +468,7 @@ async function selectBuiltInScore(
   id: "do-re-mi" | "do-mi-sol",
   title: string,
 ): Promise<void> {
+  await waitForHydratedWorkspace(page);
   const selector = page.getByLabel("Ejercicio MusicXML");
   await selector.selectOption(id);
   await expect(selector).toHaveValue(id);
@@ -343,6 +529,7 @@ test("opens the OSMD score, preserves manual navigation, and rejects a wrong MID
   ).toHaveCount(0);
   await expect(page.getByTestId("score-renderer")).toHaveCount(0);
 
+  await waitForHydratedWorkspace(page);
   await selector.selectOption("do-re-mi");
   await expect(page.getByTestId("score-expected-summary")).toContainText("C4");
   await expect(
@@ -452,35 +639,16 @@ test("evaluates wrong and correct notes, pauses safely, restarts, and completes 
   expect(wrongD.practiceText).toContain("Tocaste Re (D4)");
   expect(wrongD.practiceText).toContain("se esperaba Do (C4)");
   expect(wrongD.positionText).toContain("evento 1 de 5");
-  await expect(pianoKey(page, 62)).toHaveAttribute("data-physical", "idle");
-  await expect(pianoKey(page, 62)).toHaveAttribute(
-    "data-feedback",
-    "incorrect",
-  );
-  await expect(pianoKey(page, 62)).toHaveAttribute("role", "img");
-  await expect(pianoKey(page, 62)).toHaveAccessibleName(
+  expect(wrongD).toMatchObject({
+    releasedKeyPhysical: "idle",
+    releasedKeyFeedback: "incorrect",
+    releasedKeyRole: "img",
+    releasedKeyBackgroundColor: "rgb(196, 55, 69)",
+    releasedKeyDarkBackgroundColor: "rgb(196, 55, 69)",
+  });
+  expect(wrongD.releasedKeyAccessibleName).toMatch(
     /Re \(D4\).*incorrecta/i,
   );
-  await expect
-    .poll(() =>
-      pianoKey(page, 62).evaluate(
-        (key) => globalThis.getComputedStyle(key).backgroundColor,
-      ),
-    )
-    .toBe("rgb(196, 55, 69)");
-  await page.evaluate(() => {
-    document.documentElement.dataset.theme = "dark";
-  });
-  await expect
-    .poll(() =>
-      pianoKey(page, 62).evaluate(
-        (key) => globalThis.getComputedStyle(key).backgroundColor,
-      ),
-    )
-    .toBe("rgb(196, 55, 69)");
-  await page.evaluate(() => {
-    document.documentElement.dataset.theme = "light";
-  });
   await expect(pianoKey(page, 60)).toHaveAttribute("data-expected", "true");
   await expect(page.getByTestId("practice-correct-attempts")).toHaveText("0");
   await expect(page.getByTestId("practice-incorrect-attempts")).toHaveText("1");
@@ -633,6 +801,125 @@ test("keeps chord progress through an extra note, completes once, and passes Axe
     .withTags(["wcag2a", "wcag2aa"])
     .analyze();
   expect(accessibility.violations).toEqual([]);
+});
+
+test("runs Rhythm from count-in to deterministic early, late and missed results", async ({
+  page,
+}) => {
+  test.slow();
+  await installScoreMidiMock(page);
+  await page.goto("/");
+  await selectBuiltInScore(page, "do-re-mi", DEFAULT_SCORE_TITLE);
+  await connectScoreMidi(page);
+
+  await page.getByRole("radio", { name: /Ritmo/ }).click();
+  const rhythm = page.getByTestId("rhythm-practice-status");
+  await expect(rhythm).toBeVisible();
+  await expect(page.getByTestId("practice-status")).toHaveCount(0);
+  await expect(page.getByLabel("Tempo de práctica")).toContainText(
+    "Tempo original 80 BPM",
+  );
+  await page.getByRole("button", { name: "50%" }).click();
+  await expect(page.getByRole("slider", { name: "Velocidad de práctica" })).toHaveValue("50");
+  await expect(page.getByLabel("Tempo de práctica")).toContainText(
+    "Tempo efectivo 40 BPM",
+  );
+  await page.getByRole("checkbox", { name: "Metrónomo" }).check();
+
+  const accessibility = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa"])
+    .analyze();
+  expect(accessibility.violations).toEqual([]);
+  await page.getByRole("button", { name: "Activar modo oscuro" }).click();
+  const darkAccessibility = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa"])
+    .analyze();
+  expect(darkAccessibility.violations).toEqual([]);
+  await page.getByRole("button", { name: "Activar modo claro" }).click();
+
+  await page.getByRole("button", { name: "Iniciar ritmo" }).click();
+  await expect(rhythm).toHaveAttribute("data-transport-state", "count-in");
+  await expect(rhythm).toHaveAttribute("data-count-in-remaining", "4");
+  await expect(rhythm).toHaveAttribute("data-metronome-accent", "true");
+
+  for (const remaining of [3, 2, 1]) {
+    await advanceRhythmTime(page, 1_500);
+    await expect(rhythm).toHaveAttribute(
+      "data-count-in-remaining",
+      String(remaining),
+    );
+  }
+  await advanceRhythmTime(page, 1_500);
+  await expect(rhythm).toHaveAttribute("data-transport-state", "running");
+  await expect(page.getByTestId("score-expected-summary")).toContainText("C4");
+  await expect(rhythm).toHaveAttribute("data-metronome-tick-count", "5");
+
+  await page.getByRole("button", { name: "Pausar" }).click();
+  const pausedBeat = await rhythm.getAttribute("data-musical-beat");
+  await advanceRhythmTime(page, 5_000);
+  await expect(rhythm).toHaveAttribute("data-transport-state", "paused");
+  await expect(rhythm).toHaveAttribute(
+    "data-musical-beat",
+    pausedBeat ?? "0.000",
+  );
+  await expect(page.getByTestId("rhythm-missed-notes")).toHaveText("0");
+  await page.getByRole("button", { name: "Reanudar" }).click();
+
+  await emitScoreMidi(page, [0x90, 60, 90]);
+  await expect(page.getByTestId("rhythm-feedback")).toContainText(
+    "Do (C4) correcta y a tiempo",
+  );
+
+  await advanceRhythmTime(page, 1_250);
+  await emitScoreMidi(page, [0x80, 60, 0]);
+  await emitScoreMidi(page, [0x90, 62, 91]);
+  await expect(page.getByTestId("rhythm-feedback")).toContainText(
+    "Re (D4) correcta, pero anticipada 250 ms",
+  );
+
+  await advanceRhythmTime(page, 1_500);
+  await emitScoreMidi(page, [0x80, 62, 0]);
+  await advanceRhythmTime(page, 250);
+  await emitScoreMidi(page, [0x90, 64, 92]);
+  await expect(page.getByTestId("rhythm-feedback")).toContainText(
+    "Mi (E4) correcta y a tiempo",
+  );
+
+  await advanceRhythmTime(page, 1_500);
+  await emitScoreMidi(page, [0x80, 64, 0]);
+  await advanceRhythmTime(page, 250);
+  await emitScoreMidi(page, [0x90, 65, 93]);
+  await expect(page.getByTestId("rhythm-feedback")).toContainText(
+    "Fa (F4) correcta, pero tarde 250 ms",
+  );
+
+  await advanceRhythmTime(page, 1_500);
+  await emitScoreMidi(page, [0x80, 65, 0]);
+  await advanceRhythmTime(page, 101);
+  await expect(page.getByTestId("rhythm-feedback")).toContainText(
+    "Nota omitida: Sol (G4)",
+  );
+  await expect(page.getByTestId("rhythm-missed-notes")).toHaveText("1");
+
+  await advanceRhythmTime(page, 5_649);
+  await expect(rhythm).toHaveAttribute("data-transport-state", "completed");
+  await expect(page.getByTestId("rhythm-session-summary")).toBeVisible();
+  await expect(page.getByTestId("rhythm-note-score")).toHaveText("80%");
+  await expect(page.getByTestId("rhythm-timing-score")).toHaveText("60%");
+  await expect(page.getByTestId("rhythm-duration-score")).toContainText(
+    "76,7",
+  );
+  await expect(rhythm).toHaveAttribute("data-metronome-tick-count", "12");
+
+  const mock = await scoreMidiSnapshot(page);
+  expect(mock.audioContextCount).toBe(1);
+  expect(mock.audioResumeCount).toBe(1);
+  expect(mock.audioFrequencies).toContain(1_600);
+  expect(mock.audioFrequencies).toContain(1_000);
+
+  await page.reload();
+  await expect(page.getByRole("radio", { name: /Ritmo/ })).toBeChecked();
+  await expect(page.getByRole("slider", { name: "Velocidad de práctica" })).toHaveValue("50");
 });
 
 test("renders one C-E-G event and preserves a valid grand-staff import after a bad file", async ({

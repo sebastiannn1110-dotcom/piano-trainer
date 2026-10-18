@@ -45,6 +45,16 @@
   line-height: 1.45;
 }
 
+.metronomeWarning {
+  margin: 0;
+  padding: 0.72rem 0.85rem;
+  border: 1px solid color-mix(in srgb, #b66a12 55%, var(--border));
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, #b66a12 9%, var(--surface-solid));
+  color: var(--text);
+  line-height: 1.45;
+}
+
 .feedback[data-feedback="correct"],
 .feedback[data-feedback="partial"] {
   border-color: color-mix(in srgb, #11855f 38%, var(--border));
@@ -73,6 +83,43 @@
   color: var(--text);
   cursor: pointer;
   font-weight: 720;
+}
+
+.controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.transport span {
+  padding: 0.4rem 0.6rem;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.transport strong {
+  color: var(--text);
+}
+
+.feedback[data-feedback="early"],
+.feedback[data-feedback="late"],
+.feedback[data-feedback="chord-wide"],
+.feedback[data-feedback="short"],
+.feedback[data-feedback="long"] {
+  border-color: color-mix(in srgb, #b66a12 45%, var(--border));
+  background: color-mix(in srgb, #b66a12 7%, var(--surface-solid));
+}
+
+.feedback[data-feedback="missed"] {
+  border-style: dashed;
+  border-color: color-mix(in srgb, #c43745 45%, var(--border));
 }
 
 .metrics {
@@ -104,6 +151,52 @@
   font-weight: 780;
 }
 
+.rhythmMetrics {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.sessionSummary {
+  padding: 0.72rem 0.85rem;
+  border: 3px double #11855f;
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, #11855f 7%, var(--surface-solid));
+  line-height: 1.45;
+}
+
+.sessionSummary p,
+.sessionSummary dl {
+  margin: 0;
+}
+
+.sessionSummary dl {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+
+.sessionSummary dl > div {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, #11855f 8%, var(--surface-solid));
+}
+
+.sessionSummary dt {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.sessionSummary dd {
+  margin: 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 780;
+}
+
 @media (max-width: 720px) {
   .heading {
     align-items: flex-start;
@@ -111,6 +204,10 @@
   }
 
   .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sessionSummary dl {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

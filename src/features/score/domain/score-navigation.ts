@@ -33,6 +33,23 @@ export function createInitialScorePosition(
   return positionFromEvent(timeline, 0);
 }
 
+/** Resolves a clamped event index without depending on the current position. */
+export function moveToExpectedEventIndex(
+  timeline: readonly ExpectedEvent[],
+  requestedEventIndex: number,
+): CurrentScorePosition | null {
+  if (timeline.length === 0) {
+    return null;
+  }
+  const normalizedRequest = Number.isFinite(requestedEventIndex)
+    ? Math.trunc(requestedEventIndex)
+    : 0;
+  return positionFromEvent(
+    timeline,
+    Math.max(0, Math.min(timeline.length - 1, normalizedRequest)),
+  );
+}
+
 export function getExpectedEventAtPosition(
   timeline: readonly ExpectedEvent[],
   position: CurrentScorePosition | null,

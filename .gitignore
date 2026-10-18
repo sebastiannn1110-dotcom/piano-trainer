@@ -4,6 +4,7 @@
 # Next.js
 /.next
 /.next-e2e-dev
+/.next-local-3897
 /out
 
 # testing

@@ -6,7 +6,7 @@ import {
   ZERO_MUSICAL_TIME,
   type MusicalTime,
 } from "./musical-time";
-import type { Score, ScoreHand } from "./score";
+import type { Score, ScoreHand, ScoreNote } from "./score";
 
 export interface ExpectedNoteReference {
   readonly noteId: string;
@@ -56,6 +56,52 @@ interface TimelineCandidate {
   readonly displayMeasureNumber: string;
   readonly absoluteOnset: MusicalTime;
   readonly hand: ScoreHand;
+}
+
+interface ActiveTie {
+  readonly rootNoteId: string;
+  readonly duration: MusicalTime;
+}
+
+function tieIdentity(note: ScoreNote): string {
+  return [note.partId, note.staffId, note.voice, note.midiNumber].join("|");
+}
+
+/** Resolves the sounding notation duration while keeping tie stops attack-free. */
+function resolvedTieDurations(score: Score): ReadonlyMap<string, MusicalTime> {
+  const resolved = new Map<string, MusicalTime>();
+  const active = new Map<string, ActiveTie>();
+
+  for (const measure of score.measures) {
+    for (const event of measure.events) {
+      if (event.kind !== "note") {
+        continue;
+      }
+      const identity = tieIdentity(event);
+      if (event.tie.stop) {
+        const chain = active.get(identity);
+        if (chain !== undefined) {
+          const duration = addMusicalTime(chain.duration, event.duration);
+          resolved.set(chain.rootNoteId, duration);
+          if (event.tie.start) {
+            active.set(identity, { ...chain, duration });
+          } else {
+            active.delete(identity);
+          }
+        }
+        continue;
+      }
+      if (event.tie.start) {
+        resolved.set(event.id, event.duration);
+        active.set(identity, {
+          rootNoteId: event.id,
+          duration: event.duration,
+        });
+      }
+    }
+  }
+
+  return resolved;
 }
 
 function uniqueSortedNumbers(values: readonly number[]): readonly number[] {
@@ -133,6 +179,7 @@ export function buildExpectedTimeline(score: Score): readonly ExpectedEvent[] {
     score.staves.map((staff) => [staff.id, staff.hand.value] as const),
   );
   const groups = new Map<string, TimelineCandidate[]>();
+  const tieDurations = resolvedTieDurations(score);
   let measureStart = ZERO_MUSICAL_TIME;
 
   for (const measure of score.measures) {
@@ -143,8 +190,13 @@ export function buildExpectedTimeline(score: Score): readonly ExpectedEvent[] {
       const absoluteOnset = addMusicalTime(measureStart, event.onset);
       const key = musicalTimeKey(absoluteOnset);
       const candidates = groups.get(key) ?? [];
+      const duration = tieDurations.get(event.id) ?? event.duration;
       candidates.push({
-        note: event,
+        note: {
+          ...event,
+          duration,
+          durationBeats: duration.value,
+        },
         measureId: measure.id,
         displayMeasureNumber: measure.displayNumber,
         absoluteOnset,

@@ -23,7 +23,18 @@ import { VirtualKeyboard } from "@/features/keyboard/ui/virtual-keyboard";
 import { VirtualKeyboardStore } from "@/features/keyboard/application/virtual-keyboard-store";
 import type { MidiController } from "@/features/midi/application/midi-controller";
 import { PracticeController } from "@/features/practice/application";
+import {
+  DEFAULT_PRACTICE_PREFERENCES,
+  IndexedDbPracticePreferencesRepository,
+  type PracticePreferencesRepository,
+} from "@/features/practice/application/practice-preferences";
+import { PracticeRuntimeController } from "@/features/practice/application/practice-runtime-controller";
+import { RhythmPracticeController } from "@/features/practice/application/rhythm-practice-controller";
+import type { Metronome } from "@/features/practice/infrastructure/web-audio-metronome";
+import { WebAudioMetronome } from "@/features/practice/infrastructure/web-audio-metronome";
+import { PracticeModeControls } from "@/features/practice/ui/practice-mode-controls";
 import { PracticeStatus } from "@/features/practice/ui";
+import { RhythmPracticeStatus } from "@/features/practice/ui/rhythm-practice-status";
 import {
   parseMusicXml,
   validateMusicXmlFile,
@@ -35,6 +46,8 @@ import styles from "./score-practice-workspace.module.css";
 export interface ScorePracticeWorkspaceProps {
   readonly midiController: MidiController;
   readonly session?: ScoreSession;
+  readonly practicePreferencesRepository?: PracticePreferencesRepository;
+  readonly metronome?: Metronome;
 }
 
 function createProductionSession(): ScoreSession {
@@ -313,18 +326,52 @@ function preparationLabel(snapshot: ScoreSessionSnapshot): string {
 export function ScorePracticeWorkspace({
   midiController,
   session: injectedSession,
+  practicePreferencesRepository,
+  metronome: injectedMetronome,
 }: ScorePracticeWorkspaceProps) {
   const [ownedSession] = useState(createProductionSession);
   const session = injectedSession ?? ownedSession;
   const practiceRuntime = useMemo(() => {
     const keyboardStore = new VirtualKeyboardStore(midiController);
-    const practiceController = new PracticeController({
+    const learningController = new PracticeController({
       midiController,
       scoreSession: session,
       keyboard: keyboardStore,
     });
-    return { keyboardStore, practiceController };
-  }, [midiController, session]);
+    const ownedMetronome =
+      injectedMetronome === undefined ? new WebAudioMetronome() : null;
+    const metronome: Metronome = injectedMetronome ?? ownedMetronome!;
+    const rhythmController = new RhythmPracticeController({
+      midiController,
+      scoreSession: session,
+      keyboard: keyboardStore,
+      metronome,
+      preferences: {
+        ...DEFAULT_PRACTICE_PREFERENCES,
+        mode: "rhythm",
+      },
+    });
+    const runtimeController = new PracticeRuntimeController({
+      learning: learningController,
+      rhythm: rhythmController,
+      scoreSession: session,
+      preferences:
+        practicePreferencesRepository ??
+        new IndexedDbPracticePreferencesRepository(),
+    });
+    return {
+      keyboardStore,
+      learningController,
+      rhythmController,
+      runtimeController,
+      ownedMetronome,
+    };
+  }, [
+    injectedMetronome,
+    midiController,
+    practicePreferencesRepository,
+    session,
+  ]);
   const [rendererStatus, setRendererStatus] = useState<
     ScoreRendererStatus | "idle"
   >("idle");
@@ -333,21 +380,36 @@ export function ScorePracticeWorkspace({
     session.getSnapshot,
     session.getServerSnapshot,
   );
+  const runtimeSnapshot = useSyncExternalStore(
+    practiceRuntime.runtimeController.subscribe,
+    practiceRuntime.runtimeController.getSnapshot,
+    practiceRuntime.runtimeController.getServerSnapshot,
+  );
+  const rhythmFeedbackSource = useMemo(
+    () => ({
+      subscribe: practiceRuntime.rhythmController.subscribeFeedback,
+      getSnapshot: practiceRuntime.rhythmController.getFeedbackSnapshot,
+      getServerSnapshot:
+        practiceRuntime.rhythmController.getServerFeedbackSnapshot,
+    }),
+    [practiceRuntime.rhythmController],
+  );
 
   useEffect(() => {
     void session.start();
     practiceRuntime.keyboardStore.start();
-    practiceRuntime.practiceController.start();
+    void practiceRuntime.runtimeController.start();
     return () => {
-      practiceRuntime.practiceController.stop();
+      practiceRuntime.runtimeController.stop();
       practiceRuntime.keyboardStore.stop();
       session.stop();
+      void practiceRuntime.ownedMetronome?.release();
     };
   }, [practiceRuntime, session]);
 
   const handleRendererStatus = useCallback((status: ScoreRendererStatus) => {
     setRendererStatus(status);
-    practiceRuntime.practiceController.setRendererReady(status === "ready");
+    practiceRuntime.runtimeController.setRendererReady(status === "ready");
   }, [practiceRuntime]);
 
   const score = snapshot.document?.score ?? null;
@@ -371,27 +433,39 @@ export function ScorePracticeWorkspace({
     >
       <header className={styles.header}>
         <div>
-          <p className="eyebrow">Fase 4 · Motor de evaluación MIDI</p>
+          <p className="eyebrow">Fase 5 · Práctica musical</p>
           <h1 id="score-practice-title">
             {score?.title ?? "Prepara tu partitura"}
           </h1>
           <p>
-            Toca las notas esperadas en tu NUX. Los aciertos avanzan la partitura; los errores conservan el objetivo para reintentar.
+            {runtimeSnapshot.mode === "learning"
+              ? "Aprende sin prisa: la partitura espera cada nota correcta antes de avanzar."
+              : "Practica con reloj musical: altura, momento y duración se evalúan por separado."}
           </p>
         </div>
         <span className={styles.phaseBadge}>
-          <NoteIcon /> MusicXML · modelo propio
+          <NoteIcon /> {runtimeSnapshot.mode === "learning" ? "Aprendizaje" : "Ritmo"} · MusicXML
         </span>
       </header>
 
       <div className={styles.toolbar} aria-label="Controles de práctica">
         <BuiltInAndImportControls snapshot={snapshot} session={session} />
         <SegmentedControls snapshot={snapshot} session={session} />
+        <PracticeModeControls
+          runtime={practiceRuntime.runtimeController}
+          rhythm={practiceRuntime.rhythmController}
+        />
       </div>
 
       {snapshot.storageWarning !== null ? (
         <p className={styles.storageWarning} role="status">
           <InfoIcon /> {snapshot.storageWarning}
+        </p>
+      ) : null}
+
+      {runtimeSnapshot.storageWarning !== null ? (
+        <p className={styles.storageWarning} role="status">
+          <InfoIcon /> {runtimeSnapshot.storageWarning}
         </p>
       ) : null}
 
@@ -435,10 +509,21 @@ export function ScorePracticeWorkspace({
             zoomPercent={snapshot.preferences.zoom}
             hand={snapshot.preferences.handFocus}
             onStatusChange={handleRendererStatus}
-            feedbackSource={practiceRuntime.practiceController}
+            feedbackSource={
+              runtimeSnapshot.mode === "learning"
+                ? practiceRuntime.learningController
+                : rhythmFeedbackSource
+            }
           />
-          <PracticeStatus controller={practiceRuntime.practiceController} />
-          {observableRendererStatus === "error" ? null : (
+          {runtimeSnapshot.mode === "learning" ? (
+            <PracticeStatus controller={practiceRuntime.learningController} />
+          ) : (
+            <RhythmPracticeStatus
+              controller={practiceRuntime.rhythmController}
+            />
+          )}
+          {observableRendererStatus === "error" ||
+          runtimeSnapshot.mode === "rhythm" ? null : (
             <ScoreNavigation snapshot={snapshot} session={session} />
           )}
 
@@ -488,6 +573,10 @@ export function ScorePracticeWorkspace({
             <div>
               <dt>Renderer</dt>
               <dd>{observableRendererStatus}</dd>
+            </div>
+            <div>
+              <dt>Practice</dt>
+              <dd>{runtimeSnapshot.mode}</dd>
             </div>
           </dl>
         </details>

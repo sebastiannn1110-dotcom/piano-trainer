@@ -29,6 +29,14 @@ import {
   FakeMidiGateway,
   FakeMidiInputHandle,
 } from "@/features/midi/infrastructure";
+import {
+  DEFAULT_PRACTICE_PREFERENCES,
+  MemoryPracticePreferencesRepository,
+} from "@/features/practice/application/practice-preferences";
+import {
+  WebAudioMetronome,
+  type Metronome,
+} from "@/features/practice/infrastructure/web-audio-metronome";
 import { ScorePracticeWorkspace } from "./score-practice-workspace";
 
 interface MockOsmdScoreViewProps {
@@ -317,6 +325,103 @@ describe("ScorePracticeWorkspace", () => {
       "data-expected-midi",
       "60",
     );
+  });
+
+  it("releases its owned AudioContext on Strict Mode cleanup and final unmount", async () => {
+    const { controller } = await createMidiHarness();
+    const { session } = createScoreHarness();
+    const release = vi.spyOn(WebAudioMetronome.prototype, "release");
+
+    const workspace = render(
+      <StrictMode>
+        <ScorePracticeWorkspace midiController={controller} session={session} />
+      </StrictMode>,
+    );
+
+    await waitFor(() => {
+      expect(release).toHaveBeenCalledTimes(1);
+    });
+
+    workspace.unmount();
+    expect(release).toHaveBeenCalledTimes(2);
+    release.mockRestore();
+  });
+
+  it("leaves an injected metronome under its caller's ownership", async () => {
+    const { controller } = await createMidiHarness();
+    const { session } = createScoreHarness();
+    const metronome: Metronome = {
+      prepareFromUserGesture: vi.fn(async () => true),
+      scheduleTick: vi.fn(() => false),
+      silence: vi.fn(),
+      dispose: vi.fn(async () => undefined),
+    };
+
+    const workspace = render(
+      <ScorePracticeWorkspace
+        midiController={controller}
+        session={session}
+        metronome={metronome}
+      />,
+    );
+
+    workspace.unmount();
+    expect(metronome.dispose).not.toHaveBeenCalled();
+  });
+
+  it("switches Learning and Rhythm strategies without reloading the score and persists speed", async () => {
+    const user = userEvent.setup();
+    const { controller } = await createMidiHarness();
+    const { session } = createScoreHarness();
+    const practicePreferences = new MemoryPracticePreferencesRepository({
+      ...DEFAULT_PRACTICE_PREFERENCES,
+    });
+    render(
+      <ScorePracticeWorkspace
+        midiController={controller}
+        session={session}
+        practicePreferencesRepository={practicePreferences}
+      />,
+    );
+    await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
+    const loadedDocument = session.getSnapshot().document;
+
+    expect(screen.getByRole("radio", { name: /Aprendizaje/ })).toBeChecked();
+    expect(screen.getByTestId("practice-status")).toBeInTheDocument();
+    expect(screen.queryByTestId("rhythm-practice-status")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: /Ritmo/ }));
+    await waitFor(() => {
+      expect(screen.getByRole("radio", { name: /Ritmo/ })).toBeChecked();
+      expect(screen.getByTestId("rhythm-practice-status")).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId("practice-status")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", {
+        name: "Navegación por la partitura",
+      }),
+    ).not.toBeInTheDocument();
+    expect(session.getSnapshot().document).toBe(loadedDocument);
+    expect(session.getSnapshot().position?.eventIndex).toBe(0);
+
+    await user.click(screen.getByRole("button", { name: "50%" }));
+    await waitFor(async () => {
+      await expect(practicePreferences.get()).resolves.toMatchObject({
+        mode: "rhythm",
+        speedPercent: 50,
+      });
+    });
+    expect(screen.getByRole("slider", { name: "Velocidad de práctica" })).toHaveValue("50");
+
+    await user.click(screen.getByRole("radio", { name: /Aprendizaje/ }));
+    await waitFor(() => {
+      expect(screen.getByTestId("practice-status")).toBeInTheDocument();
+    });
+    expect(session.getSnapshot().document).toBe(loadedDocument);
+    await expect(practicePreferences.get()).resolves.toMatchObject({
+      mode: "learning",
+      speedPercent: 50,
+    });
   });
 
   it("moves evaluation subscriptions when injected MIDI and score sources change", async () => {

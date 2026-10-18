@@ -76,6 +76,8 @@ describe("expected score timeline", () => {
 
     expect(timeline).toHaveLength(1);
     expect(timeline[0]?.midiNumbers).toEqual([60]);
+    expect(timeline[0]?.durationBeats).toBe(8);
+    expect(timeline[0]?.notes[0]?.durationBeats).toBe(8);
     expect(tiedNotes.map((note) => note.tie)).toEqual([
       { start: true, stop: false },
       { start: false, stop: true },

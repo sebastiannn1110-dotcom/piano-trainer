@@ -5,6 +5,19 @@ export type PerformanceEventClassification =
   | "incorrect"
   | "extra";
 
+export type PerformanceTimingResult =
+  | "early"
+  | "onTime"
+  | "late"
+  | "not-evaluated";
+
+export type PerformanceDurationResult =
+  | "short"
+  | "ok"
+  | "long"
+  | "pending"
+  | "not-evaluated";
+
 export interface EvaluationTarget {
   readonly runId: string;
   readonly generation: number;
@@ -34,6 +47,19 @@ export interface PerformanceEvent {
   readonly observedAt: number | null;
   readonly evaluatedAt: number;
   readonly latencyMs: number | null;
+  /** Phase 5 dimensions remain explicitly unevaluated in Learning mode. */
+  readonly practiceMode: "learning" | "rhythm";
+  readonly rhythmEvaluationId: string | null;
+  readonly scoreNoteId: string | null;
+  readonly pitchResult: PerformanceEventClassification;
+  readonly expectedOnsetMs: number | null;
+  readonly actualAttackMs: number | null;
+  readonly timingOffsetMs: number | null;
+  readonly timingResult: PerformanceTimingResult;
+  readonly expectedDurationMs: number | null;
+  readonly physicalKeyDurationMs: number | null;
+  readonly effectiveSoundingDurationMs: number | null;
+  readonly durationResult: PerformanceDurationResult;
 }
 
 interface EvaluationResultBase {
@@ -84,7 +110,7 @@ export interface PerformanceEvaluatorPolicy {
 
 export const DEFAULT_PERFORMANCE_EVALUATOR_POLICY: PerformanceEvaluatorPolicy =
   Object.freeze({
-    chordWindowMs: 300,
+    chordWindowMs: 800,
   });
 
 export interface PerformanceClock {

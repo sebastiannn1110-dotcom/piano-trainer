@@ -5,6 +5,7 @@ import { buildExpectedTimeline } from "@/features/score/domain";
 import { parseMusicXml } from "./musicxml-parser";
 import {
   createOsmdScoreRenderer,
+  keepScoreCursorVisible,
   resolveOsmdRuntime,
 } from "./osmd-score-renderer";
 
@@ -60,6 +61,7 @@ const originalScrollIntoView = Object.getOwnPropertyDescriptor(
   Element.prototype,
   "scrollIntoView",
 );
+const originalMatchMedia = Object.getOwnPropertyDescriptor(window, "matchMedia");
 
 function restoreDescriptor(
   target: object,
@@ -120,6 +122,10 @@ beforeAll(() => {
     configurable: true,
     value: vi.fn(),
   });
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: vi.fn(() => ({ matches: false }) as MediaQueryList),
+  });
 });
 
 afterAll(() => {
@@ -141,9 +147,84 @@ afterAll(() => {
     "scrollIntoView",
     originalScrollIntoView,
   );
+  restoreDescriptor(window, "matchMedia", originalMatchMedia);
 });
 
 describe("OSMD score renderer", () => {
+  it("scrolls an offscreen cursor smoothly without rerendering and honors reduced motion", () => {
+    const cursor = document.createElement("div");
+    document.body.append(cursor);
+    const scrollIntoView = vi.mocked(cursor.scrollIntoView);
+    vi.spyOn(cursor, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 900,
+      top: 900,
+      right: 20,
+      bottom: 920,
+      left: 0,
+      width: 20,
+      height: 20,
+      toJSON: () => undefined,
+    });
+    const matchMedia = vi.mocked(window.matchMedia);
+    matchMedia.mockReturnValue({ matches: false } as MediaQueryList);
+
+    expect(keepScoreCursorVisible(cursor)).toBe(true);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "nearest",
+    });
+
+    matchMedia.mockReturnValue({ matches: true } as MediaQueryList);
+    expect(keepScoreCursorVisible(cursor)).toBe(true);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({
+      behavior: "auto",
+      block: "nearest",
+      inline: "nearest",
+    });
+    matchMedia.mockReturnValue({ matches: false } as MediaQueryList);
+    cursor.remove();
+  });
+
+  it("detects a cursor clipped by the score's internal scroll container", () => {
+    const scroller = document.createElement("div");
+    const cursor = document.createElement("div");
+    scroller.style.overflowX = "auto";
+    scroller.append(cursor);
+    document.body.append(scroller);
+    vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      right: 300,
+      bottom: 300,
+      left: 0,
+      width: 300,
+      height: 300,
+      toJSON: () => undefined,
+    });
+    vi.spyOn(cursor, "getBoundingClientRect").mockReturnValue({
+      x: 500,
+      y: 100,
+      top: 100,
+      right: 520,
+      bottom: 120,
+      left: 500,
+      width: 20,
+      height: 20,
+      toJSON: () => undefined,
+    });
+
+    expect(keepScoreCursorVisible(cursor)).toBe(true);
+    expect(cursor.scrollIntoView).toHaveBeenCalledWith({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "nearest",
+    });
+    scroller.remove();
+  });
+
   it("resolves direct and default-wrapped OSMD runtime exports defensively", () => {
     class RuntimeConstructor {}
     const direct = resolveOsmdRuntime({

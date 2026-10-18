@@ -324,6 +324,18 @@ export class PerformanceEvaluator {
       observedAt: event.observedAt,
       evaluatedAt,
       latencyMs: event.latencyMs,
+      practiceMode: "learning",
+      rhythmEvaluationId: null,
+      scoreNoteId: null,
+      pitchResult: classification,
+      expectedOnsetMs: null,
+      actualAttackMs: null,
+      timingOffsetMs: null,
+      timingResult: "not-evaluated",
+      expectedDurationMs: null,
+      physicalKeyDurationMs: null,
+      effectiveSoundingDurationMs: null,
+      durationResult: "not-evaluated",
     });
   }
 }
