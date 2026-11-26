@@ -1,3 +1,4 @@
+import { closePracticeOptions, navigateArea, openPracticeOptions, returnToPractice } from "../e2e/helpers/navigation";
 import {
   expect,
   test,
@@ -269,15 +270,14 @@ test("loads the real built-in score through next dev Strict Mode", async ({
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
+  await navigateArea(page, "Crear partitura");
 
   const workspace = page.locator("[data-score-session-state]");
   const selector = page.getByLabel("Ejercicio MusicXML");
   await expect(workspace).toHaveAttribute("data-score-session-state", "idle");
   await expect(workspace).toHaveAttribute("data-score-selection", "ninguna");
   await expect(selector).toHaveValue("");
-  await expect(
-    page.getByText("Selecciona una partitura para comenzar."),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", {level:1,name:"Crear partitura",exact:true})).toBeVisible();
   await expect(page.getByText(PREPARATION_TEXT)).toHaveCount(0);
   await expect(page.getByTestId("score-renderer")).toHaveCount(0);
 
@@ -290,6 +290,7 @@ test("loads the real built-in score through next dev Strict Mode", async ({
   const scoreResponse = await scoreResponsePromise;
   expect(scoreResponse.status()).toBe(200);
   await expect(selector).toHaveValue("do-re-mi");
+  await returnToPractice(page);
 
   const renderer = page.getByTestId("score-renderer");
   await expect(workspace).toHaveAttribute("data-score-session-state", "ready");
@@ -314,7 +315,7 @@ test("loads the real built-in score through next dev Strict Mode", async ({
   ).toHaveCount(0);
 
   const expectedSummary = page.getByTestId("score-expected-summary");
-  await expect(expectedSummary).toContainText("C4");
+  await expect(expectedSummary).toContainText("Do4");
   await expect(pianoKey(page, 60)).toHaveAttribute(
     "data-expected",
     "true",
@@ -322,11 +323,13 @@ test("loads the real built-in score through next dev Strict Mode", async ({
   const c4EventId = await renderer.getAttribute("data-current-event-id");
   expect(c4EventId).not.toBeNull();
 
+  await navigateArea(page, "Ajustes");
   await page.getByRole("button", { name: "Permitir acceso MIDI" }).click();
   const midiInput = page.getByLabel("Entrada MIDI");
   await expect(midiInput).toHaveValue("phase4-dev-digital-piano");
   await midiInput.selectOption({ label: "Digital Piano" });
-  await expect(page.getByText("Piano conectado")).toBeVisible();
+  await expect(page.getByRole("region", {name:"Conexión"}).getByText("Piano conectado", {exact:true})).toBeVisible();
+  await returnToPractice(page);
   await expect(page.getByTestId("practice-status")).toHaveAttribute(
     "data-practice-state",
     "active",
@@ -359,7 +362,7 @@ test("loads the real built-in score through next dev Strict Mode", async ({
     "data-current-event-id",
     c4EventId ?? "",
   );
-  await expect(expectedSummary).toContainText("C4");
+  await expect(expectedSummary).toContainText("Do4");
   await expect(page.getByTestId("score-position")).toContainText(
     "evento 1 de 5",
   );
@@ -380,7 +383,7 @@ test("loads the real built-in score through next dev Strict Mode", async ({
   );
   await expect(correctAttempts).toHaveText("1");
   await expect(incorrectAttempts).toHaveText("1");
-  await expect(expectedSummary).toContainText("D4");
+  await expect(expectedSummary).toContainText("Re4");
   await expect(page.getByTestId("score-position")).toContainText(
     "evento 2 de 5",
   );
@@ -446,27 +449,33 @@ test("owns one rhythm clock and one metronome through next dev Strict Mode", asy
   await installDevScoreMidiMock(page);
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto("/");
+  await navigateArea(page, "Crear partitura");
 
   await page.getByLabel("Ejercicio MusicXML").selectOption("do-re-mi");
+  await returnToPractice(page);
   const renderer = page.getByTestId("score-renderer");
   await expect(renderer).toHaveAttribute("data-render-state", "ready", {
     timeout: 30_000,
   });
+  await navigateArea(page, "Ajustes");
   await page.getByRole("button", { name: "Permitir acceso MIDI" }).click();
-  await expect(page.getByText("Piano conectado")).toBeVisible();
+  await expect(page.getByRole("region", {name:"Conexión"}).getByText("Piano conectado", {exact:true})).toBeVisible();
+  await returnToPractice(page);
 
-  await page.getByRole("radio", { name: /Ritmo/ }).click();
+  await page.getByLabel("Modo de práctica", {exact:true}).selectOption("rhythm");
+  await openPracticeOptions(page);
   await page.getByRole("checkbox", { name: /Cuenta de entrada/ }).uncheck();
   await page.getByRole("checkbox", { name: "Metrónomo" }).check();
   const rhythm = page.getByTestId("rhythm-practice-status");
+  await closePracticeOptions(page);
   await page.getByRole("button", { name: "Iniciar ritmo" }).click();
   await expect(rhythm).toHaveAttribute("data-transport-state", "running");
   await expect(rhythm).toHaveAttribute("data-metronome-tick-count", "1");
-  await expect(page.getByTestId("score-expected-summary")).toContainText("C4");
+  await expect(page.getByTestId("score-expected-summary")).toContainText("Do4");
 
   await advanceDevRhythmTime(page, 750);
   await expect(rhythm).toHaveAttribute("data-metronome-tick-count", "2");
-  await expect(page.getByTestId("score-expected-summary")).toContainText("D4");
+  await expect(page.getByTestId("score-expected-summary")).toContainText("Re4");
   await expect(page.getByTestId("rhythm-missed-notes")).toHaveText("1");
 
   await page.getByRole("button", { name: "Pausar" }).click();

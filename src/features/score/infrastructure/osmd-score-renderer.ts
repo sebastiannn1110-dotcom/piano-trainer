@@ -24,6 +24,7 @@ import type {
   ScoreRendererLayout,
   ScoreRendererLoadResult,
   ScorePracticeRenderFeedback,
+  ScorePlaybackPosition,
   ScoreRendererTheme,
 } from "./score-renderer";
 
@@ -85,8 +86,8 @@ function themeMusicColor(theme: ScoreRendererTheme): string {
   return theme === "dark" ? DARK_MUSIC_COLOR : LIGHT_MUSIC_COLOR;
 }
 
-function osmdOptions(theme: ScoreRendererTheme): IOSMDOptions {
-  const musicColor = themeMusicColor(theme);
+function osmdOptions(layout: ScoreRendererLayout): IOSMDOptions {
+  const musicColor = themeMusicColor(layout.theme);
   return {
     autoResize: false,
     backend: "svg",
@@ -95,7 +96,7 @@ function osmdOptions(theme: ScoreRendererTheme): IOSMDOptions {
         type: 0,
         color: EXPECTED_ACCENT,
         alpha: 0.24,
-        follow: true,
+        follow: false,
       },
     ],
     defaultColorLabel: musicColor,
@@ -107,7 +108,11 @@ function osmdOptions(theme: ScoreRendererTheme): IOSMDOptions {
     drawMeasureNumbers: true,
     drawPartNames: false,
     drawTitle: false,
-    followCursor: true,
+    followCursor: false,
+    renderSingleHorizontalStaffline: layout.notationView !== "systems",
+    newSystemFromXML: false,
+    newSystemFromNewPageInXML: false,
+    newPageFromXML: false,
   };
 }
 
@@ -276,47 +281,52 @@ function setNoteheadColor(notehead: SVGGElement, color: string): void {
 }
 
 /**
- * Keeps clock-driven navigation visible without asking OSMD to render again.
- * The browser performs a nearest-edge smooth scroll only after the cursor has
- * actually left the viewport; reduced-motion preferences are respected.
+ * Move only the notation viewport. Neither OSMD nor scrollIntoView may scroll
+ * an ancestor/page and displace the piano. User gestures suspend this helper.
  */
-export function keepScoreCursorVisible(cursorElement: HTMLElement): boolean {
+const scoreScrollDestinations = new WeakMap<HTMLElement, { cursor: HTMLElement; left: number; top: number; until: number }>();
+
+/** Cancel an unfinished native scroll before handing control back to the reader. */
+export function stopScoreViewportFollow(viewport: HTMLElement): void {
+  scoreScrollDestinations.delete(viewport);
+  viewport.scrollTo?.({ left: viewport.scrollLeft, top: viewport.scrollTop, behavior: "instant" });
+}
+
+export function keepScoreCursorVisible(cursorElement: HTMLElement, force = false): boolean {
   if (!cursorElement.isConnected || typeof window === "undefined") {
     return false;
   }
-  const rect = cursorElement.getBoundingClientRect();
-  let outsideVisibleArea =
-    rect.bottom < CURSOR_VIEWPORT_MARGIN_PX ||
-    rect.top > window.innerHeight - CURSOR_VIEWPORT_MARGIN_PX ||
-    rect.right < CURSOR_VIEWPORT_MARGIN_PX ||
-    rect.left > window.innerWidth - CURSOR_VIEWPORT_MARGIN_PX;
-  let ancestor = cursorElement.parentElement;
-  while (!outsideVisibleArea && ancestor !== null) {
-    const style = window.getComputedStyle(ancestor);
-    const clipsX = /(auto|scroll|hidden|clip)/.test(style.overflowX);
-    const clipsY = /(auto|scroll|hidden|clip)/.test(style.overflowY);
-    if (clipsX || clipsY) {
-      const ancestorRect = ancestor.getBoundingClientRect();
-      outsideVisibleArea =
-        (clipsX &&
-          (rect.right < ancestorRect.left + CURSOR_VIEWPORT_MARGIN_PX ||
-            rect.left > ancestorRect.right - CURSOR_VIEWPORT_MARGIN_PX)) ||
-        (clipsY &&
-          (rect.bottom < ancestorRect.top + CURSOR_VIEWPORT_MARGIN_PX ||
-            rect.top > ancestorRect.bottom - CURSOR_VIEWPORT_MARGIN_PX));
-    }
-    ancestor = ancestor.parentElement;
-  }
-  if (!outsideVisibleArea) {
+  const viewport = cursorElement.closest<HTMLElement>("[data-score-scroll]");
+  if (viewport === null || viewport.dataset.scoreFollowing === "false") {
     return false;
   }
-  const reducedMotion = window.matchMedia?.(
-    "(prefers-reduced-motion: reduce)",
-  ).matches ?? false;
-  cursorElement.scrollIntoView({
+  const rect = cursorElement.getBoundingClientRect();
+  const frame = viewport.getBoundingClientRect();
+  if (frame.width <= 0 || frame.height <= 0) return false;
+  const x = rect.left - frame.left;
+  const y = rect.top - frame.top;
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  const pending = scoreScrollDestinations.get(viewport);
+  // Judge against the destination while a native animation is running. This
+  // prevents each MIDI attack / rhythm tick from restarting the same movement.
+  const destination = !force && !reducedMotion && pending?.cursor === cursorElement && pending.until > performance.now() ? pending : null;
+  const projectedX = destination ? x + viewport.scrollLeft - destination.left : x;
+  const projectedY = destination ? y + viewport.scrollTop - destination.top : y;
+  // A broad reading zone prevents small scrolls on every attack. Once the
+  // cursor reaches its far edge, leave roughly two thirds for the next notes.
+  const moveX = force || projectedX < CURSOR_VIEWPORT_MARGIN_PX || projectedX > frame.width * 0.58;
+  const moveY = force || projectedY < 0 || projectedY + rect.height > frame.height;
+  if (!moveX && !moveY) return false;
+  const maxLeft = viewport.clientWidth > 0 ? Math.max(0, viewport.scrollWidth - viewport.clientWidth) : Infinity;
+  const maxTop = viewport.clientHeight > 0 ? Math.max(0, viewport.scrollHeight - viewport.clientHeight) : Infinity;
+  const left = moveX ? Math.min(maxLeft, Math.max(0, viewport.scrollLeft + x - frame.width / 3)) : destination?.left ?? viewport.scrollLeft;
+  const top = moveY ? Math.min(maxTop, Math.max(0, viewport.scrollTop + y - CURSOR_VIEWPORT_MARGIN_PX)) : destination?.top ?? viewport.scrollTop;
+  if (Math.abs(left - viewport.scrollLeft) < 1 && Math.abs(top - viewport.scrollTop) < 1) return false;
+  scoreScrollDestinations.set(viewport, { cursor: cursorElement, left, top, until: performance.now() + 600 });
+  viewport.scrollTo({
     behavior: reducedMotion ? "auto" : "smooth",
-    block: "nearest",
-    inline: "nearest",
+    left,
+    top,
   });
   return true;
 }
@@ -332,6 +342,8 @@ export class OsmdScoreRenderer implements ScoreRenderer {
   private highlightedSourceNotes: OsmdNote[] = [];
   private highlightedNoteheads: SVGGElement[] = [];
   private readonly cursorStepByPosition = new Map<string, number>();
+  private readonly timedCursorSteps: Array<{ measureIndex: number; onsetBeats: number; step: number }> = [];
+  private playbackPosition: ScorePlaybackPosition | null = null;
   private currentCursorStep = 0;
   private loadSignal: AbortSignal | undefined;
 
@@ -346,7 +358,7 @@ export class OsmdScoreRenderer implements ScoreRenderer {
     this.loadSignal = signal;
     this.osmd = new runtime.OpenSheetMusicDisplay(
       container,
-      osmdOptions(layout.theme),
+      osmdOptions(layout),
     );
     this.osmd.Zoom = layout.zoomPercent / 100;
     scoreLifecycleTrace("renderer-loading", "osmd-instance-created", {
@@ -422,19 +434,15 @@ export class OsmdScoreRenderer implements ScoreRenderer {
   updateLayout(layout: ScoreRendererLayout): void {
     this.assertUsable();
     const themeChanged = layout.theme !== this.layout.theme;
-    const handChanged = layout.hand !== this.layout.hand;
     const zoomChanged = layout.zoomPercent !== this.layout.zoomPercent;
     this.layout = layout;
 
-    if (!this.loaded || (!themeChanged && !handChanged && !zoomChanged)) {
+    if (!this.loaded || (!themeChanged && !zoomChanged)) {
       return;
     }
 
     if (themeChanged) {
-      this.osmd.setOptions(osmdOptions(layout.theme));
-    }
-    if (handChanged) {
-      this.applyHandVisibility();
+      this.osmd.setOptions(osmdOptions(layout));
     }
     if (zoomChanged) {
       this.osmd.Zoom = layout.zoomPercent / 100;
@@ -571,6 +579,13 @@ export class OsmdScoreRenderer implements ScoreRenderer {
     }
   }
 
+  setPlaybackPosition(position: ScorePlaybackPosition | null): void {
+    this.playbackPosition = position;
+    if (!this.loaded || this.disposed) return;
+    if (position !== null) this.movePlaybackCursor(position);
+    else if (this.currentExpected !== null) this.moveCursorTo(this.currentExpected);
+  }
+
   dispose(): void {
     if (this.disposed) {
       return;
@@ -616,30 +631,10 @@ export class OsmdScoreRenderer implements ScoreRenderer {
   }
 
   private applyHandVisibility(): void {
-    const sourcePartIdByDomainPartId = new Map(
-      this.score.parts.map((part) => [part.id, part.sourcePartId] as const),
-    );
-    const domainStaffBySource = new Map(
-      this.score.staves.map((staff) => [
-        joinKey([
-          sourcePartIdByDomainPartId.get(staff.partId) ?? staff.partId,
-          staff.number,
-        ]),
-        staff,
-      ] as const),
-    );
-
+    // Keep the grand staff stable when changing the evaluated hand. Hiding a
+    // staff is presentation, never a substitute for selecting expected events.
     for (const instrument of this.osmd.Sheet.Instruments) {
-      for (const [staffIndex, staff] of instrument.Staves.entries()) {
-        const domainStaff = domainStaffBySource.get(
-          joinKey([instrument.IdString, staffIndex + 1]),
-        );
-        const hand = domainStaff?.hand.value ?? "unknown";
-        staff.Visible =
-          this.layout.hand === "both" ||
-          hand === "unknown" ||
-          hand === this.layout.hand;
-      }
+      for (const staff of instrument.Staves) staff.Visible = true;
     }
   }
 
@@ -681,12 +676,13 @@ export class OsmdScoreRenderer implements ScoreRenderer {
 
   private enableCursor(): void {
     this.osmd.enableOrDisableCursors(true);
-    this.osmd.FollowCursor = true;
+    this.osmd.FollowCursor = false;
     this.osmd.cursor?.hide();
   }
 
   private rebuildCursorIndex(): void {
     this.cursorStepByPosition.clear();
+    this.timedCursorSteps.length = 0;
     const cursor = this.osmd.cursor;
     if (cursor === undefined) {
       return;
@@ -701,6 +697,11 @@ export class OsmdScoreRenderer implements ScoreRenderer {
       const key = iteratorPositionKey(iterator);
       if (key !== null && !this.cursorStepByPosition.has(key)) {
         this.cursorStepByPosition.set(key, step);
+        this.timedCursorSteps.push({
+          measureIndex: iterator.CurrentMeasureIndex,
+          onsetBeats: iterator.CurrentRelativeInMeasureTimestamp.RealValue * 4,
+          step,
+        });
       }
       if (iterator.EndReached) {
         break;
@@ -753,8 +754,20 @@ export class OsmdScoreRenderer implements ScoreRenderer {
   }
 
   private moveCursorTo(event: ExpectedEvent): boolean {
-    const cursor = this.osmd.cursor;
+    if (this.playbackPosition !== null) return this.movePlaybackCursor(this.playbackPosition);
     const targetStep = this.cursorStepByPosition.get(eventPositionKey(event));
+    return this.moveCursorToStep(targetStep);
+  }
+
+  private movePlaybackCursor(position: ScorePlaybackPosition): boolean {
+    const target = this.timedCursorSteps.findLast(entry =>
+      entry.measureIndex < position.measureIndex ||
+      (entry.measureIndex === position.measureIndex && entry.onsetBeats <= position.onsetInMeasureBeats + 0.001));
+    return this.moveCursorToStep(target?.step);
+  }
+
+  private moveCursorToStep(targetStep: number | undefined): boolean {
+    const cursor = this.osmd.cursor;
     if (cursor === undefined || targetStep === undefined) {
       cursor?.hide();
       return false;
@@ -769,8 +782,9 @@ export class OsmdScoreRenderer implements ScoreRenderer {
       cursor.previous();
       this.currentCursorStep -= 1;
     }
-    this.osmd.FollowCursor = true;
+    this.osmd.FollowCursor = false;
     cursor.show();
+    cursor.cursorElement.dataset.practiceCursor = "true";
     keepScoreCursorVisible(cursor.cursorElement);
     return true;
   }
@@ -781,10 +795,16 @@ export class OsmdScoreRenderer implements ScoreRenderer {
     this.highlightedSourceNotes = [];
     this.highlightedNoteheads = [];
     this.currentExpected = null;
-    if (preserveScroll) {
-      this.osmd.renderAndScrollBack();
-    } else {
-      this.osmd.render();
+    const viewport = this.container.closest<HTMLElement>("[data-score-scroll]");
+    if (viewport !== null) stopScoreViewportFollow(viewport);
+    const scrollLeft = viewport?.scrollLeft ?? 0;
+    const scrollTop = viewport?.scrollTop ?? 0;
+    // renderAndScrollBack also handles document scrolling. Preserve only our
+    // own viewport, then restore note mappings/cursor from the musical state.
+    this.osmd.render();
+    if (preserveScroll && viewport !== null) {
+      viewport.scrollLeft = scrollLeft;
+      viewport.scrollTop = scrollTop;
     }
     this.assertRenderedSurface();
     this.decorateSvg();

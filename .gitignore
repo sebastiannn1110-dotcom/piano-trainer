@@ -1,9 +1,13 @@
 # dependencies
 /node_modules
+/.tools
+/.local
+__pycache__/
 
 # Next.js
 /.next
 /.next-e2e-dev
+/.next-audio-e2e
 /.next-local-3897
 /out
 
@@ -11,6 +15,7 @@
 /coverage
 /playwright-report
 /test-results
+/test-results-audio
 
 # local environment
 .env*
@@ -28,3 +33,9 @@ npm-debug.log*
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Private diagnostic captures from locally supplied audio; keep on this computer.
+/docs/audio-evidence/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm

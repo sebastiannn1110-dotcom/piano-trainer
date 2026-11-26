@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildExpectedTimeline,
@@ -165,6 +165,39 @@ afterEach(() => {
 });
 
 describe("OsmdScoreView", () => {
+  it("suspends following while exploring without changing musical position, then resumes and rebuilds systems at that position", async () => {
+    const score = parseMusicXml(SCORE_XML);
+    const expected = expectedEvent(score, 1);
+    const instances: FakeRendererHarness[] = [];
+    const factory: ScoreRendererFactory = async ({ container }) => {
+      const instance = createFakeRenderer(container, `view-${instances.length}`);
+      instances.push(instance);
+      return instance.renderer;
+    };
+    render(<OsmdScoreView score={score} musicXml={SCORE_XML} expectedEvent={expected} zoomPercent={100} hand="both" rendererFactory={factory} />);
+    await waitFor(() => expect(screen.getByTestId("score-renderer")).toHaveAttribute("data-render-state", "ready"));
+    const viewport = screen.getByRole("img");
+    fireEvent.wheel(viewport, { deltaY: 100 });
+    expect(viewport).toHaveAttribute("data-score-following", "false");
+    expect(screen.getByTestId("score-renderer")).toHaveAttribute("data-current-event-id", expected.id);
+    fireEvent.click(screen.getByRole("button", { name: "Seguir práctica" }));
+    expect(viewport).toHaveAttribute("data-score-following", "true");
+    fireEvent.change(screen.getByRole("combobox", { name: "Distribución de la partitura" }), { target: { value: "systems" } });
+    await waitFor(() => expect(instances).toHaveLength(2));
+    await waitFor(() => expect(screen.getByTestId("score-renderer")).toHaveAttribute("data-render-state", "ready"));
+    expect(instances[1]?.setExpected).toHaveBeenLastCalledWith(expected);
+    expect(instances[0]?.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps written flats distinct from their enharmonic keyboard pitches", async () => {
+    const xml = SCORE_XML.replace('<step>D</step><octave>4</octave>', '<step>D</step><alter>-1</alter><octave>4</octave>');
+    const score = parseMusicXml(xml);
+    const factory: ScoreRendererFactory = async ({ container }) => createFakeRenderer(container, "flat").renderer;
+    render(<OsmdScoreView score={score} musicXml={xml} expectedEvent={expectedEvent(score, 1)} zoomPercent={100} hand="both" rendererFactory={factory} />);
+    await waitFor(() => expect(screen.getByTestId("score-renderer")).toHaveAttribute("data-render-state", "ready"));
+    expect(screen.getByTestId("score-expected-summary")).toHaveTextContent("Re♭4");
+  });
+
   it("exposes an accessible score, updates expected/layout state without reload, and debounces resize", async () => {
     vi.stubGlobal("ResizeObserver", ControlledResizeObserver);
     const score = parseMusicXml(SCORE_XML, { sourceName: "dos-notas.musicxml" });
@@ -232,6 +265,7 @@ describe("OsmdScoreView", () => {
         zoomPercent: 120,
         hand: "right",
         theme: "light",
+        notationView: "horizontal",
       });
     });
     expect(instances).toHaveLength(1);

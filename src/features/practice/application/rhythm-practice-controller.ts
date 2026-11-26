@@ -478,6 +478,8 @@ export class RhythmPracticeController {
   };
 
   readonly getSnapshot = (): RhythmPracticeSnapshot => this.snapshot;
+  /** Read the existing transport for animation; never advance the evaluator. */
+  readonly getPresentationPosition = () => this.clock?.snapshot().position ?? null;
   readonly getServerSnapshot = (): RhythmPracticeSnapshot =>
     INITIAL_RHYTHM_PRACTICE_SNAPSHOT;
 

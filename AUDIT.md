@@ -1,7 +1,7 @@
 # Auditoría inicial — Fase 0
 
 Fecha: 23 de agosto de 2026  
-Entorno auditado: `/home/sebastian/Escritorio/nux piano`
+Entorno auditado: `/ruta/a/piano-trainer`
 
 ## Estado encontrado antes de modificar
 

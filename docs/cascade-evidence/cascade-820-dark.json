@@ -1,0 +1,31 @@
+{
+  "viewport": {
+    "width": 820,
+    "height": 1180
+  },
+  "area": {
+    "x": 12,
+    "y": 416.59375,
+    "width": 796,
+    "height": 572.40625
+  },
+  "keys": {
+    "x": -295,
+    "y": 989,
+    "width": 1560,
+    "height": 108
+  },
+  "controls": {
+    "x": 12,
+    "y": 197,
+    "width": 796,
+    "height": 135.59375
+  },
+  "hands": {
+    "x": 20,
+    "y": 210.59375,
+    "width": 251.015625,
+    "height": 52
+  },
+  "simulatedMidi": true
+}

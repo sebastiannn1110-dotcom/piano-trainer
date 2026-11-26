@@ -200,7 +200,7 @@ export function buildExpectedTimeline(score: Score): readonly ExpectedEvent[] {
         measureId: measure.id,
         displayMeasureNumber: measure.displayNumber,
         absoluteOnset,
-        hand: handByStaff.get(event.staffId) ?? "unknown",
+        hand: event.assignedHand ?? handByStaff.get(event.staffId) ?? "unknown",
       });
       groups.set(key, candidates);
     }

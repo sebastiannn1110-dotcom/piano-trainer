@@ -6,8 +6,12 @@ export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
   globalIgnores([
+    ".tools/**",
+    ".local/**",
     ".next/**",
     ".next-e2e-dev/**",
+    ".next-audio-e2e/**",
+    "test-results-audio/**",
     ".next-local-3897/**",
     "out/**",
     "coverage/**",

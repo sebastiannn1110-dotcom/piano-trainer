@@ -1,3 +1,4 @@
+import { navigateArea } from "./helpers/navigation";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -384,9 +385,10 @@ test("selects and restores the real generic piano identity and drives the virtua
     { deferFirstOpen: true },
   );
   await page.goto("/");
+  await navigateArea(page, "Ajustes");
 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText("Conecta tu piano")).toBeVisible();
+  await expect(page.getByText("Conecta tu piano", {exact:true})).toBeVisible();
   await page.getByRole("button", { name: "Permitir acceso MIDI" }).click();
 
   await expect(page.getByText("Elige una entrada MIDI")).toBeVisible();
@@ -413,7 +415,7 @@ test("selects and restores the real generic piano identity and drives the virtua
   await callMidiTestApi(page, "emit", [0x90, 60, 127]);
   await expect(page.getByTestId("midi-event-count")).toHaveText("0");
   await callMidiTestApi(page, "resolveOpen");
-  await expect(page.getByText("Piano conectado")).toBeVisible();
+  await expect(page.getByRole("region", {name:"Conexión"}).getByText("Piano conectado", {exact:true})).toBeVisible();
   await expect(page.getByText("Escuchando", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Entrada MIDI")).toHaveValue(REAL_PIANO_DEVICE.id);
   await expect(page.getByTestId("midi-manufacturer")).toHaveText("DREAM S.A.S.");
@@ -523,7 +525,7 @@ test("selects and restores the real generic piano identity and drives the virtua
   });
 
   await callMidiTestApi(page, "reconnect");
-  await expect(page.getByText("Piano conectado")).toBeVisible();
+  await expect(page.getByRole("region", {name:"Conexión"}).getByText("Piano conectado", {exact:true})).toBeVisible();
   await expect(page.getByTestId("midi-port-connection")).toHaveText("open");
   await expect(page.getByTestId("midi-listener-state")).toHaveText("activo");
   await expect.poll(() => getMidiTestStatus(page)).toMatchObject({
@@ -595,7 +597,8 @@ test("selects and restores the real generic piano identity and drives the virtua
   await waitForSavedInput(page, REAL_PIANO_DEVICE.id);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.reload();
-  await expect(page.getByText("Piano conectado")).toBeVisible();
+  await navigateArea(page, "Ajustes");
+  await expect(page.getByRole("region", {name:"Conexión"}).getByText("Piano conectado", {exact:true})).toBeVisible();
   await expect(page.getByLabel("Entrada MIDI")).toHaveValue(REAL_PIANO_DEVICE.id);
 
   const accessibility = await new AxeBuilder({ page })
@@ -614,13 +617,15 @@ test("selects and restores the real generic piano identity and drives the virtua
   });
   await waitForAutoSelectionSuppressed(page);
   await page.reload();
+  await navigateArea(page, "Ajustes");
   await expect(page.getByText("Elige una entrada MIDI")).toBeVisible();
-  await expect(page.getByText("Piano conectado")).toHaveCount(0);
+  await expect(page.getByRole("region", {name:"Conexión"}).getByText("Piano conectado", {exact:true})).toHaveCount(0);
   await page.getByLabel("Entrada MIDI").selectOption(REAL_PIANO_DEVICE.id);
-  await expect(page.getByText("Piano conectado")).toBeVisible();
+  await expect(page.getByRole("region", {name:"Conexión"}).getByText("Piano conectado", {exact:true})).toBeVisible();
   await waitForSavedInput(page, REAL_PIANO_DEVICE.id);
   await page.reload();
-  await expect(page.getByText("Piano conectado")).toBeVisible();
+  await navigateArea(page, "Ajustes");
+  await expect(page.getByRole("region", {name:"Conexión"}).getByText("Piano conectado", {exact:true})).toBeVisible();
   await expect(page.getByLabel("Entrada MIDI")).toHaveValue(REAL_PIANO_DEVICE.id);
 });
 
@@ -634,6 +639,7 @@ test("does not claim listening when native open fails and supports an explicit r
     { failFirstOpen: true },
   );
   await page.goto("/");
+  await navigateArea(page, "Ajustes");
 
   await page.getByRole("button", { name: "Permitir acceso MIDI" }).click();
   await page.getByLabel("Entrada MIDI").selectOption(REAL_PIANO_DEVICE.id);
@@ -641,7 +647,7 @@ test("does not claim listening when native open fails and supports an explicit r
   await expect(
     page.getByRole("region", { name: "Conexión" }).getByRole("alert"),
   ).toContainText("MIDI_INPUT_OPEN_FAILED");
-  await expect(page.getByText("Piano conectado")).toHaveCount(0);
+  await expect(page.getByRole("region", {name:"Conexión"}).getByText("Piano conectado", {exact:true})).toHaveCount(0);
   await expect(page.getByText("Escuchando", { exact: true })).toHaveCount(0);
   await expect(page.getByTestId("midi-port-connection")).toHaveText("closed");
   await expect(page.getByTestId("midi-listener-state")).toHaveText("inactivo");
@@ -652,7 +658,7 @@ test("does not claim listening when native open fails and supports an explicit r
   });
 
   await page.getByRole("button", { name: "Reintentar apertura" }).click();
-  await expect(page.getByText("Piano conectado")).toBeVisible();
+  await expect(page.getByRole("region", {name:"Conexión"}).getByText("Piano conectado", {exact:true})).toBeVisible();
   await expect(page.getByText("Escuchando", { exact: true })).toBeVisible();
   await expect(page.getByTestId("midi-port-connection")).toHaveText("open");
   await expect(page.getByTestId("midi-listener-state")).toHaveText("activo");
@@ -671,9 +677,10 @@ test("does not claim listening when native open fails and supports an explicit r
 test("still recognizes the explicit NUX NPK-10 browser alias", async ({ page }) => {
   await installMidiMock(page, [NUX_ALIAS_DEVICE], NUX_ALIAS_DEVICE.id);
   await page.goto("/");
+  await navigateArea(page, "Ajustes");
 
   await page.getByRole("button", { name: "Permitir acceso MIDI" }).click();
-  await expect(page.getByText("Piano conectado")).toBeVisible();
+  await expect(page.getByRole("region", {name:"Conexión"}).getByText("Piano conectado", {exact:true})).toBeVisible();
   await expect(page.getByLabel("Entrada MIDI")).toHaveValue(NUX_ALIAS_DEVICE.id);
   await expect(page.getByText("NUX NPK-10 identificado")).toBeVisible();
 });
@@ -691,6 +698,7 @@ test("shows an honest unsupported state and remains usable at 320px", async ({ p
   });
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/");
+  await navigateArea(page, "Ajustes");
 
   await expect(page.getByText("Web MIDI no está disponible")).toBeVisible();
   await expect(page.getByRole("button", { name: "Permitir acceso MIDI" })).toHaveCount(0);

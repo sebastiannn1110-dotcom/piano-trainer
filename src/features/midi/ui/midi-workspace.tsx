@@ -597,6 +597,7 @@ export function MidiWorkspace({
     controller.getServerSnapshot,
   );
   const listening = isListeningSnapshot(snapshot);
+  const [area, setArea] = useState<"learn" | "library" | "create" | "settings" | "practice">("learn");
 
   useEffect(() => {
     void controller.initialize();
@@ -606,7 +607,7 @@ export function MidiWorkspace({
   }, [controller]);
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${area === "practice" ? "is-practicing" : ""}`}>
       <header className="site-header">
         <a className="brand" href="#main-content" aria-label="Piano Trainer, ir al contenido">
           <span className="brand-mark" aria-hidden="true">
@@ -617,26 +618,23 @@ export function MidiWorkspace({
             <small>Estudio personal</small>
           </span>
         </a>
+        <nav className="main-nav" aria-label="Navegación principal">{([["learn", "Aprender"], ["library", "Biblioteca"], ["create", "Crear partitura"], ["settings", "Ajustes"]] as const).map(([id, label]) => <button key={id} aria-current={area === id ? "page" : undefined} onClick={() => setArea(id)}>{label}</button>)}</nav>
         <div className="header-actions">
-          <span className={`phase-pill ${listening ? "is-live" : ""}`}>
-            <span aria-hidden="true" /> Aprendizaje · Fase 4
-          </span>
+          <button onClick={() => setArea("settings")} className={`phase-pill ${listening ? "is-live" : ""}`}>
+            <span aria-hidden="true" /> {listening ? "Piano conectado" : "Conectar piano"}
+          </button>
           <ThemeToggle />
         </div>
       </header>
 
       <main id="main-content" className="workspace">
-        <ScorePracticeWorkspace
-          midiController={controller}
+        <ScorePracticeWorkspace midiController={controller} area={area} onAreaChange={setArea}
           {...(scoreSession === undefined ? {} : { session: scoreSession })}
-        />
-        <AccessibleMidiUpdate snapshot={snapshot} />
-
-        <details className="midi-diagnostics" open>
+          settingsPanel={<>        <details className="midi-diagnostics" open>
           <summary>
             <span>
               Diagnóstico MIDI
-              <small>Conexión, monitor y eventos de Fases 1–2</small>
+              <small>Conexión y actividad de tu piano</small>
             </span>
             <span className={`diagnostic-status ${listening ? "is-live" : ""}`}>
               {listening ? "MIDI activo" : "Revisar conexión"}
@@ -660,7 +658,8 @@ export function MidiWorkspace({
               </p>
             </aside>
           </div>
-        </details>
+        </details></>} />
+        <AccessibleMidiUpdate snapshot={snapshot} />
       </main>
 
       <footer className="site-footer">

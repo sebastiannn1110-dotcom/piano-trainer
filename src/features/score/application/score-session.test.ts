@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { parseMusicXml } from "@/features/score/infrastructure/musicxml-parser";
 import {
   MemoryScorePreferencesRepository,
   type ScorePreferences,
@@ -186,6 +188,127 @@ function deferred<T>() {
 }
 
 describe("ScoreSession", () => {
+  it("selects the next written attack when switching to the answering hand in the real first song", async () => {
+    const xml = readFileSync("public/scores/learning/learning-01-five-notes.musicxml", "utf8");
+    const session = new ScoreSession(dependencies({ parse: (source, sourceName) => parseMusicXml(source, { sourceName }), loadBuiltIn: async () => xml }));
+    await session.loadBuiltIn("learning-01-five-notes");
+    session.setHandFocus("right");
+    expect(session.getSnapshot().position?.measureIndex).toBe(0);
+    session.setHandFocus("left");
+    expect(session.getSnapshot()).toMatchObject({
+      preferences: { handFocus: "left" },
+      position: { measureIndex: 1, eventIndex: 0 },
+      expectedEvent: { midiNumbers: [48] },
+    });
+    const nextExpected = session.getSnapshot().expectedEvent;
+    session.setHandFocus("left");
+    expect(session.getSnapshot().expectedEvent).toBe(nextExpected);
+    session.dispose();
+  });
+
+  it("keeps a hand-switch fallback within the fragment and leaves truly silent hands without targets", async () => {
+    const alternating = score("alternating", [
+      [note("n1", 60, 0, 0, 1)],
+      [note("n2", 48, 1, 0, 2)],
+      [note("n3", 64, 2, 0, 1)],
+      [note("n4", 48, 3, 0, 2)],
+    ]);
+    const session = new ScoreSession(dependencies({ parse: () => alternating }));
+    await loadDefault(session);
+    session.setPracticeRange({ startMeasure: 1, endMeasure: 2 });
+    session.setHandFocus("right");
+    expect(session.getSnapshot().position?.measureIndex).toBe(2);
+    session.setHandFocus("left");
+    expect(session.getSnapshot()).toMatchObject({ position: { measureIndex: 1, eventIndex: 0 }, expectedEvent: { midiNumbers: [48] } });
+    session.setPracticeRange({ startMeasure: 2, endMeasure: 2 });
+    session.setHandFocus("right");
+    session.setHandFocus("left");
+    expect(session.getSnapshot().visibleTimeline).toHaveLength(0);
+    expect(session.getSnapshot().expectedEvent).toBeNull();
+    session.dispose();
+  });
+
+  it("selects an inclusive fragment without changing source notes or their IDs and bounds manual navigation", async () => {
+    const session = new ScoreSession(dependencies());
+    await loadDefault(session);
+    const document = session.getSnapshot().document;
+    const finalEvent = document?.timeline.at(-1);
+    session.setPracticeRange({ startMeasure: 1, endMeasure: 1 });
+    expect(session.getSnapshot()).toMatchObject({
+      range: { startMeasure: 1, endMeasure: 1 },
+      position: { measureIndex: 1, eventIndex: 0 },
+      expectedEvent: { midiNumbers: [64] },
+    });
+    expect(session.getSnapshot().document).toBe(document);
+    expect(session.getSnapshot().visibleTimeline).toEqual([finalEvent]);
+    expect(session.getSnapshot().visibleTimeline[0]).toBe(finalEvent);
+    session.previousMeasure();
+    session.goToMeasure(0);
+    expect(session.getSnapshot().position?.measureIndex).toBe(1);
+    session.nextMeasure();
+    expect(session.getSnapshot().position?.measureIndex).toBe(1);
+    session.restart();
+    expect(session.getSnapshot().position?.eventIndex).toBe(0);
+    session.setPracticeRange(null);
+    expect(session.getSnapshot().visibleTimeline).toBe(document?.timeline);
+    expect(session.getSnapshot().position?.measureIndex).toBe(0);
+    session.dispose();
+  });
+
+  it("preserves the fragment across hands and makes identical range commands idempotent", async () => {
+    const piece = score("two-hands", [
+      [note("n1", 60, 0, 0, 1), note("n2", 48, 0, 0, 2)],
+      [note("n3", 64, 1, 0, 1), note("n4", 48, 1, 0, 2)],
+    ]);
+    const session = new ScoreSession(dependencies({ parse: () => piece }));
+    await loadDefault(session);
+    session.setPracticeRange({ startMeasure: 1, endMeasure: 1 });
+    const revision = session.getSnapshot().navigationRevision;
+    session.setPracticeRange({ startMeasure: 1, endMeasure: 1 });
+    expect(session.getSnapshot().navigationRevision).toBe(revision);
+    session.setHandFocus("left");
+    expect(session.getSnapshot()).toMatchObject({ range: { startMeasure: 1, endMeasure: 1 }, expectedEvent: { midiNumbers: [48] }, position: { measureIndex: 1 } });
+    session.setHandFocus("right");
+    expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([64]);
+    session.setHandFocus("both");
+    expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([48, 64]);
+    session.dispose();
+  });
+
+  it("normalizes fragment bounds, preserves them on failed imports, and clears them for a new score", async () => {
+    const session = new ScoreSession(dependencies());
+    await loadDefault(session);
+    session.setPracticeRange({ startMeasure: 400, endMeasure: -5 });
+    expect(session.getSnapshot().range).toEqual({ startMeasure: 0, endMeasure: 1 });
+    session.setPracticeRange({ startMeasure: 1, endMeasure: 1 });
+    await session.importFile(new File(["invalid"], "invalid.musicxml"));
+    expect(session.getSnapshot().range).toEqual({ startMeasure: 1, endMeasure: 1 });
+    expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([64]);
+    await session.loadBuiltIn("do-mi-sol");
+    expect(session.getSnapshot().range).toBeNull();
+    expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([60, 64, 67]);
+    session.dispose();
+  });
+
+  it("cancels conversion when another score is chosen and ignores its late result", async () => {
+    const conversion = deferred<string>();
+    let conversionSignal: AbortSignal | undefined;
+    const session = new ScoreSession(dependencies({ readFile: async (_file, options) => {
+      conversionSignal = options?.signal;
+      options?.onConverting?.();
+      return conversion.promise;
+    } }));
+    await loadDefault(session);
+    const importing = session.importFile(new File(["%PDF-1.7"], "scan.pdf"));
+    await vi.waitFor(() => expect(session.getSnapshot().status).toBe("converting"));
+    await session.loadBuiltIn("do-mi-sol");
+    expect(conversionSignal?.aborted).toBe(true);
+    conversion.resolve("do-re-mi");
+    await importing;
+    expect(session.getSnapshot()).toMatchObject({ status: "ready", selectedBuiltInId: "do-mi-sol", expectedEvent: { midiNumbers: [60, 64, 67] } });
+    session.dispose();
+  });
+
   it("starts idle, exposes every preparation stage, and navigates after an explicit selection", async () => {
     const session = new ScoreSession(dependencies());
     await session.initialize();

@@ -6,7 +6,8 @@ import type {
   RhythmPracticeController,
   RhythmPracticeSnapshot,
 } from "@/features/practice/application/rhythm-practice-controller";
-import { spanishMidiNote } from "./practice-status";
+import { formatFeedbackNote } from "@/features/notation/domain/note-names";
+import { useNotationPreferences } from "@/features/notation/application/notation-preferences";
 import styles from "./practice-status.module.css";
 
 function percentage(value: number | null): string {
@@ -16,10 +17,6 @@ function percentage(value: number | null): string {
         style: "percent",
         maximumFractionDigits: 1,
       }).format(value);
-}
-
-function noteList(notes: readonly number[]): string {
-  return notes.map(spanishMidiNote).join(" + ");
 }
 
 function durationLabel(result: "short" | "ok" | "long" | null): string {
@@ -32,7 +29,9 @@ function durationLabel(result: "short" | "ok" | "long" | null): string {
 function feedbackText(
   feedback: RhythmLiveFeedback | null,
   snapshot: RhythmPracticeSnapshot,
+  noteName: (midi: number) => string,
 ): string {
+  const noteList = (notes: readonly number[]) => notes.map(noteName).join(" + ");
   if (feedback === null) {
     if (!snapshot.midiConnected) {
       return "Conecta y selecciona Digital Piano antes de iniciar Ritmo.";
@@ -44,26 +43,26 @@ function feedbackText(
   }
   if (feedback.kind === "duration") {
     const result = feedback.result;
-    return `Duración de ${spanishMidiNote(result.midiNumber)}: ${durationLabel(result.durationResult)} · ${String(Math.round(result.effectiveSoundingDurationMs))} ms de ${result.expectedDurationMs === null ? "—" : `${String(Math.round(result.expectedDurationMs))} ms`}${result.usedSustain ? " con sustain" : ""}.`;
+    return `Duración de ${noteName(result.midiNumber)}: ${durationLabel(result.durationResult)} · ${String(Math.round(result.effectiveSoundingDurationMs))} ms de ${result.expectedDurationMs === null ? "—" : `${String(Math.round(result.expectedDurationMs))} ms`}${result.usedSustain ? " con sustain" : ""}.`;
   }
   const result = feedback.result;
   if (result.pitchResult !== "correct") {
     const expected = snapshot.expectedMidiNumbers.length === 0
       ? "la nota indicada"
       : noteList(snapshot.expectedMidiNumbers);
-    return `✕ Tocaste ${spanishMidiNote(result.midiNumber)} · altura ${result.pitchResult === "extra" ? "extra" : "incorrecta"}; se esperaba ${expected}. El reloj continúa.`;
+    return `✕ Tocaste ${noteName(result.midiNumber)} · altura ${result.pitchResult === "extra" ? "extra" : "incorrecta"}; se esperaba ${expected}. El reloj continúa.`;
   }
   if (result.chord?.result === "tooWide") {
-    return `◇ ${spanishMidiNote(result.midiNumber)} correcta; acorde demasiado separado: ${String(Math.round(result.chord.spreadMs))} ms (máximo ${String(Math.round(result.chord.toleranceMs))} ms).`;
+    return `◇ ${noteName(result.midiNumber)} correcta; acorde demasiado separado: ${String(Math.round(result.chord.spreadMs))} ms (máximo ${String(Math.round(result.chord.toleranceMs))} ms).`;
   }
   const offset = Math.round(Math.abs(result.timingOffsetMs ?? 0));
   if (result.timingResult === "early") {
-    return `↤ ${spanishMidiNote(result.midiNumber)} correcta, pero anticipada ${String(offset)} ms.`;
+    return `↤ ${noteName(result.midiNumber)} correcta, pero anticipada ${String(offset)} ms.`;
   }
   if (result.timingResult === "late") {
-    return `↦ ${spanishMidiNote(result.midiNumber)} correcta, pero tarde ${String(offset)} ms.`;
+    return `↦ ${noteName(result.midiNumber)} correcta, pero tarde ${String(offset)} ms.`;
   }
-  return `✓ ${spanishMidiNote(result.midiNumber)} correcta y a tiempo.`;
+  return `✓ ${noteName(result.midiNumber)} correcta y a tiempo.`;
 }
 
 function feedbackKind(feedback: RhythmLiveFeedback | null): string {
@@ -93,15 +92,18 @@ function phaseLabel(snapshot: RhythmPracticeSnapshot): string {
 }
 
 export function RhythmPracticeStatus({
-  controller,
+  controller, expectedNoteLabels,
 }: {
   readonly controller: RhythmPracticeController;
+  readonly expectedNoteLabels?: Readonly<Record<number, string>>;
 }) {
   const snapshot = useSyncExternalStore(
     controller.subscribe,
     controller.getSnapshot,
     controller.getServerSnapshot,
   );
+  const preferences = useNotationPreferences();
+  const noteName = (midi: number) => formatFeedbackNote(expectedNoteLabels?.[midi] ?? midi, preferences);
   const counters = snapshot.counters;
   const active = snapshot.status === "running" || snapshot.status === "count-in";
 
@@ -155,7 +157,7 @@ export function RhythmPracticeStatus({
         aria-live="polite"
         aria-atomic="true"
       >
-        {feedbackText(snapshot.lastFeedback, snapshot)}
+        {feedbackText(snapshot.lastFeedback, snapshot, noteName)}
       </p>
 
       <div className={styles.controls} aria-label="Transporte de Ritmo">

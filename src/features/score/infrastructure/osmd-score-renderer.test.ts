@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { buildExpectedTimeline } from "@/features/score/domain";
+import { buildExpectedTimeline, filterExpectedTimelineByHand } from "@/features/score/domain";
 import { parseMusicXml } from "./musicxml-parser";
 import {
   createOsmdScoreRenderer,
   keepScoreCursorVisible,
+  stopScoreViewportFollow,
   resolveOsmdRuntime,
 } from "./osmd-score-renderer";
 
@@ -151,7 +152,83 @@ afterAll(() => {
 });
 
 describe("OSMD score renderer", () => {
-  it("scrolls an offscreen cursor smoothly without rerendering and honors reduced motion", () => {
+  it("positions the rhythm cursor on rests from supplied clock positions without inventing expected notes", async () => {
+    const xml = readFileSync(resolve(process.cwd(), "public/scores/rests.musicxml"), "utf8");
+    const score = parseMusicXml(xml);
+    const runtime = await import("opensheetmusicdisplay");
+    const container = document.createElement("div");
+    document.body.append(container);
+    const renderer = createOsmdScoreRenderer(runtime, { container, score, layout: { zoomPercent: 100, hand: "both", theme: "light" } });
+    await renderer.load(xml);
+    const event = buildExpectedTimeline(score)[0]!;
+    renderer.setExpected(event);
+    const cursor = container.querySelector<HTMLElement>("[data-practice-cursor]")!;
+    const noteLeft = cursor.style.left;
+    renderer.setPlaybackPosition?.({ measureIndex: 0, onsetInMeasureBeats: 0 });
+    expect(cursor.style.left).not.toBe(noteLeft);
+    const restLeft = cursor.style.left;
+    renderer.setPracticeFeedback(null);
+    expect(cursor.style.left).toBe(restLeft);
+    renderer.setPlaybackPosition?.({ measureIndex: 0, onsetInMeasureBeats: 2 });
+    expect(cursor.style.left).not.toBe(restLeft);
+    expect(container.querySelectorAll('[data-score-expected="true"]')).toHaveLength(1);
+    renderer.setPlaybackPosition?.(null);
+    expect(cursor.style.left).toBe(noteLeft);
+    renderer.dispose();
+    container.remove();
+  });
+
+  it("renders a real long score horizontally despite XML breaks and restores its final event after zoom", async () => {
+    const original = readFileSync(resolve(process.cwd(), "public/scores/long-practice.musicxml"), "utf8");
+    const xml = original.replace('<measure number="9">', '<measure number="9"><print new-page="yes" new-system="yes"/>');
+    const score = parseMusicXml(xml);
+    const runtime = await import("opensheetmusicdisplay");
+    const container = document.createElement("div");
+    document.body.append(container);
+    const renderer = createOsmdScoreRenderer(runtime, {
+      container, score, layout: { zoomPercent: 100, hand: "both", theme: "light" },
+    });
+    const result = await renderer.load(xml);
+    expect(result.unmappedNoteIds).toEqual([]);
+    const svg = container.querySelector("svg")!;
+    expect(Number(svg.getAttribute("width"))).toBeGreaterThan(1500);
+    expect(Number(svg.getAttribute("height"))).toBeLessThan(500);
+    const timeline = buildExpectedTimeline(score);
+    for (const event of timeline) expect(renderer.setExpected(event).cursorPositioned).toBe(true);
+    const finalEvent = timeline.at(-1)!;
+    renderer.updateLayout({ zoomPercent: 120, hand: "both", theme: "dark" });
+    expect(container.querySelector('[data-score-expected]')).toHaveAttribute("data-score-note-id", finalEvent.noteIds[0]);
+    expect(container.querySelector('[data-practice-cursor]')).toBeInTheDocument();
+    expect(xml).toContain('new-page="yes"');
+    renderer.dispose();
+    container.remove();
+  });
+
+  it("preserves both piano staves and their SVG when changing the evaluated hand", async () => {
+    const xml = readFileSync(resolve(process.cwd(), "public/scores/grand-staff.musicxml"), "utf8");
+    const score = parseMusicXml(xml);
+    const runtime = await import("opensheetmusicdisplay");
+    const container = document.createElement("div");
+    document.body.append(container);
+    const renderer = createOsmdScoreRenderer(runtime, {
+      container, score, layout: { zoomPercent: 100, hand: "both", theme: "light" },
+    });
+    await renderer.load(xml);
+    const svg = container.querySelector("svg");
+    for (const hand of ["left", "right", "both"] as const) {
+      renderer.updateLayout({ zoomPercent: 100, hand, theme: "light" });
+      const event = filterExpectedTimelineByHand(buildExpectedTimeline(score), hand)[0];
+      expect(event).toBeDefined();
+      const result = renderer.setExpected(event ?? null);
+      expect(result.unmappedNoteIds).toEqual([]);
+      expect(result.highlightedNoteIds).toEqual(event?.noteIds);
+      expect(container.querySelector("svg")).toBe(svg);
+    }
+    renderer.dispose();
+    container.remove();
+  });
+
+  it("never moves the document for a cursor without a score viewport", () => {
     const cursor = document.createElement("div");
     document.body.append(cursor);
     const scrollIntoView = vi.mocked(cursor.scrollIntoView);
@@ -169,28 +246,23 @@ describe("OSMD score renderer", () => {
     const matchMedia = vi.mocked(window.matchMedia);
     matchMedia.mockReturnValue({ matches: false } as MediaQueryList);
 
-    expect(keepScoreCursorVisible(cursor)).toBe(true);
-    expect(scrollIntoView).toHaveBeenLastCalledWith({
-      behavior: "smooth",
-      block: "nearest",
-      inline: "nearest",
-    });
-
-    matchMedia.mockReturnValue({ matches: true } as MediaQueryList);
-    expect(keepScoreCursorVisible(cursor)).toBe(true);
-    expect(scrollIntoView).toHaveBeenLastCalledWith({
-      behavior: "auto",
-      block: "nearest",
-      inline: "nearest",
-    });
+    scrollIntoView.mockClear();
+    expect(keepScoreCursorVisible(cursor)).toBe(false);
+    expect(scrollIntoView).not.toHaveBeenCalled();
     matchMedia.mockReturnValue({ matches: false } as MediaQueryList);
     cursor.remove();
   });
 
-  it("detects a cursor clipped by the score's internal scroll container", () => {
+  it("moves only its viewport to the first third, honors manual exploration and reduced motion", () => {
     const scroller = document.createElement("div");
     const cursor = document.createElement("div");
     scroller.style.overflowX = "auto";
+    scroller.dataset.scoreScroll = "true";
+    scroller.scrollTo = vi.fn();
+    Object.defineProperties(scroller, {
+      clientWidth: { value: 300 }, scrollWidth: { value: 2000 },
+      clientHeight: { value: 300 }, scrollHeight: { value: 300 },
+    });
     scroller.append(cursor);
     document.body.append(scroller);
     vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue({
@@ -217,11 +289,25 @@ describe("OSMD score renderer", () => {
     });
 
     expect(keepScoreCursorVisible(cursor)).toBe(true);
-    expect(cursor.scrollIntoView).toHaveBeenCalledWith({
+    expect(scroller.scrollTo).toHaveBeenCalledWith({
       behavior: "smooth",
-      block: "nearest",
-      inline: "nearest",
+      left: 400,
+      top: 0,
     });
+    // Subsequent evaluator ticks must not restart the same native animation.
+    expect(keepScoreCursorVisible(cursor)).toBe(false);
+    expect(scroller.scrollTo).toHaveBeenCalledTimes(1);
+    stopScoreViewportFollow(scroller);
+    expect(scroller.scrollTo).toHaveBeenLastCalledWith({ behavior: "instant", left: 0, top: 0 });
+    vi.mocked(scroller.scrollTo).mockClear();
+    scroller.dataset.scoreFollowing = "false";
+    expect(keepScoreCursorVisible(cursor)).toBe(false);
+    expect(scroller.scrollTo).not.toHaveBeenCalled();
+    scroller.dataset.scoreFollowing = "true";
+    vi.mocked(window.matchMedia).mockReturnValue({ matches: true } as MediaQueryList);
+    expect(keepScoreCursorVisible(cursor)).toBe(true);
+    expect(scroller.scrollTo).toHaveBeenCalledWith({ behavior: "auto", left: 400, top: 0 });
+    vi.mocked(window.matchMedia).mockReturnValue({ matches: false } as MediaQueryList);
     scroller.remove();
   });
 

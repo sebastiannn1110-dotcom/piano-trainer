@@ -6,66 +6,84 @@
   --keyboard-correct-fill: #11855f;
   --keyboard-incorrect: #c43745;
   --keyboard-incorrect-fill: #c43745;
-  margin-top: 18px;
+  flex: 0 0 auto;
+  min-width: 0;
+  margin: 0;
   overflow: hidden;
-  padding: 26px 0 22px;
+  padding: 7px 10px 5px;
+  border-top: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-solid);
 }
 
 .heading {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 0 26px;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
 }
+
+/* Cascading notes meet the keys first; controls stay accessible underneath. */
+.attachedCascade {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0;
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.attachedCascade .scroll { order: -1; padding-top: 0; }
+.attachedCascade .bed { min-width: 1560px; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.attachedCascade .heading { margin-top: 3px; }
+.keyboardPanel.attachedCascade { padding-top: 0; }
 
 .heading h2 {
-  margin: 6px 0 0;
-  font-size: 1.25rem;
-  letter-spacing: -0.035em;
-}
-
-.rangeBadge {
-  flex: 0 0 auto;
-  padding: 7px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-subtle);
-  color: var(--muted);
-  font-size: 0.75rem;
+  margin: 0;
+  font-size: .875rem;
   font-weight: 750;
 }
 
-.supportRow {
+.rangeControls {
   display: flex;
-  min-height: 34px;
   align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  margin-top: 16px;
-  padding: 0 26px;
+  gap: 3px;
 }
+
+.rangeControls select,
+.rangeControls button {
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-size: .8125rem;
+}
+
+.rangeControls select { max-width: 185px; }
+.rangeControls button { width: 28px; font-size: 1.2rem; cursor: pointer; }
 
 .summary {
   min-width: 0;
-  margin: 0;
+  height: 23px;
+  overflow: auto hidden;
+  margin: 3px 0 0;
   color: var(--muted);
-  font-size: 0.78rem;
-  line-height: 1.5;
+  font-size: .8125rem;
+  line-height: 20px;
+  white-space: nowrap;
+  scrollbar-width: none;
 }
 
-.summary strong {
-  color: var(--text);
-}
+.summary strong { color: var(--text); }
 
 .legend {
   display: flex;
-  flex: 0 0 auto;
+  margin-left: auto;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px 13px;
+  gap: 5px 9px;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: .75rem;
   font-weight: 650;
 }
 
@@ -119,7 +137,7 @@
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
-  padding: 8px 26px 14px;
+  padding: 2px 0 3px;
   scrollbar-color: color-mix(in srgb, var(--accent) 35%, transparent) transparent;
   scrollbar-width: thin;
 }
@@ -131,12 +149,12 @@
 
 .bed {
   position: relative;
-  width: 100%;
+  width: var(--keyboard-width, 100%);
   min-width: 1118px;
-  height: 218px;
+  height: var(--keyboard-height, 108px);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--text) 22%, var(--border));
-  border-radius: 12px;
+  border-radius: 6px;
   background: #22242b;
   box-shadow:
     inset 0 4px 11px rgba(0, 0, 0, 0.3),
@@ -192,7 +210,7 @@
 
 .whiteKey[data-physical="pressed"] {
   border-bottom-width: 2px;
-  background: linear-gradient(180deg, #f1edff 0%, #cfc3ff 100%);
+  background: linear-gradient(180deg, #edf8ff 0%, #a9dcf8 100%);
   box-shadow:
     inset 0 0 0 2px color-mix(in srgb, var(--keyboard-pressed) 42%, transparent),
     inset 0 -8px 15px color-mix(in srgb, var(--keyboard-pressed) 20%, transparent);
@@ -200,7 +218,7 @@
 
 .blackKey[data-physical="pressed"] {
   border-bottom-width: 3px;
-  background: linear-gradient(150deg, #8b71ff 0%, #4023b8 100%);
+  background: linear-gradient(150deg, #4fa5d2 0%, #075985 100%);
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
 }
 
@@ -277,7 +295,7 @@
 .stateMarker {
   position: absolute;
   right: 50%;
-  bottom: 37px;
+  bottom: 25px;
   display: none;
   min-width: 18px;
   height: 18px;
@@ -294,7 +312,7 @@
 }
 
 .blackKey .stateMarker {
-  bottom: 31px;
+  bottom: 22px;
   background: #171820;
   color: #cabfff;
 }
@@ -328,11 +346,11 @@
 
 .noteLabel {
   position: absolute;
-  bottom: 12px;
+  bottom: 6px;
   overflow: hidden;
   max-width: calc(100% - 2px);
   color: #6d7079;
-  font-size: 0.625rem;
+  font-size: .6875rem;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -349,12 +367,21 @@
   color: currentColor;
 }
 
-.scrollHint {
-  display: none;
-  margin: 2px 26px 0;
-  color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1.4;
+.pedalMarker {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 13px;
+  height: 13px;
+  transform: translateX(-50%);
+  border: 1px dashed currentColor;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #075985;
+  font-size: .5625rem;
+  font-weight: 900;
+  text-align: center;
+  line-height: 11px;
 }
 
 :global(:root[data-theme="dark"]) .keyboardPanel {
@@ -374,7 +401,7 @@
 
 :global(:root[data-theme="dark"]) .whiteKey[data-physical="pressed"] {
   border-bottom-color: #8a77e8;
-  background: linear-gradient(180deg, #eeeaff 0%, #b9a9f7 100%);
+  background: linear-gradient(180deg, #e3f5ff 0%, #8acbeb 100%);
 }
 
 :global(:root[data-theme="dark"]) .whiteKey[data-physical="sustained"] {
@@ -407,44 +434,26 @@
   color: #ffffff;
 }
 
-@media (max-width: 1180px) {
-  .scrollHint {
-    display: block;
-  }
+@media (max-width: 800px) {
+  .legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .heading { justify-content: space-between; }
+  .bed { min-width: 1248px; }
 }
 
 @media (max-width: 620px) {
-  .keyboardPanel {
-    padding-top: 20px;
-  }
+  .keyboardPanel { padding: 4px 6px; }
+  .heading { gap: 6px; }
+  .heading h2 { font-size: .8125rem; }
+  .rangeControls select { max-width: clamp(110px, 42vw, 165px); font-size: .75rem; }
+  .bed { height: var(--keyboard-height, 80px); }
+  .summary { font-size: .75rem; height: 21px; margin-top: 2px; }
+  .stateMarker { min-width: 15px; height: 15px; bottom: 22px; }
+  .blackKey .stateMarker { bottom: 18px; }
+  .blackKey .noteLabel { bottom: 3px; font-size: .625rem; }
+}
 
-  .heading,
-  .supportRow {
-    padding-inline: 20px;
-  }
-
-  .supportRow {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .legend {
-    justify-content: flex-start;
-  }
-
-  .scroll {
-    padding-inline: 20px;
-  }
-
-  .bed {
-    min-width: 1144px;
-    height: 204px;
-  }
-
-  .scrollHint {
-    margin-inline: 20px;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .key { transition: none; }
 }
 
 @media (forced-colors: active) {

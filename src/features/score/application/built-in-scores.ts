@@ -1,10 +1,12 @@
+import { LEARNING_SONGS } from "@/features/learning/domain/learning-songs";
 export interface BuiltInScoreDefinition {
-  readonly id: "do-re-mi" | "do-mi-sol";
+  readonly id: string;
   readonly title: string;
   readonly path: string;
 }
 
 export const BUILT_IN_SCORES: readonly BuiltInScoreDefinition[] = Object.freeze([
+  ...LEARNING_SONGS,
   Object.freeze({
     id: "do-re-mi",
     title: "Ejercicio de prueba — Do Re Mi",

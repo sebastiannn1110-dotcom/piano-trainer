@@ -94,6 +94,12 @@ export class PerformanceEvaluator {
     this.completed = false;
   }
 
+  /** Read-only physical gate; a duplicate packet must not finish another target. */
+  isNewAttack(event: MidiEvent): boolean {
+    return event.type === "note-on" && event.velocity > 0 &&
+      !this.physicallyHeldAttacks.has(physicalAttackKey(event.channel, event.note));
+  }
+
   handleMidiEvent(event: MidiEvent, evaluationEnabled = true): EvaluationResult | null {
     if (event.type === "note-off") {
       this.physicallyHeldAttacks.delete(

@@ -34,12 +34,15 @@ import {
   type ExpectedEvent,
   type Score,
 } from "@/features/score/domain";
+import type { ScoreFileReadOptions } from "@/features/score/infrastructure/score-file-reader";
+import { SCORE_CONVERSION_TIMEOUT_MS } from "@/features/score/infrastructure/score-file-format";
 
 export type ScoreSessionStatus = Extract<
   ScoreLifecycleStage,
   | "idle"
   | "fetching"
   | "validating"
+  | "converting"
   | "parsing"
   | "preparing"
   | "ready"
@@ -48,7 +51,7 @@ export type ScoreSessionStatus = Extract<
 
 export type ScorePreparationStatus = Extract<
   ScoreSessionStatus,
-  "fetching" | "validating" | "parsing" | "preparing"
+  "fetching" | "validating" | "converting" | "parsing" | "preparing"
 >;
 
 export function isScorePreparing(
@@ -57,6 +60,7 @@ export function isScorePreparing(
   return (
     status === "fetching" ||
     status === "validating" ||
+    status === "converting" ||
     status === "parsing" ||
     status === "preparing"
   );
@@ -77,12 +81,19 @@ export interface ScoreSessionError {
   readonly detail: string;
 }
 
+/** Inclusive zero-based measure indices. Display numbers may include pickups. */
+export interface ScorePracticeRange {
+  readonly startMeasure: number;
+  readonly endMeasure: number;
+}
+
 export interface ScoreSessionSnapshot {
   readonly status: ScoreSessionStatus;
   readonly document: ScoreDocument | null;
   readonly selectedBuiltInId: BuiltInScoreDefinition["id"] | null;
   readonly requestedBuiltInId: BuiltInScoreDefinition["id"] | null;
   readonly visibleTimeline: readonly ExpectedEvent[];
+  readonly range: ScorePracticeRange | null;
   readonly position: CurrentScorePosition | null;
   readonly expectedEvent: ExpectedEvent | null;
   /** Monotonic command revision, including navigation that keeps the same target. */
@@ -97,7 +108,7 @@ export interface ScoreSessionSnapshot {
 export interface ScoreSessionDependencies {
   readonly preferences: ScorePreferencesRepository;
   readonly parse: (xml: string, sourceName: string) => Score;
-  readonly readFile: (file: File) => Promise<string>;
+  readonly readFile: (file: File, options?: ScoreFileReadOptions) => Promise<string>;
   readonly loadBuiltIn?: (
     definition: BuiltInScoreDefinition,
     signal?: AbortSignal,
@@ -105,6 +116,7 @@ export interface ScoreSessionDependencies {
   readonly schedule?: (callback: () => void, delayMs: number) => () => void;
   readonly preferencesTimeoutMs?: number;
   readonly sourceTimeoutMs?: number;
+  readonly importTimeoutMs?: number;
 }
 
 type StoreListener = () => void;
@@ -117,6 +129,7 @@ const SERVER_SNAPSHOT: ScoreSessionSnapshot = Object.freeze({
   selectedBuiltInId: null,
   requestedBuiltInId: null,
   visibleTimeline: EMPTY_EVENTS,
+  range: null,
   position: null,
   expectedEvent: null,
   navigationRevision: 0,
@@ -379,10 +392,16 @@ export class ScoreSession {
     });
     const startedAt = Date.now();
     try {
-      const xml = await runScoreOperation(this.dependencies.readFile(file), {
-        stage: "validating",
-        timeoutMs: this.dependencies.sourceTimeoutMs ?? SCORE_SOURCE_TIMEOUT_MS,
+      const xml = await runScoreOperation(this.dependencies.readFile(file, {
         signal: pending.controller.signal,
+        onConverting: () => {
+          if (this.isCurrent(pending.id)) this.transition("converting", {}, { operation: pending.id });
+        },
+      }), {
+        stage: "validating",
+        timeoutMs: this.dependencies.importTimeoutMs ?? SCORE_CONVERSION_TIMEOUT_MS + 10_000,
+        signal: pending.controller.signal,
+        onTimeout: () => pending.controller.abort(),
       });
       if (!this.isCurrent(pending.id)) {
         return;
@@ -433,6 +452,27 @@ export class ScoreSession {
       this.snapshot.visibleTimeline,
       createInitialScorePosition(this.snapshot.visibleTimeline),
     );
+  }
+
+  /** Select a musical fragment without editing the source or its note IDs. */
+  setPracticeRange(range: ScorePracticeRange | null): void {
+    const document = this.snapshot.document;
+    if (this.disposed || !this.started || document === null) return;
+    let normalized: ScorePracticeRange | null = null;
+    if (range !== null) {
+      const last = Math.max(0, document.score.measures.length - 1);
+      const clamp = (value: number) => Number.isFinite(value) ? Math.max(0, Math.min(last, Math.trunc(value))) : 0;
+      const start = clamp(range.startMeasure);
+      const end = clamp(range.endMeasure);
+      normalized = Object.freeze({ startMeasure: Math.min(start, end), endMeasure: Math.max(start, end) });
+    }
+    if (normalized?.startMeasure === this.snapshot.range?.startMeasure &&
+        normalized?.endMeasure === this.snapshot.range?.endMeasure) return;
+    this.stopPlayback();
+    const timeline = this.filteredTimeline(document, this.snapshot.preferences.handFocus, normalized);
+    const position = createInitialScorePosition(timeline) ??
+      moveToMeasure(document.score, timeline, normalized?.startMeasure ?? 0);
+    this.publishNavigation(timeline, position, this.snapshot.preferences, normalized);
   }
 
   nextMeasure(): void {
@@ -534,6 +574,13 @@ export class ScoreSession {
               visibleTimeline,
               previous?.measureIndex ?? 0,
             );
+      // A hand can rest for this entire measure (for example the first reply
+      // in Paseo de cinco notas). Select its next real attack, within the
+      // already filtered fragment, instead of leaving an unevaluable cursor.
+      if (position?.eventId === null && visibleTimeline.length > 0) {
+        const nextIndex = visibleTimeline.findIndex(event => event.measureIndex >= (previous?.measureIndex ?? 0));
+        position = moveToExpectedEventIndex(visibleTimeline, nextIndex >= 0 ? nextIndex : visibleTimeline.length - 1);
+      }
     }
 
     this.publishNavigation(visibleTimeline, position, preferences);
@@ -576,6 +623,7 @@ export class ScoreSession {
     const visibleTimeline = this.filteredTimeline(
       document,
       this.snapshot.preferences.handFocus,
+      null,
     );
     const position = createInitialScorePosition(visibleTimeline);
     this.retryRequest = null;
@@ -586,6 +634,7 @@ export class ScoreSession {
       selectedBuiltInId: builtInId,
       requestedBuiltInId: null,
       visibleTimeline,
+      range: null,
       position,
       expectedEvent: getExpectedEventAtPosition(visibleTimeline, position),
       navigationRevision: this.snapshot.navigationRevision + 1,
@@ -634,11 +683,18 @@ export class ScoreSession {
     if (document === null) {
       return;
     }
-    const position = mover(
+    let position = mover(
       document,
       this.snapshot.visibleTimeline,
       this.snapshot.position,
     );
+    const range = this.snapshot.range;
+    if (range !== null && position !== null) {
+      const boundedMeasure = Math.max(range.startMeasure, Math.min(range.endMeasure, position.measureIndex));
+      if (boundedMeasure !== position.measureIndex) {
+        position = moveToMeasure(document.score, this.snapshot.visibleTimeline, boundedMeasure);
+      }
+    }
     this.publishNavigation(this.snapshot.visibleTimeline, position);
   }
 
@@ -646,9 +702,11 @@ export class ScoreSession {
     visibleTimeline: readonly ExpectedEvent[],
     position: CurrentScorePosition | null,
     preferences: ScorePreferences = this.snapshot.preferences,
+    range: ScorePracticeRange | null = this.snapshot.range,
   ): void {
     this.snapshot = snapshotWith(this.snapshot, {
       visibleTimeline,
+      range,
       position,
       expectedEvent: getExpectedEventAtPosition(visibleTimeline, position),
       navigationRevision: this.snapshot.navigationRevision + 1,
@@ -660,10 +718,13 @@ export class ScoreSession {
   private filteredTimeline(
     document: ScoreDocument | null,
     handFocus: ScoreHandFocus,
+    range: ScorePracticeRange | null = this.snapshot.range,
   ): readonly ExpectedEvent[] {
-    return document === null
+    const timeline = document === null
       ? EMPTY_EVENTS
       : filterExpectedTimelineByHand(document.timeline, handFocus);
+    return range === null ? timeline : Object.freeze(timeline.filter(event =>
+      event.measureIndex >= range.startMeasure && event.measureIndex <= range.endMeasure));
   }
 
   private updatePreferences(preferences: ScorePreferences): void {

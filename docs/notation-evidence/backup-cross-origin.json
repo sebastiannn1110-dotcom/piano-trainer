@@ -1,0 +1,14 @@
+{
+  "checkedAt": "2026-11-26T02:59:55.772Z",
+  "from": "http://127.0.0.1:3100",
+  "to": "http://localhost:3100",
+  "songs": 1,
+  "records": 5,
+  "audioBytes": 88244,
+  "audioHash": "8a824a7cca742181232a89d5cb4cc2590a56c259ce061800e2b6f208c1203592",
+  "preferences": {
+    "view": "cascade",
+    "names": "letters",
+    "showOctave": false
+  }
+}

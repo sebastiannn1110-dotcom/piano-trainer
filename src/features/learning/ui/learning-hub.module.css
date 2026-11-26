@@ -1,0 +1,92 @@
+.hub { width: min(1180px, 100%); margin: 0 auto; padding: 28px 24px 56px; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+.eyebrow { margin: 0 0 9px; color: var(--accent); font-size: .75rem; font-weight: 800; letter-spacing: .1em; }
+.header h1 { margin: 0; font-size: clamp(1.8rem, 3vw, 2.65rem); letter-spacing: -.045em; line-height: 1.12; }
+.header p:last-child { margin: 12px 0 0; color: var(--muted); font-size: 1rem; line-height: 1.5; }
+.collectionCount { flex-shrink: 0; color: var(--muted); font-size: .875rem; }
+.hub button, .hub select, .hub input { border: 1px solid var(--border); border-radius: 9px; color: var(--text); background: var(--surface-solid); font: inherit; }
+.hub button { min-height: 36px; padding: 8px 12px; font-size: .875rem; font-weight: 650; cursor: pointer; }
+.hub button:hover { background: var(--purple-soft); }
+.hub button.primary { border-color: transparent; background: var(--accent); color: var(--background); }
+.hub button.primary:hover { background: var(--accent-strong); }
+.hub a { color: var(--accent-strong); text-underline-offset: 3px; }
+.continueCard { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr); gap: 36px; padding: 28px 30px; border-radius: 18px; background: var(--purple-soft); }
+.continueCard h2 { margin: 0; font-size: 1.6rem; letter-spacing: -.035em; }
+.continueCard p:not(.eyebrow) { color: var(--muted); font-size: .9375rem; line-height: 1.6; }
+.continueCard button { margin-top: 5px; }
+.sessionPlan { border-left: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); padding-left: 30px; }
+.sessionPlan label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .875rem; font-weight: 700; }
+.sessionPlan select { padding: 7px; font-size: .875rem; }
+.sessionPlan small { color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.recommendation { margin: 18px 2px 32px; font-size: .9375rem; line-height: 1.65; color: var(--muted); }
+.recommendation strong { color: var(--text); }
+.collectionHeading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.collectionHeading h2, .history h2 { margin: 0; font-size: 1.125rem; letter-spacing: -.02em; }
+.routeNote { margin: 7px 0 20px; color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.songGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.songCard { min-width: 0; padding: 21px 23px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-solid); }
+.cardTop { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.level { color: var(--accent-strong); font-size: .8125rem; font-weight: 750; }
+.duration { color: var(--muted); font-size: .8125rem; }
+.hub .favorite { margin-left: auto; min-height: 30px; width: 32px; padding: 0; border: none; background: transparent; color: var(--accent-strong); font-size: 1.3rem; }
+.songCard h3 { margin: 0 0 7px; font-size: 1.125rem; letter-spacing: -.025em; line-height: 1.35; }
+.composer { margin: 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.objective { min-height: 3.1em; margin: 15px 0 19px; color: var(--text); font-size: .9375rem; line-height: 1.55; }
+.progressTrack { height: 4px; overflow: hidden; border-radius: 3px; background: var(--surface-subtle); }
+.progressTrack span { display: block; height: 100%; background: var(--accent); }
+.progressLabel { margin: 0 0 7px; color: var(--muted); font-size: .75rem; }
+.handProgress { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 9px 0 17px; color: var(--muted); font-size: .75rem; }
+.handProgress small { display: block; margin-top: 3px; font-size: .6875rem; }
+.handProgress strong { margin-left: 3px; color: var(--text); font-weight: 650; }
+.cardActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cardActions > span { margin-left: auto; color: var(--muted); font-size: .75rem; }
+.plan { margin-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: .875rem; line-height: 1.55; }
+.plan summary { padding: 12px 0 2px; cursor: pointer; color: var(--text); font-size: .8125rem; font-weight: 650; }
+.plan p { margin: 12px 0; }
+.songFacts { display: grid; gap: 9px; }
+.songFacts dt { color: var(--text); font-size: .8125rem; font-weight: 700; }
+.songFacts dd { margin: 2px 0 0; }
+.planHint { font-size: .8125rem; }
+.steps { padding-left: 20px; }
+.steps li { margin: 6px 0; padding-left: 3px; }
+.hub .steps button { text-align: left; min-height: 34px; width: 100%; padding: 6px 8px; border: none; background: var(--surface-subtle); font-size: .8125rem; font-weight: 550; }
+.hub .steps button:hover { background: var(--purple-soft); }
+.provenance, .sources { color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+.sources { padding-left: 18px; }
+.targetCard { background: linear-gradient(135deg, var(--purple-soft), var(--surface-solid) 70%); }
+.existingTarget { color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.libraryTools { display: grid; gap: 20px; margin-bottom: 24px; }
+.search { display: grid; gap: 6px; max-width: 420px; font-size: .875rem; font-weight: 650; }
+.search input { padding: 11px 13px; font-size: 1rem; }
+.filters { display: flex; flex-wrap: wrap; gap: 7px; }
+.hub .filters button { border-color: transparent; background: transparent; color: var(--muted); }
+.hub .filters button[aria-pressed="true"] { background: var(--purple-soft); color: var(--accent-strong); }
+.empty, .loading { color: var(--muted); font-size: .9375rem; line-height: 1.5; }
+.empty { padding: 30px 0; }
+.error { padding: 12px; border-radius: 9px; background: var(--danger-bg); color: var(--danger); font-size: .9375rem; }
+.history { margin-top: 35px; }
+.history > p { color: var(--muted); font-size: .875rem; line-height: 1.6; }
+.history ul { list-style: none; padding: 0; margin: 15px 0; }
+.history li { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 13px 0; border-bottom: 1px solid var(--border); }
+.history li div { display: grid; gap: 5px; }
+.history li strong { font-size: .875rem; }
+.history li span, .history li p { margin: 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.history .historyNote { font-size: .8125rem; }
+.backup { margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--border); }
+.backup h2 { margin: 0; font-size: 1.125rem; letter-spacing: -.02em; }
+.backup p { color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.backup .backupHelp { font-size: .8125rem; }
+@media (max-width: 760px) {
+  .hub { padding: 22px 16px 40px; }
+  .header { align-items: start; gap: 12px; }
+  .collectionCount { max-width: 90px; font-size: .75rem; line-height: 1.5; text-align: right; }
+  .continueCard { grid-template-columns: 1fr; gap: 22px; padding: 22px; }
+  .sessionPlan { padding-left: 0; border-left: none; border-top: 1px solid var(--border); padding-top: 17px; }
+  .songGrid { grid-template-columns: 1fr; gap: 14px; }
+  .collectionHeading { align-items: start; }
+  .collectionHeading h2 { font-size: 1rem; line-height: 1.4; }
+  .collectionHeading button { flex-shrink: 0; font-size: .8125rem; }
+  .songCard { padding: 18px 18px 12px; }
+  .objective { min-height: 0; }
+  .history li { align-items: start; flex-direction: column; gap: 9px; }
+}

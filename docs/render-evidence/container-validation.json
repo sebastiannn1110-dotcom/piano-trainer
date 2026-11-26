@@ -1,0 +1,44 @@
+{
+  "image": "piano-trainer:local",
+  "testedAt": "2026-11-26T03:00:40.575Z",
+  "limits": {
+    "cpus": 2,
+    "memoryGiB": 4
+  },
+  "checks": [
+    "Non-root UID10001; health web+Python; published web port only",
+    "Private APIs reject anonymous access; login and secure cookie work; foreign Origin rejected",
+    "Chromium loads actual image JavaScript/assets, opens Paseo with OSMD, switches to cascade; both fit above piano at1366x768 (local TLS-edge fixture)",
+    "All ten included MusicXML files served by production image",
+    "Real Basic Pitch ONNX: original Do-Re-Mi fixture yields MIDI60,62,64",
+    "Asynchronous job cancellation",
+    "Restart preserves sources/results; incomplete work marked interrupted",
+    "Real Audiveris converts original exercise PDF with bundled Java",
+    "Concurrent real audio+PDF retain responsive public health under2CPU/4GB limit",
+    "Online SQLite snapshot includes only verified published assets",
+    "Offline SQLite backup/restore plus source/result files, verified checksums",
+    "Python failure stops web and exits nonzero; supervisor cannot report false health"
+  ],
+  "resources": {
+    "audio": {
+      "elapsedSeconds": 35.34,
+      "cpuSeconds": 37.02,
+      "sampledMemoryMiB": 689.1,
+      "method": "cgroup v2: memory.current sampled every 500ms; cpu.stat usage_usec. Includes web, worker, subprocesses and cache."
+    },
+    "pdf": {
+      "elapsedSeconds": 29.39,
+      "cpuSeconds": 35.61,
+      "sampledMemoryMiB": 665.8,
+      "method": "cgroup v2: memory.current sampled every 500ms; cpu.stat usage_usec. Includes web, worker, subprocesses and cache."
+    },
+    "audioAndPdf": {
+      "elapsedSeconds": 23.5,
+      "cpuSeconds": 36.37,
+      "sampledMemoryMiB": 828,
+      "method": "cgroup v2: memory.current sampled every 500ms; cpu.stat usage_usec. Includes web, worker, subprocesses and cache."
+    },
+    "concurrentHealthMaxMs": 121
+  },
+  "imageId": "sha256:6dde0612a327371bb6b24cda8a571c6a4444220a21acd8550875125b05b1f5e5"
+}

@@ -6,6 +6,7 @@ import type { MidiEvent } from "@/features/midi/domain";
 import type {
   ScoreSession,
   ScoreSessionSnapshot,
+  ScorePracticeRange,
 } from "@/features/score/application/score-session";
 import type { ExpectedEvent } from "@/features/score/domain";
 import {
@@ -48,6 +49,9 @@ export interface PracticeSnapshot {
   readonly midiConnected: boolean;
   readonly canEvaluate: boolean;
   readonly completed: boolean;
+  readonly repeating: boolean;
+  /** Retained across automatic repetition so React batching cannot lose it. */
+  readonly lastCompletedRun: CompletedPracticeRun | null;
   readonly runId: string;
   readonly targetGeneration: number;
   readonly currentExpectedEventId: string | null;
@@ -58,6 +62,15 @@ export interface PracticeSnapshot {
   readonly correctNoteIds: readonly string[];
   readonly hasIncorrectScoreFeedback: boolean;
   readonly performanceEvents: readonly PerformanceEvent[];
+  readonly counters: PracticeCounters;
+}
+
+export interface CompletedPracticeRun {
+  readonly runId: string;
+  readonly scoreKey: string;
+  readonly hand: ScoreSessionSnapshot["preferences"]["handFocus"];
+  readonly range: ScorePracticeRange | null;
+  readonly completedAt: number;
   readonly counters: PracticeCounters;
 }
 
@@ -121,6 +134,8 @@ export const INITIAL_PRACTICE_SNAPSHOT: PracticeSnapshot = Object.freeze({
   midiConnected: false,
   canEvaluate: false,
   completed: false,
+  repeating: false,
+  lastCompletedRun: null,
   runId: "practice-0",
   targetGeneration: 0,
   currentExpectedEventId: null,
@@ -203,6 +218,7 @@ function sameTarget(
 export class PracticeController {
   private snapshot: PracticeSnapshot = INITIAL_PRACTICE_SNAPSHOT;
   private readonly listeners = new Set<StoreListener>();
+  private readonly completedRunListeners = new Set<(run: CompletedPracticeRun) => void>();
   private readonly clock: PerformanceClock;
   private readonly scheduler: PracticeScheduler;
   private readonly feedbackPolicy: PracticeFeedbackPolicy;
@@ -224,10 +240,13 @@ export class PracticeController {
   private documentRevision = 0;
   private documentIdentity: ScoreSessionSnapshot["document"] = null;
   private handFocus: ScoreSessionSnapshot["preferences"]["handFocus"] | null = null;
+  private rangeFingerprint = "all";
   private paused = false;
   private rendererReady = false;
   private midiConnected = false;
   private completed = false;
+  private repeating = false;
+  private lastCompletedRun: CompletedPracticeRun | null = null;
   private lastResult: EvaluationResult | null = null;
   private cancelCorrectTimer: (() => void) | null = null;
   private pendingCorrectAdvance: {
@@ -267,6 +286,18 @@ export class PracticeController {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
+
+  /** Called once per finished pass before any automatic restart. */
+  readonly subscribeToCompletedRuns = (listener: (run: CompletedPracticeRun) => void): (() => void) => {
+    this.completedRunListeners.add(listener);
+    return () => this.completedRunListeners.delete(listener);
+  };
+
+  setRepeat(repeating: boolean): void {
+    if (this.repeating === repeating) return;
+    this.repeating = repeating;
+    this.publish();
+  }
 
   start(): void {
     if (this.started) {
@@ -355,6 +386,15 @@ export class PracticeController {
     if (!this.started) {
       return;
     }
+    // Green is a visual grace period, never an input lock. Commit the accepted
+    // target before classifying a genuinely new attack. The physical latch is
+    // preserved by setTarget, so one press cannot complete two occurrences.
+    if (!this.paused && this.midiConnected && this.pendingCorrectAdvance !== null &&
+        this.evaluator.isNewAttack(event)) {
+      this.cancelCorrectTimer?.();
+      this.cancelCorrectTimer = null;
+      this.commitCorrectAdvance(this.pendingCorrectAdvance);
+    }
     const scoreSnapshot = this.dependencies.scoreSession.getSnapshot();
     const evaluationEnabled =
       !this.paused &&
@@ -389,12 +429,17 @@ export class PracticeController {
     const scoreSnapshot = this.dependencies.scoreSession.getSnapshot();
     const documentChanged = scoreSnapshot.document !== this.documentIdentity;
     const handChanged = scoreSnapshot.preferences.handFocus !== this.handFocus;
+    const rangeFingerprint = scoreSnapshot.range === null ? "all" :
+      `${scoreSnapshot.range.startMeasure}:${scoreSnapshot.range.endMeasure}`;
+    const rangeChanged = rangeFingerprint !== this.rangeFingerprint;
+    this.rangeFingerprint = rangeFingerprint;
     if (documentChanged) {
       this.documentIdentity = scoreSnapshot.document;
       this.documentRevision += 1;
+      this.lastCompletedRun = null;
     }
     this.handFocus = scoreSnapshot.preferences.handFocus;
-    if ((documentChanged || handChanged) && scoreSnapshot.document !== null) {
+    if ((documentChanged || handChanged || rangeChanged) && scoreSnapshot.document !== null) {
       this.beginRun();
     }
     this.totalEvents = scoreSnapshot.visibleTimeline.length;
@@ -594,7 +639,26 @@ export class PracticeController {
       eventIndex >= scoreSnapshot.visibleTimeline.length - 1
     ) {
       this.completed = true;
+      const completedRunId = this.runId;
+      const firstCompletion = this.lastCompletedRun?.runId !== completedRunId;
+      const run: CompletedPracticeRun = Object.freeze({
+        runId: completedRunId,
+        scoreKey: scoreSnapshot.document?.key ?? "none",
+        hand: scoreSnapshot.preferences.handFocus,
+        range: scoreSnapshot.range,
+        completedAt: Date.now(),
+        counters: this.currentCounters(),
+      });
+      if (firstCompletion) this.lastCompletedRun = run;
       this.publish();
+      if (firstCompletion) {
+        for (const listener of this.completedRunListeners) listener(run);
+      }
+      // Same synchronous path as normal auto-advance. No extra musical clock
+      // or delay: a fresh attack may already be waiting after the last note.
+      if (this.started && this.repeating && !this.paused && this.runId === completedRunId && this.completed) {
+        this.restartExercise();
+      }
       return;
     }
     this.dependencies.scoreSession.next();
@@ -636,6 +700,17 @@ export class PracticeController {
     this.incorrectTimers.clear();
   }
 
+  private currentCounters(): PracticeCounters {
+    return Object.freeze({
+      correctAttempts: this.correctAttempts,
+      incorrectAttempts: this.incorrectAttempts,
+      extraNotes: this.extraNotes,
+      completedEvents: this.completedEvents,
+      totalEvents: this.totalEvents,
+      accuracy: accuracy(this.correctAttempts, this.incorrectAttempts),
+    });
+  }
+
   private publish(): void {
     const scoreSnapshot = this.dependencies.scoreSession.getSnapshot();
     const canEvaluate =
@@ -646,14 +721,7 @@ export class PracticeController {
       scoreSnapshot.status === "ready" &&
       !scoreSnapshot.isPlaying &&
       scoreSnapshot.expectedEvent !== null;
-    const counters = Object.freeze({
-      correctAttempts: this.correctAttempts,
-      incorrectAttempts: this.incorrectAttempts,
-      extraNotes: this.extraNotes,
-      completedEvents: this.completedEvents,
-      totalEvents: this.totalEvents,
-      accuracy: accuracy(this.correctAttempts, this.incorrectAttempts),
-    });
+    const counters = this.currentCounters();
     this.snapshot = Object.freeze({
       mode: "learning" as const,
       paused: this.paused,
@@ -661,6 +729,8 @@ export class PracticeController {
       midiConnected: this.midiConnected,
       canEvaluate,
       completed: this.completed,
+      repeating: this.repeating,
+      lastCompletedRun: this.lastCompletedRun,
       runId: this.runId,
       targetGeneration: this.targetGeneration,
       currentExpectedEventId: scoreSnapshot.expectedEvent?.id ?? null,

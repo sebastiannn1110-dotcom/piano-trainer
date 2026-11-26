@@ -3,27 +3,15 @@
 import { memo, useCallback, useSyncExternalStore, type CSSProperties } from "react";
 import type { VirtualKeyboardStore } from "@/features/keyboard/application/virtual-keyboard-store";
 import type { PianoKeyDescriptor } from "@/features/keyboard/domain/piano-layout";
+import { formatFeedbackNote, formatWrittenNote, type NoteLabelPreferences } from "@/features/notation/domain/note-names";
+import { useNotationPreferences } from "@/features/notation/application/notation-preferences";
 import styles from "./virtual-keyboard.module.css";
 
 interface PianoKeyProps {
   readonly descriptor: PianoKeyDescriptor;
   readonly store: VirtualKeyboardStore;
+  readonly expectedLabel?: string | undefined;
 }
-
-const SPANISH_PITCH_NAMES: Readonly<Record<string, string>> = Object.freeze({
-  C: "Do",
-  "C#": "Do sostenido",
-  D: "Re",
-  "D#": "Re sostenido",
-  E: "Mi",
-  F: "Fa",
-  "F#": "Fa sostenido",
-  G: "Sol",
-  "G#": "Sol sostenido",
-  A: "La",
-  "A#": "La sostenido",
-  B: "Si",
-});
 
 function keyPosition(descriptor: PianoKeyDescriptor): CSSProperties {
   return {
@@ -56,17 +44,18 @@ function stateMarker(
 function feedbackAccessibleName(
   descriptor: PianoKeyDescriptor,
   feedback: "none" | "correct" | "incorrect",
+  preferences: NoteLabelPreferences,
+  expectedLabel?: string,
 ): string | undefined {
   if (feedback === "none") {
     return undefined;
   }
-  const pitchName =
-    SPANISH_PITCH_NAMES[descriptor.pitchClass] ?? descriptor.pitchClass;
   const evaluation = feedback === "correct" ? "correcta" : "incorrecta";
-  return `${pitchName} (${descriptor.noteName}), nota ${evaluation}`;
+  return `${formatFeedbackNote(expectedLabel ?? descriptor.noteName, preferences)}, nota ${evaluation}`;
 }
 
-function PianoKeyComponent({ descriptor, store }: PianoKeyProps) {
+function PianoKeyComponent({ descriptor, store, expectedLabel }: PianoKeyProps) {
+  const preferences = useNotationPreferences();
   const subscribe = useCallback(
     (listener: () => void) => store.subscribeKey(descriptor.midiNote, listener),
     [descriptor.midiNote, store],
@@ -93,6 +82,8 @@ function PianoKeyComponent({ descriptor, store }: PianoKeyProps) {
   const accessibleFeedback = feedbackAccessibleName(
     descriptor,
     snapshot.feedback,
+    preferences,
+    expectedLabel,
   );
 
   return (
@@ -110,14 +101,16 @@ function PianoKeyComponent({ descriptor, store }: PianoKeyProps) {
       data-sounding={String(snapshot.isSounding)}
       data-expected={String(snapshot.expected)}
       data-feedback={snapshot.feedback}
-      title={`${descriptor.noteName} · MIDI ${descriptor.midiNote}`}
+      title={`${formatWrittenNote(expectedLabel ?? descriptor.noteName, preferences)} · MIDI ${descriptor.midiNote}`}
       role={accessibleFeedback === undefined ? undefined : "img"}
       aria-label={accessibleFeedback}
       aria-hidden={accessibleFeedback === undefined ? "true" : undefined}
     >
       <span className={styles.stateMarker}>{marker}</span>
+      {snapshot.isSustained ? <span className={styles.pedalMarker} aria-hidden="true">S</span> : null}
       <span className={styles.noteLabel}>
-        {showRestingLabel || snapshot.physical !== "idle" ? descriptor.noteName : ""}
+        {showRestingLabel || snapshot.physical !== "idle" || snapshot.expected || snapshot.feedback !== "none"
+          ? formatWrittenNote(expectedLabel ?? descriptor.noteName, preferences) : ""}
       </span>
     </span>
   );

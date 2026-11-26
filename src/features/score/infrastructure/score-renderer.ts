@@ -16,6 +16,8 @@ export interface ScoreRendererLayout {
   readonly zoomPercent: number;
   readonly hand: ScoreHandSelection;
   readonly theme: ScoreRendererTheme;
+  /** OSMD 2.1.2 requires this option before load; changing it recreates the view. */
+  readonly notationView?: "horizontal" | "systems";
 }
 
 export interface ScoreRendererLoadResult {
@@ -34,6 +36,12 @@ export interface ScorePracticeRenderFeedback {
   readonly correctNoteIds: readonly string[];
 }
 
+export interface ScorePlaybackPosition {
+  readonly measureIndex: number;
+  /** Quarter-note beats elapsed within this measure; zero-based. */
+  readonly onsetInMeasureBeats: number;
+}
+
 /**
  * Renderer boundary used by score UI. Domain and application code must not
  * depend on OSMD, VexFlow, SVG ids, or renderer object identities.
@@ -45,6 +53,8 @@ export interface ScoreRenderer {
   setPracticeFeedback(
     feedback: ScorePracticeRenderFeedback | null,
   ): ScoreExpectedRenderResult;
+  /** Optional clock position, including rests; never starts a renderer clock. */
+  setPlaybackPosition?(position: ScorePlaybackPosition | null): void;
   resize(): void;
   dispose(): void;
 }

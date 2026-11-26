@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# Preparation only: applying this Blueprint creates billable resources.
+services:
+  - type: web
+    name: piano-trainer
+    runtime: docker
+    repo: https://github.com/sebastiannn1110-dotcom/piano-trainer
+    branch: main
+    region: virginia
+    plan: 2c-4g
+    numInstances: 1
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: 'off'
+    healthCheckPath: /api/health
+    maxShutdownDelaySeconds: 30
+    disk:
+      name: piano-data
+      mountPath: /appdata
+      sizeGB: 5
+    envVars:
+      - key: PORT
+        value: '10000'
+      - key: PIANO_AUDIO_DATA
+        value: /appdata/audio
+      - key: PIANO_ACCESS_PASSWORD_HASH
+        sync: false
+      - key: PIANO_SESSION_SECRET
+        generateValue: true
+      - key: PIANO_PUBLIC_ORIGIN
+        sync: false
+

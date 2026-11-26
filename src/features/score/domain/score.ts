@@ -140,6 +140,8 @@ interface ScoreEventBase {
 
 export interface ScoreNote extends ScoreEventBase {
   readonly kind: "note";
+  /** Explicit assignment independent of staff/voice (e.g. crossed hands). */
+  readonly assignedHand?: "right" | "left";
   readonly midiNumber: number;
   readonly step: ScorePitchStep;
   readonly pitchName: string;

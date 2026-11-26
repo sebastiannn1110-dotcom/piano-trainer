@@ -1,0 +1,413 @@
+{
+  "geometry": [
+    {
+      "width": 1366,
+      "height": 768,
+      "theme": "light",
+      "rects": [
+        {
+          "label": "Controles de práctica",
+          "rect": {
+            "x": 20,
+            "y": 122,
+            "width": 1326,
+            "height": 73.59375,
+            "top": 122,
+            "right": 1346,
+            "bottom": 195.59375,
+            "left": 20
+          }
+        },
+        {
+          "label": "score",
+          "rect": {
+            "x": 20,
+            "y": 289.390625,
+            "width": 1326,
+            "height": 227.015625,
+            "top": 289.390625,
+            "right": 1346,
+            "bottom": 516.40625,
+            "left": 20
+          }
+        },
+        {
+          "label": "virtual-keyboard",
+          "rect": {
+            "x": 30,
+            "y": 642,
+            "width": 1306,
+            "height": 108,
+            "top": 642,
+            "right": 1336,
+            "bottom": 750,
+            "left": 30
+          }
+        }
+      ],
+      "scroll": {
+        "x": 0,
+        "y": 0,
+        "body": 768
+      }
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "theme": "dark",
+      "rects": [
+        {
+          "label": "Controles de práctica",
+          "rect": {
+            "x": 20,
+            "y": 122,
+            "width": 1326,
+            "height": 73.59375,
+            "top": 122,
+            "right": 1346,
+            "bottom": 195.59375,
+            "left": 20
+          }
+        },
+        {
+          "label": "score",
+          "rect": {
+            "x": 20,
+            "y": 289.390625,
+            "width": 1326,
+            "height": 227.015625,
+            "top": 289.390625,
+            "right": 1346,
+            "bottom": 516.40625,
+            "left": 20
+          }
+        },
+        {
+          "label": "virtual-keyboard",
+          "rect": {
+            "x": 30,
+            "y": 642,
+            "width": 1306,
+            "height": 108,
+            "top": 642,
+            "right": 1336,
+            "bottom": 750,
+            "left": 30
+          }
+        }
+      ],
+      "scroll": {
+        "x": 0,
+        "y": 0,
+        "body": 768
+      }
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "theme": "light",
+      "rects": [
+        {
+          "label": "Controles de práctica",
+          "rect": {
+            "x": 20,
+            "y": 122,
+            "width": 1240,
+            "height": 73.59375,
+            "top": 122,
+            "right": 1260,
+            "bottom": 195.59375,
+            "left": 20
+          }
+        },
+        {
+          "label": "score",
+          "rect": {
+            "x": 20,
+            "y": 289.390625,
+            "width": 1240,
+            "height": 179.015625,
+            "top": 289.390625,
+            "right": 1260,
+            "bottom": 468.40625,
+            "left": 20
+          }
+        },
+        {
+          "label": "virtual-keyboard",
+          "rect": {
+            "x": 30,
+            "y": 594,
+            "width": 1220,
+            "height": 108,
+            "top": 594,
+            "right": 1250,
+            "bottom": 702,
+            "left": 30
+          }
+        }
+      ],
+      "scroll": {
+        "x": 0,
+        "y": 0,
+        "body": 720
+      }
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "theme": "dark",
+      "rects": [
+        {
+          "label": "Controles de práctica",
+          "rect": {
+            "x": 20,
+            "y": 122,
+            "width": 1240,
+            "height": 73.59375,
+            "top": 122,
+            "right": 1260,
+            "bottom": 195.59375,
+            "left": 20
+          }
+        },
+        {
+          "label": "score",
+          "rect": {
+            "x": 20,
+            "y": 289.390625,
+            "width": 1240,
+            "height": 179.015625,
+            "top": 289.390625,
+            "right": 1260,
+            "bottom": 468.40625,
+            "left": 20
+          }
+        },
+        {
+          "label": "virtual-keyboard",
+          "rect": {
+            "x": 30,
+            "y": 594,
+            "width": 1220,
+            "height": 108,
+            "top": 594,
+            "right": 1250,
+            "bottom": 702,
+            "left": 30
+          }
+        }
+      ],
+      "scroll": {
+        "x": 0,
+        "y": 0,
+        "body": 720
+      }
+    },
+    {
+      "width": 834,
+      "height": 1112,
+      "theme": "light",
+      "rects": [
+        {
+          "label": "Controles de práctica",
+          "rect": {
+            "x": 12,
+            "y": 153,
+            "width": 810,
+            "height": 135.59375,
+            "top": 153,
+            "right": 822,
+            "bottom": 288.59375,
+            "left": 12
+          }
+        },
+        {
+          "label": "score",
+          "rect": {
+            "x": 12,
+            "y": 381.390625,
+            "width": 810,
+            "height": 479.015625,
+            "top": 381.390625,
+            "right": 822,
+            "bottom": 860.40625,
+            "left": 12
+          }
+        },
+        {
+          "label": "virtual-keyboard",
+          "rect": {
+            "x": 22,
+            "y": 986,
+            "width": 1118,
+            "height": 108,
+            "top": 986,
+            "right": 1140,
+            "bottom": 1094,
+            "left": 22
+          }
+        }
+      ],
+      "scroll": {
+        "x": 0,
+        "y": 0,
+        "body": 1112
+      }
+    },
+    {
+      "width": 834,
+      "height": 1112,
+      "theme": "dark",
+      "rects": [
+        {
+          "label": "Controles de práctica",
+          "rect": {
+            "x": 12,
+            "y": 153,
+            "width": 810,
+            "height": 135.59375,
+            "top": 153,
+            "right": 822,
+            "bottom": 288.59375,
+            "left": 12
+          }
+        },
+        {
+          "label": "score",
+          "rect": {
+            "x": 12,
+            "y": 381.390625,
+            "width": 810,
+            "height": 479.015625,
+            "top": 381.390625,
+            "right": 822,
+            "bottom": 860.40625,
+            "left": 12
+          }
+        },
+        {
+          "label": "virtual-keyboard",
+          "rect": {
+            "x": 22,
+            "y": 986,
+            "width": 1118,
+            "height": 108,
+            "top": 986,
+            "right": 1140,
+            "bottom": 1094,
+            "left": 22
+          }
+        }
+      ],
+      "scroll": {
+        "x": 0,
+        "y": 0,
+        "body": 1112
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "rects": [
+        {
+          "label": "Controles de práctica",
+          "rect": {
+            "x": 8,
+            "y": 137,
+            "width": 374,
+            "height": 169.59375,
+            "top": 137,
+            "right": 382,
+            "bottom": 306.59375,
+            "left": 8
+          }
+        },
+        {
+          "label": "score",
+          "rect": {
+            "x": 8,
+            "y": 428.390625,
+            "width": 374,
+            "height": 183.234375,
+            "top": 428.390625,
+            "right": 382,
+            "bottom": 611.625,
+            "left": 8
+          }
+        },
+        {
+          "label": "virtual-keyboard",
+          "rect": {
+            "x": -368,
+            "y": 752,
+            "width": 1248,
+            "height": 80,
+            "top": 752,
+            "right": 880,
+            "bottom": 832,
+            "left": -368
+          }
+        }
+      ],
+      "scroll": {
+        "x": 0,
+        "y": 0,
+        "body": 844
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "rects": [
+        {
+          "label": "Controles de práctica",
+          "rect": {
+            "x": 8,
+            "y": 137,
+            "width": 374,
+            "height": 169.59375,
+            "top": 137,
+            "right": 382,
+            "bottom": 306.59375,
+            "left": 8
+          }
+        },
+        {
+          "label": "score",
+          "rect": {
+            "x": 8,
+            "y": 428.390625,
+            "width": 374,
+            "height": 183.234375,
+            "top": 428.390625,
+            "right": 382,
+            "bottom": 611.625,
+            "left": 8
+          }
+        },
+        {
+          "label": "virtual-keyboard",
+          "rect": {
+            "x": -368,
+            "y": 752,
+            "width": 1248,
+            "height": 80,
+            "top": 752,
+            "right": 880,
+            "bottom": 832,
+            "left": -368
+          }
+        }
+      ],
+      "scroll": {
+        "x": 0,
+        "y": 0,
+        "body": 844
+      }
+    }
+  ],
+  "errors": []
+}

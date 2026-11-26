@@ -768,7 +768,10 @@ function parsePart(
           continue;
         }
 
+        const handTag = descendantsNamed(element, "other-notation")
+          .map(node => node.textContent?.trim()).find(text => text === "piano-trainer:hand:left" || text === "piano-trainer:hand:right");
         const note: MutableScoreNote = {
+          ...(handTag ? { assignedHand: handTag.endsWith(":left") ? "left" as const : "right" as const } : {}),
           ...common,
           kind: "note",
           midiNumber: pitch.midiNumber,

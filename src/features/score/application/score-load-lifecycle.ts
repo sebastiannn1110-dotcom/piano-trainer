@@ -2,6 +2,7 @@ export type ScoreLifecycleStage =
   | "idle"
   | "fetching"
   | "validating"
+  | "converting"
   | "parsing"
   | "preparing"
   | "renderer-loading"

@@ -8,9 +8,11 @@
     "node": ">=20.9.0"
   },
   "scripts": {
+    "setup:omr": "node scripts/setup-omr.mjs",
+    "test:e2e:omr": "PIANO_TEST_OMR=1 playwright test e2e/score-import.spec.ts --workers=1",
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node scripts/start-web.mjs",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -19,11 +21,24 @@
     "test:e2e": "npm run build && npm run test:e2e:run",
     "test:e2e:dev": "playwright test --config=playwright.dev.config.ts",
     "test:e2e:run": "playwright test",
-    "test:regression": "npm run lint && npm run typecheck && npm run test && npm run build && npm run test:e2e:run && npm run test:e2e:dev"
+    "test:regression": "npm run lint && npm run typecheck && npm run test && npm run build && npm run test:e2e:run && npm run test:e2e:dev",
+    "setup:audio": "node scripts/setup-audio.mjs",
+    "audio:setup": "node scripts/setup-audio.mjs",
+    "audio:doctor": "node scripts/audio-doctor.mjs",
+    "piano": "node scripts/piano.mjs",
+    "audio:service": "node scripts/audio-service.mjs",
+    "test:audio:quality": "node scripts/audio-quality.mjs",
+    "test:audio:service": "node scripts/audio-tests.mjs service",
+    "audio:validate:remote": "node scripts/audio-tests.mjs remote",
+    "test:e2e:audio": "node scripts/audio-e2e.mjs",
+    "test:e2e:audio:dev": "node scripts/audio-e2e.mjs --dev",
+    "test:access": "node scripts/verify-private-access.mjs",
+    "test:container": "node scripts/container-smoke.mjs"
   },
   "dependencies": {
     "dexie": "4.4.5",
-    "next": "16.3.2",
+    "jszip": "3.10.1",
+    "next": "16.4.6",
     "opensheetmusicdisplay": "2.1.2",
     "react": "19.2.8",
     "react-dom": "19.2.8"
@@ -37,12 +52,12 @@
     "@types/node": "26.2.0",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.5",
-    "@vitest/coverage-v8": "4.1.11",
+    "@vitest/coverage-v8": "4.1.12",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.3.2",
+    "eslint-config-next": "16.4.6",
     "fake-indexeddb": "6.2.5",
     "jsdom": "29.0.1",
     "typescript": "6.0.3",
-    "vitest": "4.1.11"
+    "vitest": "4.1.12"
   }
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { StrictMode, useEffect } from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemorySettingsRepository } from "@/core/storage/settings-repository";
@@ -173,11 +173,19 @@ async function waitForBuiltInScore(title: string): Promise<void> {
   });
 }
 
+async function showSourceControls(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  const options = screen.getByRole("button", {name:"Fragmento y opciones"});
+  if (options.getAttribute("aria-expanded") !== "true") await user.click(options);
+  const summary = screen.getByText("Elegir ejercicio o importar");
+  if (!summary.closest("details")?.open) await user.click(summary);
+}
+
 async function chooseBuiltIn(
   user: ReturnType<typeof userEvent.setup>,
   id: "do-re-mi" | "do-mi-sol",
   title: string,
 ): Promise<void> {
+  await showSourceControls(user);
   await user.selectOptions(screen.getByLabelText("Ejercicio MusicXML"), id);
   await waitForBuiltInScore(title);
 }
@@ -196,9 +204,10 @@ describe("ScorePracticeWorkspace", () => {
       <ScorePracticeWorkspace midiController={controller} session={session} />,
     );
 
+    await showSourceControls(user);
     expect(screen.getByLabelText("Ejercicio MusicXML")).toHaveValue("");
     expect(
-      screen.getByText("Selecciona una partitura para comenzar."),
+      screen.getByText("Selecciona una canción para comenzar."),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/Preparando MusicXML y modelo musical/i),
@@ -294,7 +303,7 @@ describe("ScorePracticeWorkspace", () => {
 
     await user.selectOptions(
       screen.getByLabelText("Ir al compás"),
-      screen.getByRole("option", { name: "2" }),
+      within(screen.getByLabelText("Ir al compás")).getByRole("option", { name: "2" }),
     );
     await waitFor(() => {
       expect(session.getSnapshot().position).toMatchObject({ measureIndex: 1 });
@@ -313,6 +322,7 @@ describe("ScorePracticeWorkspace", () => {
       </StrictMode>,
     );
 
+    await showSourceControls(user);
     expect(screen.getByLabelText("Ejercicio MusicXML")).toHaveValue("");
     await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
 
@@ -550,6 +560,7 @@ describe("ScorePracticeWorkspace", () => {
     render(
       <ScorePracticeWorkspace midiController={controller} session={session} />,
     );
+    await showSourceControls(user);
     const selector = screen.getByLabelText("Ejercicio MusicXML");
 
     await user.selectOptions(selector, "do-re-mi");
@@ -589,6 +600,7 @@ describe("ScorePracticeWorkspace", () => {
       <ScorePracticeWorkspace midiController={controller} session={session} />,
     );
 
+    await showSourceControls(user);
     await user.selectOptions(
       screen.getByLabelText("Ejercicio MusicXML"),
       "do-re-mi",
@@ -661,16 +673,14 @@ describe("ScorePracticeWorkspace", () => {
       }
     });
     expect(screen.getByTestId("expected-note-summary")).toHaveTextContent(
-      "Esperadas: C4, E4, G4.",
+      "Esperadas: Do4, Mi4, Sol4.",
     );
 
-    await user.click(screen.getByRole("radio", { name: "Pentagrama" }));
-    expect(screen.queryByTestId("virtual-keyboard")).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Zoom del pentagrama"), "120");
+    expect(screen.getByTestId("virtual-keyboard")).toBeInTheDocument();
     expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([60, 64, 67]);
 
-    await user.click(
-      screen.getByRole("radio", { name: "Pentagrama + teclado" }),
-    );
+    await user.selectOptions(screen.getByLabelText("Zoom del pentagrama"), "100");
     await waitFor(() => {
       expect(screen.getByTestId("virtual-keyboard")).toBeInTheDocument();
       for (const note of [60, 64, 67]) {
@@ -779,7 +789,7 @@ describe("ScorePracticeWorkspace", () => {
     });
   });
 
-  it("persists zoom and view preferences and restores them in a new session", async () => {
+  it("persists zoom and keeps the keyboard visible even with a legacy score-only preference", async () => {
     const user = userEvent.setup();
     const { controller } = await createMidiHarness();
     const preferences = new RecordingScorePreferencesRepository({
@@ -792,7 +802,7 @@ describe("ScorePracticeWorkspace", () => {
     await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
 
     await user.selectOptions(screen.getByLabelText("Zoom del pentagrama"), "120");
-    await user.click(screen.getByRole("radio", { name: "Pentagrama" }));
+    act(() => first.session.setViewMode("score"));
     await waitFor(() => {
       expect(screen.getByTestId("mock-score-view")).toHaveAttribute(
         "data-zoom",
@@ -803,7 +813,7 @@ describe("ScorePracticeWorkspace", () => {
         viewMode: "score",
       });
     });
-    expect(screen.queryByTestId("virtual-keyboard")).not.toBeInTheDocument();
+    expect(screen.getByTestId("virtual-keyboard")).toBeInTheDocument();
 
     firstRender.unmount();
     const restored = createScoreHarness({ preferences });
@@ -816,8 +826,8 @@ describe("ScorePracticeWorkspace", () => {
     await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
 
     expect(screen.getByLabelText("Zoom del pentagrama")).toHaveValue("120");
-    expect(screen.getByRole("radio", { name: "Pentagrama" })).toBeChecked();
-    expect(screen.queryByTestId("virtual-keyboard")).not.toBeInTheDocument();
+    expect(restored.session.getSnapshot().preferences.viewMode).toBe("score");
+    expect(screen.getByTestId("virtual-keyboard")).toBeInTheDocument();
   });
 
   it("keeps the previous score and expected note after an invalid import", async () => {
@@ -835,7 +845,7 @@ describe("ScorePracticeWorkspace", () => {
     const eventBeforeImport = session.getSnapshot().expectedEvent;
 
     await user.upload(
-      screen.getByLabelText("Archivo MusicXML"),
+      screen.getByLabelText("Archivo de partitura"),
       new File(["<score-partwise><broken>"], "rota.musicxml", {
         type: "application/vnd.recordare.musicxml+xml",
       }),
@@ -863,7 +873,7 @@ describe("ScorePracticeWorkspace", () => {
     await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
 
     await user.upload(
-      screen.getByLabelText("Archivo MusicXML"),
+      screen.getByLabelText("Archivo de partitura"),
       new File([DO_MI_SOL_XML], "acorde.musicxml", {
         type: "application/vnd.recordare.musicxml+xml",
       }),

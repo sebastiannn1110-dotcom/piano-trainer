@@ -10,6 +10,9 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useTheme } from "@/components/theme-store";
+import { useNotationPreferences } from "@/features/notation/application/notation-preferences";
+import { formatFeedbackNote, formatWrittenNote, type NoteLabelPreferences } from "@/features/notation/domain/note-names";
+import { scoreContext } from "@/features/notation/domain/score-context";
 import {
   isScoreAbortError,
   runScoreOperation,
@@ -24,13 +27,14 @@ import type {
   Score,
   ScoreHandSelection,
 } from "@/features/score/domain";
-import { createOsmdScoreRenderer } from "@/features/score/infrastructure/osmd-score-renderer";
+import { createOsmdScoreRenderer, keepScoreCursorVisible, stopScoreViewportFollow } from "@/features/score/infrastructure/osmd-score-renderer";
 import type {
   ScoreRenderer,
   ScoreRendererFactory,
   ScoreRendererLayout,
   ScorePracticeRenderFeedback,
   ScoreRendererStatus,
+  ScorePlaybackPosition,
 } from "@/features/score/infrastructure/score-renderer";
 import styles from "./osmd-score-view.module.css";
 
@@ -54,13 +58,30 @@ export interface ScorePracticeFeedbackSnapshot {
   readonly currentExpectedEventId: string | null;
   readonly correctNoteIds: readonly string[];
   readonly hasIncorrectScoreFeedback: boolean;
-  readonly lastResult: { readonly type: string } | null;
+  readonly lastResult: {
+    readonly type: string;
+    readonly midiNumber?: number;
+    readonly missingMidiNumbers?: readonly number[];
+  } | null;
 }
 
 export interface ScorePracticeFeedbackSource {
   readonly subscribe: (listener: () => void) => () => void;
   readonly getSnapshot: () => ScorePracticeFeedbackSnapshot;
   readonly getServerSnapshot: () => ScorePracticeFeedbackSnapshot;
+}
+
+interface PlaybackSnapshot {
+  readonly status: string;
+  readonly measureIndex: number;
+  readonly beatInMeasure: number;
+  readonly scoreBeat: number;
+}
+
+export interface ScorePlaybackPositionSource {
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly getSnapshot: () => PlaybackSnapshot;
+  readonly getServerSnapshot: () => PlaybackSnapshot;
 }
 
 export interface ScoreRendererWatchdogTimeouts {
@@ -80,6 +101,7 @@ export interface OsmdScoreViewProps {
   readonly watchdogTimeouts?: Partial<ScoreRendererWatchdogTimeouts>;
   readonly onStatusChange?: (status: ScoreRendererStatus) => void;
   readonly feedbackSource?: ScorePracticeFeedbackSource;
+  readonly playbackPositionSource?: ScorePlaybackPositionSource | undefined;
 }
 
 const EMPTY_PRACTICE_FEEDBACK: ScorePracticeFeedbackSnapshot = Object.freeze({
@@ -92,6 +114,8 @@ const EMPTY_PRACTICE_FEEDBACK: ScorePracticeFeedbackSnapshot = Object.freeze({
 const subscribeToNoPracticeFeedback = (): (() => void) => () => undefined;
 const getEmptyPracticeFeedback = (): ScorePracticeFeedbackSnapshot =>
   EMPTY_PRACTICE_FEEDBACK;
+const EMPTY_PLAYBACK = Object.freeze({ status: "idle", measureIndex: -1, beatInMeasure: 1, scoreBeat: 0 });
+const getEmptyPlayback = () => EMPTY_PLAYBACK;
 
 function rendererPracticeFeedback(
   expectedEvent: ExpectedEvent | null,
@@ -184,29 +208,28 @@ function disposeRenderer(
 function scoreNoteNames(
   score: Score,
   event: ExpectedEvent | null,
+  preferences: NoteLabelPreferences,
 ): readonly string[] {
   if (event === null || event.scoreId !== score.id) {
     return [];
   }
   const requested = new Set(event.noteIds);
   const names: string[] = [];
-  for (const measure of score.measures) {
-    for (const scoreEvent of measure.events) {
-      if (scoreEvent.kind === "note" && requested.has(scoreEvent.id)) {
-        names.push(scoreEvent.displayName);
-      }
+  for (const scoreEvent of score.measures[event.measureIndex]?.events ?? []) {
+    if (scoreEvent.kind === "note" && requested.has(scoreEvent.id)) {
+      names.push(formatWrittenNote(scoreEvent, preferences));
     }
   }
   return names;
 }
 
-function scoreDescription(score: Score, event: ExpectedEvent | null): string {
+function scoreDescription(score: Score, event: ExpectedEvent | null, preferences: NoteLabelPreferences): string {
   const composer = score.composer === null ? "" : `, de ${score.composer}`;
   const base = `Partitura ${score.title}${composer}. ${String(score.measures.length)} compases y ${String(score.staves.length)} pentagramas.`;
   if (event === null || event.scoreId !== score.id) {
     return base;
   }
-  const names = scoreNoteNames(score, event);
+  const names = scoreNoteNames(score, event, preferences);
   const expected = names.length === 0 ? "notas sin nombre" : names.join(", ");
   return `${base} Posición actual: compás ${event.displayMeasureNumber}, pulso ${String(event.beat)}. Esperado: ${expected}.`;
 }
@@ -221,11 +244,35 @@ export function OsmdScoreView({
   watchdogTimeouts,
   onStatusChange,
   feedbackSource,
+  playbackPositionSource,
 }: OsmdScoreViewProps) {
   const theme = useTheme();
+  const preferences = useNotationPreferences();
   const titleId = useId();
   const descriptionId = useId();
   const hostRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [notationView, setNotationView] = useState<"horizontal" | "systems">("horizontal");
+  const [following, setFollowing] = useState(true);
+  const playback = useSyncExternalStore(
+    playbackPositionSource?.subscribe ?? subscribeToNoPracticeFeedback,
+    playbackPositionSource?.getSnapshot ?? getEmptyPlayback,
+    playbackPositionSource?.getServerSnapshot ?? getEmptyPlayback,
+  );
+  const measureStarts = useMemo(() => {
+    let start = 0;
+    return score.measures.map(measure => {
+      const value = start;
+      start += measure.durationBeats;
+      return value;
+    });
+  }, [score]);
+  const playbackPosition = useMemo<ScorePlaybackPosition | null>(() =>
+    playback.measureIndex >= 0 && ["running", "paused", "completed"].includes(playback.status)
+      ? { measureIndex: playback.measureIndex, onsetInMeasureBeats: Math.max(0, playback.scoreBeat - (measureStarts[playback.measureIndex] ?? 0)) }
+      : null, [playback.measureIndex, playback.scoreBeat, playback.status, measureStarts]);
+  const playbackPositionRef = useRef(playbackPosition);
+  playbackPositionRef.current = playbackPosition;
   const activeRendererRef = useRef<ActiveRenderer | null>(null);
   const generationRef = useRef(0);
   const expectedRef = useRef(expectedEvent);
@@ -240,10 +287,11 @@ export function OsmdScoreView({
     zoomPercent,
     hand,
     theme,
+    notationView,
   });
   expectedRef.current = expectedEvent;
   practiceFeedbackRef.current = practiceFeedback;
-  layoutRef.current = { zoomPercent, hand, theme };
+  layoutRef.current = { zoomPercent, hand, theme, notationView };
   statusCallbackRef.current = onStatusChange;
 
   const [viewState, setViewState] = useState<ViewState>({
@@ -297,6 +345,10 @@ export function OsmdScoreView({
     const host = hostRef.current;
     if (host === null) {
       return;
+    }
+    if (activeRendererRef.current?.scoreId !== score.id) {
+      setFollowing(true);
+      if (viewportRef.current !== null) viewportRef.current.dataset.scoreFollowing = "true";
     }
 
     const generation = generationRef.current + 1;
@@ -396,6 +448,7 @@ export function OsmdScoreView({
         // Apply any layout changes made while OSMD was loading, then prepare
         // the expected marker before replacing the last known-good surface.
         renderer.updateLayout(layoutRef.current);
+        renderer.setPlaybackPosition?.(playbackPositionRef.current);
         const latestExpected = expectedRef.current;
         renderer.setExpected(
           latestExpected?.scoreId === score.id ? latestExpected : null,
@@ -435,6 +488,9 @@ export function OsmdScoreView({
           });
         }
         oldActive?.surface.remove();
+        // The staging surface cannot provide final geometry before commit.
+        const cursor = stagingSurface.querySelector<HTMLElement>("[data-practice-cursor]");
+        if (cursor !== null) keepScoreCursorVisible(cursor, true);
 
         setViewState({
           status: "ready",
@@ -485,6 +541,7 @@ export function OsmdScoreView({
     notifyStatus,
     renderAttempt,
     score,
+    notationView,
   ]);
 
   useEffect(() => {
@@ -497,11 +554,20 @@ export function OsmdScoreView({
         zoomPercent,
         hand,
         theme,
+        notationView,
       });
     } catch (error) {
       handleImperativeError("layout-update-failed", error);
     }
-  }, [hand, handleImperativeError, theme, zoomPercent]);
+  }, [hand, handleImperativeError, theme, zoomPercent, notationView]);
+
+  useEffect(() => {
+    try {
+      activeRendererRef.current?.renderer.setPlaybackPosition?.(playbackPosition);
+    } catch (error) {
+      handleImperativeError("playback-position-update-failed", error);
+    }
+  }, [playbackPosition, handleImperativeError]);
 
   useEffect(() => {
     const active = activeRendererRef.current;
@@ -589,14 +655,41 @@ export function OsmdScoreView({
     };
   }, [handleImperativeError]);
 
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (viewport === null) return;
+    const explore = (event: WheelEvent) => {
+      if (event.ctrlKey) return;
+      stopScoreViewportFollow(viewport);
+      setFollowing(false);
+      viewport.dataset.scoreFollowing = "false";
+      if (notationView === "horizontal" && Math.abs(event.deltaY) > Math.abs(event.deltaX) && !event.ctrlKey) {
+        event.preventDefault();
+        viewport.scrollLeft += event.deltaY;
+      }
+    };
+    viewport.addEventListener("wheel", explore, { passive: false });
+    return () => {
+      viewport.removeEventListener("wheel", explore);
+      stopScoreViewportFollow(viewport);
+    };
+  }, [notationView]);
+
   const renderedScore = viewState.renderedScore ?? score;
   const renderedExpected =
     expectedEvent?.scoreId === renderedScore.id ? expectedEvent : null;
   const expectedNames = useMemo(
-    () => scoreNoteNames(renderedScore, renderedExpected),
-    [renderedExpected, renderedScore],
+    () => scoreNoteNames(renderedScore, renderedExpected, preferences),
+    [renderedExpected, renderedScore, preferences],
   );
-  const description = scoreDescription(renderedScore, renderedExpected);
+  const description = scoreDescription(renderedScore, renderedExpected, preferences);
+  const contextMeasure = playbackPosition?.measureIndex ?? renderedExpected?.measureIndex ?? 0;
+  const context = useMemo(() => scoreContext(renderedScore, contextMeasure, preferences), [renderedScore, contextMeasure, preferences]);
+  const expectedLabels = new Map<number, string>();
+  for (const note of renderedScore.measures[renderedExpected?.measureIndex ?? 0]?.events ?? []) {
+    if (note.kind === "note" && renderedExpected?.noteIds.includes(note.id)) expectedLabels.set(note.midiNumber, note.displayName);
+  }
+  const feedbackName = (midi: number) => formatFeedbackNote(expectedLabels.get(midi) ?? midi, preferences);
   const isBusy =
     viewState.status === "renderer-loading" || viewState.status === "rendering";
   const evaluationState = practiceFeedback.hasIncorrectScoreFeedback
@@ -614,9 +707,33 @@ export function OsmdScoreView({
       data-render-state={viewState.status}
       data-current-event-id={renderedExpected?.id}
       data-evaluation-state={evaluationState}
+      data-notation-view={notationView}
     >
+      <div className={styles.musicalContext} aria-label="Claves, armadura y compás actuales" data-testid="score-musical-context">
+        <span title="Claves activas de los pentagramas">{context.clefs}</span>
+        <span title="Armadura">{context.key}</span>
+        <span title="Indicación de compás">{context.time}</span>
+        <strong>Compás {context.measure}</strong>
+      </div>
       <div
         className={styles.figure}
+        ref={viewportRef}
+        data-score-scroll="true"
+        data-score-following={following}
+        onPointerDown={() => {
+          setFollowing(false);
+          if (viewportRef.current !== null) {
+            stopScoreViewportFollow(viewportRef.current);
+            viewportRef.current.dataset.scoreFollowing = "false";
+          }
+        }}
+        onKeyDown={(event) => {
+          if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown", " "].includes(event.key)) {
+            stopScoreViewportFollow(event.currentTarget);
+            setFollowing(false);
+            event.currentTarget.dataset.scoreFollowing = "false";
+          }
+        }}
         role="img"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
@@ -681,14 +798,18 @@ export function OsmdScoreView({
         </p>
       ) : null}
 
+      <div className={styles.readingBar}>
       {practiceFeedback.hasIncorrectScoreFeedback ? (
         <p className={styles.incorrectIndicator} data-testid="score-incorrect-indicator">
           <strong aria-hidden="true">×</strong>
-          Ataque incorrecto · la nota esperada no cambia.
+          {practiceFeedback.lastResult?.type === "incorrect" &&
+          practiceFeedback.lastResult.midiNumber !== undefined
+            ? `Tocaste ${formatFeedbackNote(practiceFeedback.lastResult.midiNumber, preferences)} · se esperaba ${(practiceFeedback.lastResult.missingMidiNumbers ?? []).map(feedbackName).join(" + ")}.`
+            : "Ataque incorrecto · la nota esperada no cambia."}
         </p>
       ) : null}
 
-      {renderedExpected !== null ? (
+      {!practiceFeedback.hasIncorrectScoreFeedback && renderedExpected !== null ? (
         <p className={styles.expectedSummary} data-testid="score-expected-summary">
           <span className={styles.expectedMarker} aria-hidden="true" />
           <span>
@@ -697,6 +818,24 @@ export function OsmdScoreView({
           </span>
         </p>
       ) : null}
+      <div className={styles.readingActions}>
+        <label>
+          <span className={styles.srOnly}>Distribución de la partitura</span>
+          <select aria-label="Distribución de la partitura" value={notationView} onChange={event => setNotationView(event.currentTarget.value === "systems" ? "systems" : "horizontal")}>
+            <option value="horizontal">Horizontal</option>
+            <option value="systems">Por sistemas</option>
+          </select>
+        </label>
+        <button type="button" aria-pressed={following} onClick={() => {
+          setFollowing(true);
+          if (viewportRef.current !== null) {
+            viewportRef.current.dataset.scoreFollowing = "true";
+            const cursor = viewportRef.current.querySelector<HTMLElement>('[data-score-render-surface="active"] [data-practice-cursor]');
+            if (cursor !== null) keepScoreCursorVisible(cursor, true);
+          }
+        }}>{following ? "Siguiendo práctica" : "Seguir práctica"}</button>
+      </div>
+      </div>
     </section>
   );
 }

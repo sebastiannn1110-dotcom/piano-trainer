@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MemorySettingsRepository } from "@/core/storage/settings-repository";
@@ -79,6 +79,7 @@ describe("MidiWorkspace", () => {
     const repository = new MemorySettingsRepository(null, true);
     const { controller } = createUiHarness([digitalPiano], repository);
     render(<MidiWorkspace controller={controller} />);
+    await userEvent.click(screen.getByRole("button", {name:"Ajustes"}));
 
     await user.click(await screen.findByRole("button", { name: "Permitir acceso MIDI" }));
     expect(await screen.findByText("Digital Piano encontrado")).toBeInTheDocument();
@@ -89,7 +90,7 @@ describe("MidiWorkspace", () => {
 
     expect(await screen.findByText("Abriendo entrada MIDI…")).toBeInTheDocument();
     expect(screen.getByLabelText("Entrada MIDI")).not.toBeDisabled();
-    expect(screen.queryByText("Piano conectado")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("region", {name:"Conexión"})).queryByText("Piano conectado")).not.toBeInTheDocument();
     expect(screen.queryByText("Escuchando")).not.toBeInTheDocument();
     expect(screen.getByText("En espera")).toBeInTheDocument();
     expect(screen.getByTestId("midi-device")).toHaveTextContent("Digital Piano");
@@ -100,7 +101,7 @@ describe("MidiWorkspace", () => {
 
     act(() => digitalPiano.finishOpen());
 
-    expect(await screen.findByText("Piano conectado")).toBeInTheDocument();
+    expect(await within(screen.getByRole("region", {name:"Conexión"})).findByText("Piano conectado")).toBeInTheDocument();
     expect(screen.getByText("Escuchando")).toBeInTheDocument();
     expect(screen.getByTestId("midi-physical-state")).toHaveTextContent("connected");
     expect(screen.getByTestId("midi-port-connection")).toHaveTextContent("open");
@@ -120,11 +121,12 @@ describe("MidiWorkspace", () => {
     });
     const { controller } = createUiHarness([closedInput]);
     render(<MidiWorkspace controller={controller} />);
+    await userEvent.click(screen.getByRole("button", {name:"Ajustes"}));
 
     await user.click(await screen.findByRole("button", { name: "Permitir acceso MIDI" }));
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(screen.queryByText("Piano conectado")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("region", {name:"Conexión"})).queryByText("Piano conectado")).not.toBeInTheDocument();
     expect(screen.queryByText("Escuchando")).not.toBeInTheDocument();
     expect(screen.getByText("En espera")).toBeInTheDocument();
     expect(screen.getByTestId("midi-physical-state")).toHaveTextContent("connected");
@@ -144,20 +146,21 @@ describe("MidiWorkspace", () => {
     });
     const { controller } = createUiHarness([retryableInput]);
     render(<MidiWorkspace controller={controller} />);
+    await userEvent.click(screen.getByRole("button", {name:"Ajustes"}));
 
     await user.click(await screen.findByRole("button", { name: "Permitir acceso MIDI" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("MIDI_INPUT_OPEN_FAILED");
     expect(alert).toHaveTextContent("Detalle técnico");
-    expect(screen.queryByText("Piano conectado")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("region", {name:"Conexión"})).queryByText("Piano conectado")).not.toBeInTheDocument();
     expect(screen.queryByText("Escuchando")).not.toBeInTheDocument();
     expect(screen.getByTestId("midi-listener-state")).toHaveTextContent("inactivo");
 
     retryableInput.setOpenError();
     await user.click(screen.getByRole("button", { name: "Reintentar apertura" }));
 
-    expect(await screen.findByText("Piano conectado")).toBeInTheDocument();
+    expect(await within(screen.getByRole("region", {name:"Conexión"})).findByText("Piano conectado")).toBeInTheDocument();
     expect(screen.getByText("Escuchando")).toBeInTheDocument();
     expect(screen.getByTestId("midi-port-connection")).toHaveTextContent("open");
     expect(screen.getByTestId("midi-listener-state")).toHaveTextContent("activo");
@@ -169,11 +172,12 @@ describe("MidiWorkspace", () => {
     const nux = createNux();
     const { access, controller } = createUiHarness([nux]);
     render(<MidiWorkspace controller={controller} />);
+    await userEvent.click(screen.getByRole("button", {name:"Ajustes"}));
 
     expect(await screen.findByText("Conecta tu piano")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Permitir acceso MIDI" }));
 
-    expect(await screen.findByText("Piano conectado")).toBeInTheDocument();
+    expect(await within(screen.getByRole("region", {name:"Conexión"})).findByText("Piano conectado")).toBeInTheDocument();
     expect(screen.getByText("NUX NPK-10 identificado")).toBeInTheDocument();
 
     act(() => {
@@ -208,13 +212,14 @@ describe("MidiWorkspace", () => {
     const second = new FakeMidiInputHandle({ id: "second", name: "Keyboard B" });
     const { controller } = createUiHarness([first, second]);
     render(<MidiWorkspace controller={controller} />);
+    await userEvent.click(screen.getByRole("button", {name:"Ajustes"}));
 
     await user.click(await screen.findByRole("button", { name: "Permitir acceso MIDI" }));
     expect(await screen.findByText("Elige una entrada MIDI")).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText("Entrada MIDI"), "second");
 
-    expect(await screen.findByText("Piano conectado")).toBeInTheDocument();
+    expect(await within(screen.getByRole("region", {name:"Conexión"})).findByText("Piano conectado")).toBeInTheDocument();
     expect(controller.getSnapshot().activeInput?.id).toBe("second");
   });
 
@@ -223,13 +228,14 @@ describe("MidiWorkspace", () => {
     const digitalPiano = createDigitalPiano();
     const { access, controller } = createUiHarness([digitalPiano]);
     render(<MidiWorkspace controller={controller} />);
+    await userEvent.click(screen.getByRole("button", {name:"Ajustes"}));
 
     await user.click(await screen.findByRole("button", { name: "Permitir acceso MIDI" }));
-    expect(await screen.findByText("Piano conectado")).toBeInTheDocument();
+    expect(await within(screen.getByRole("region", {name:"Conexión"})).findByText("Piano conectado")).toBeInTheDocument();
     expect(screen.getByTestId("virtual-keyboard").querySelectorAll("[data-midi-note]")).toHaveLength(
       88,
     );
-    expect(getPianoKey(60)).toHaveTextContent("C4");
+    expect(getPianoKey(60)).toHaveTextContent("Do4");
     expect(getPianoKey(61)).not.toHaveTextContent("C#4");
     expect(screen.getByText(/Digital Piano también es una entrada válida/)).toBeInTheDocument();
 
@@ -261,7 +267,7 @@ describe("MidiWorkspace", () => {
         expect(getPianoKey(note)).toHaveAttribute("data-physical", "sustained");
       }
     });
-    expect(screen.getByText("Sostenidas:").parentElement).toHaveTextContent("C4, E4, G4");
+    expect(screen.getByText("Sostenidas:").parentElement).toHaveTextContent("Do4, Mi4, Sol4");
 
     act(() => {
       access.emit(digitalPiano.id, [0xb0, 64, 0], performance.now());
@@ -294,7 +300,7 @@ describe("MidiWorkspace", () => {
     act(() => {
       access.connectInput(digitalPiano);
     });
-    expect(await screen.findByText("Piano conectado")).toBeInTheDocument();
+    expect(await within(screen.getByRole("region", {name:"Conexión"})).findByText("Piano conectado")).toBeInTheDocument();
     act(() => {
       access.emit(digitalPiano.id, [0x90, 60, 99], performance.now());
     });
@@ -311,6 +317,7 @@ describe("MidiWorkspace", () => {
     });
     const controller = new MidiController(gateway, new MemorySettingsRepository());
     render(<MidiWorkspace controller={controller} />);
+    await userEvent.click(screen.getByRole("button", {name:"Ajustes"}));
 
     expect(await screen.findByText("Web MIDI no está disponible")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Monitor de notas" })).toBeInTheDocument();
@@ -321,6 +328,7 @@ describe("MidiWorkspace", () => {
     const user = userEvent.setup();
     const { controller } = createUiHarness();
     render(<MidiWorkspace controller={controller} />);
+    await userEvent.click(screen.getByRole("button", {name:"Ajustes"}));
     const toggle = screen.getByRole("button", {
       name: "Activar modo oscuro",
     });
@@ -346,6 +354,7 @@ describe("MidiWorkspace", () => {
 
     try {
       render(<MidiWorkspace controller={controller} />);
+    await userEvent.click(screen.getByRole("button", {name:"Ajustes"}));
       const toggle = await screen.findByRole("button", { name: "Activar modo oscuro" });
       await user.click(toggle);
 

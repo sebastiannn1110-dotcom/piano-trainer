@@ -5,35 +5,13 @@ import type {
   PracticeController,
   PracticeSnapshot,
 } from "@/features/practice/application";
-import { describeMidiNote } from "@/features/midi/domain";
+import { formatFeedbackNote } from "@/features/notation/domain/note-names";
+import { useNotationPreferences } from "@/features/notation/application/notation-preferences";
 import styles from "./practice-status.module.css";
 
-const SPANISH_PITCH_NAMES: Readonly<Record<string, string>> = Object.freeze({
-  C: "Do",
-  "C#": "Do sostenido",
-  D: "Re",
-  "D#": "Re sostenido",
-  E: "Mi",
-  F: "Fa",
-  "F#": "Fa sostenido",
-  G: "Sol",
-  "G#": "Sol sostenido",
-  A: "La",
-  "A#": "La sostenido",
-  B: "Si",
-});
-
+// Compatibility helper for non-react consumers. Live UI uses the shared preference.
 export function spanishMidiNote(midiNumber: number): string {
-  const note = describeMidiNote(midiNumber);
-  if (note === null) {
-    return `MIDI ${String(midiNumber)}`;
-  }
-  const spanish = SPANISH_PITCH_NAMES[note.pitchClass] ?? note.pitchClass;
-  return `${spanish} (${note.name})`;
-}
-
-function noteList(midiNumbers: readonly number[]): string {
-  return midiNumbers.map(spanishMidiNote).join(" + ");
+  return formatFeedbackNote(midiNumber);
 }
 
 function feedbackKind(snapshot: PracticeSnapshot): string {
@@ -43,7 +21,8 @@ function feedbackKind(snapshot: PracticeSnapshot): string {
   return snapshot.lastResult?.type ?? "idle";
 }
 
-function feedbackText(snapshot: PracticeSnapshot): string {
+function feedbackText(snapshot: PracticeSnapshot, noteName: (midi: number) => string): string {
+  const noteList = (notes: readonly number[]) => notes.map(noteName).join(" + ");
   if (snapshot.completed) {
     return "✓ Ejercicio completado.";
   }
@@ -52,10 +31,10 @@ function feedbackText(snapshot: PracticeSnapshot): string {
   }
   const result = snapshot.lastResult;
   if (result?.type === "incorrect") {
-    return `✕ Tocaste ${spanishMidiNote(result.midiNumber)} · se esperaba ${noteList(result.missingMidiNumbers)}.`;
+    return `✕ Tocaste ${noteName(result.midiNumber)} · se esperaba ${noteList(result.missingMidiNumbers)}.`;
   }
   if (result?.type === "partial") {
-    return `${result.matchedMidiNumbers.map((note) => `${spanishMidiNote(note)} ✓`).join(" · ")} · falta ${noteList(result.missingMidiNumbers)}.`;
+    return `${result.matchedMidiNumbers.map((note) => `${noteName(note)} ✓`).join(" · ")} · falta ${noteList(result.missingMidiNumbers)}.`;
   }
   if (result?.type === "correct") {
     return `✓ Correcta: ${noteList(result.matchedMidiNumbers)}.`;
@@ -79,15 +58,19 @@ function percentage(value: number | null): string {
 }
 
 export function PracticeStatus({
-  controller,
+  controller, onInteract, expectedNoteLabels,
 }: {
   readonly controller: PracticeController;
+  readonly onInteract?: () => void;
+  readonly expectedNoteLabels?: Readonly<Record<number, string>>;
 }) {
   const snapshot = useSyncExternalStore(
     controller.subscribe,
     controller.getSnapshot,
     controller.getServerSnapshot,
   );
+  const preferences = useNotationPreferences();
+  const noteName = (midi: number) => formatFeedbackNote(expectedNoteLabels?.[midi] ?? midi, preferences);
   const counters = snapshot.counters;
 
   return (
@@ -121,20 +104,21 @@ export function PracticeStatus({
         aria-live="polite"
         aria-atomic="true"
       >
-        {feedbackText(snapshot)}
+        {feedbackText(snapshot, noteName)}
       </p>
 
       <div className={styles.controls}>
         {!snapshot.completed ? (
-          <button type="button" onClick={() => controller.togglePaused()}>
+          <button type="button" onClick={() => { onInteract?.(); controller.togglePaused(); }}>
             {snapshot.paused ? "Activar evaluación" : "Pausar evaluación"}
           </button>
         ) : null}
-        <button type="button" onClick={() => controller.restartExercise()}>
+        <button type="button" onClick={() => { onInteract?.(); controller.restartExercise(); }}>
           Reiniciar ejercicio
         </button>
       </div>
 
+      {snapshot.completed && <p>En Espera se evalúan los ataques: terminar no acredita ritmo ni duración. {counters.incorrectAttempts} intentos incorrectos.</p>}
       <dl className={styles.metrics} aria-label="Resumen de esta sesión">
         <div>
           <dt>Aciertos</dt>

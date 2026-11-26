@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MemorySettingsRepository } from "@/core/storage/settings-repository";
 import { MidiController } from "@/features/midi/application/midi-controller";
@@ -45,6 +45,41 @@ async function createConnectedHarness() {
 }
 
 describe("VirtualKeyboard expected notes", () => {
+  it("keeps the 88 keys mounted when focusing the song and receives notes outside its range", async () => {
+    const { access, controller, piano } = await createConnectedHarness();
+    render(<VirtualKeyboard controller={controller} songRange={[60, 67]} expectedMidiNumbers={[61]} expectedNoteLabels={{ 61: "Db4" }} />);
+    await waitFor(() => expect(pianoKey(61)).toHaveAttribute("data-expected", "true"));
+    const firstKey = pianoKey(21);
+    const upperKey = pianoKey(108);
+    fireEvent.change(screen.getByRole("combobox", { name: "Registro del teclado" }), { target: { value: "song" } });
+    expect(document.querySelectorAll("[data-midi-note]")).toHaveLength(88);
+    expect(pianoKey(21)).toBe(firstKey);
+    expect(pianoKey(108)).toBe(upperKey);
+    expect(screen.getByTestId("expected-note-summary")).toHaveTextContent("Re♭4");
+    expect(pianoKey(61)).toHaveTextContent("Re♭4");
+    act(() => { access.emit(piano.id, [0x90, 108, 90], performance.now()); });
+    await waitFor(() => expect(upperKey).toHaveAttribute("data-physical", "pressed"));
+  });
+
+  it("preserves incorrect feedback after Note Off and displays sustain independently on a black key", async () => {
+    const { access, controller, piano } = await createConnectedHarness();
+    render(<VirtualKeyboard controller={controller} incorrectMidiNumbers={[61]} />);
+    act(() => {
+      access.emit(piano.id, [0xb0, 64, 127], performance.now());
+      access.emit(piano.id, [0x90, 61, 90], performance.now());
+      access.emit(piano.id, [0x80, 61, 0], performance.now());
+    });
+    await waitFor(() => {
+      expect(pianoKey(61)).toHaveAttribute("data-feedback", "incorrect");
+      expect(pianoKey(61)).toHaveAttribute("data-physical", "sustained");
+    });
+    expect(pianoKey(61)).toHaveTextContent("×S");
+    act(() => { access.emit(piano.id, [0xb0, 64, 0], performance.now()); });
+    await waitFor(() => expect(pianoKey(61)).toHaveAttribute("data-physical", "idle"));
+    expect(pianoKey(61)).toHaveAttribute("data-feedback", "incorrect");
+    expect(pianoKey(61)).toHaveAccessibleName(/Do sostenido.*incorrecta/);
+  });
+
   it("shows expected C4 and chords accessibly without requiring a MIDI connection", async () => {
     const controller = createDisconnectedController();
     const { rerender } = render(
@@ -56,12 +91,12 @@ describe("VirtualKeyboard expected notes", () => {
     });
     expect(pianoKey(60)).toHaveAttribute("data-feedback", "none");
     expect(screen.getByTestId("expected-note-summary")).toHaveTextContent(
-      "Esperadas: C4.",
+      "Esperadas: Do4.",
     );
     expect(screen.getByText("Esperada")).toBeInTheDocument();
     expect(screen.getByText("Correcta")).toBeInTheDocument();
     expect(screen.getByText("Incorrecta")).toBeInTheDocument();
-    expect(screen.getByText(/Conecta y selecciona una entrada MIDI/)).toBeInTheDocument();
+    expect(screen.getByText(/Conecta tu piano en Ajustes/)).toBeInTheDocument();
 
     rerender(
       <VirtualKeyboard
@@ -77,7 +112,7 @@ describe("VirtualKeyboard expected notes", () => {
       }
     });
     expect(screen.getByTestId("expected-note-summary")).toHaveTextContent(
-      "Esperadas: C4, E4, G4.",
+      "Esperadas: Do4, Mi4, Sol4.",
     );
 
     rerender(
@@ -90,7 +125,7 @@ describe("VirtualKeyboard expected notes", () => {
       expect(pianoKey(62)).toHaveAttribute("data-expected", "true");
     });
     expect(screen.getByTestId("expected-note-summary")).toHaveTextContent(
-      "Esperadas: D4.",
+      "Esperadas: Re4.",
     );
 
     rerender(<VirtualKeyboard controller={controller} expectedMidiNumbers={[]} />);
@@ -117,7 +152,7 @@ describe("VirtualKeyboard expected notes", () => {
     });
     expect(
       screen.getByRole("group", {
-        name: "Teclado virtual de 88 teclas, desde A0 hasta C8",
+        name: "Teclado virtual de 88 teclas, desde La0 hasta Do8",
       }),
     ).toBeInTheDocument();
     expect(pianoKey(62)).toHaveAttribute("role", "img");
@@ -126,7 +161,7 @@ describe("VirtualKeyboard expected notes", () => {
       screen.getByRole("img", { name: /Re \(D4\).*incorrecta/i }),
     ).toBe(pianoKey(62));
     expect(screen.getByTestId("incorrect-note-summary")).toHaveTextContent(
-      "Incorrectas: D4.",
+      "Incorrectas: Re4.",
     );
 
     rerender(
@@ -143,7 +178,7 @@ describe("VirtualKeyboard expected notes", () => {
       expect(pianoKey(62)).toHaveAttribute("data-feedback", "none");
     });
     expect(screen.getByTestId("correct-note-summary")).toHaveTextContent(
-      "Correctas: C4.",
+      "Correctas: Do4.",
     );
   });
 

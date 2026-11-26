@@ -154,6 +154,171 @@ afterEach(async () => {
 });
 
 describe("PracticeController", () => {
+  it("evaluates only the selected fragment and saves each completed pass before repeating", async () => {
+    const current = await harness();
+    await current.score.importFile(new File([fixture("long-practice.musicxml")], "long.musicxml"));
+    current.score.setPracticeRange({ startMeasure: 8, endMeasure: 9 });
+    current.practice.setRepeat(true);
+    const runs: Array<{ id: string; correct: number; wrong: number; completeAtPublish: boolean }> = [];
+    current.practice.subscribeToCompletedRuns(run => runs.push({ id: run.runId, correct: run.counters.completedEvents, wrong: run.counters.incorrectAttempts, completeAtPublish: current.practice.getSnapshot().completed }));
+    expect(current.practice.getSnapshot().counters.totalEvents).toBe(2);
+    const firstRun = current.practice.getSnapshot().runId;
+    current.emit([0x90, 60, 80]);
+    current.emit([0x80, 60, 0]);
+    current.emit([0x90, 67, 80]);
+    current.emit([0x80, 67, 0]);
+    // No 180 ms input gap: the fresh attack commits the preceding target.
+    current.emit([0x90, 69, 80]);
+    current.emit([0x80, 69, 0]);
+    current.time.advance(180);
+    expect(runs).toEqual([{ id: firstRun, correct: 2, wrong: 1, completeAtPublish: true }]);
+    expect(current.practice.getSnapshot()).toMatchObject({ completed: false, repeating: true, counters: { totalEvents: 2, completedEvents: 0, incorrectAttempts: 0 }, lastCompletedRun: { runId: firstRun, range: { startMeasure: 8, endMeasure: 9 }, counters: { accuracy: 2 / 3 } } });
+    expect(current.practice.getSnapshot().runId).not.toBe(firstRun);
+    expect(current.score.getSnapshot().position?.measureIndex).toBe(8);
+    expect(current.input.listenerCount).toBe(1);
+  });
+
+  it("never repeats an incomplete chord or advances for pedal, note-off, or duplicate held note-on", async () => {
+    const current = await harness();
+    await current.load("do-mi-sol");
+    current.score.setPracticeRange({ startMeasure: 0, endMeasure: 0 });
+    current.practice.setRepeat(true);
+    const completed = vi.fn();
+    current.practice.subscribeToCompletedRuns(completed);
+    current.emit([0x90, 60, 80]);
+    current.emit([0xB0, 64, 127]);
+    current.emit([0x80, 60, 0]);
+    current.emit([0xB0, 64, 0]);
+    current.time.advance(180);
+    expect(completed).not.toHaveBeenCalled();
+    expect(current.practice.getSnapshot().counters.completedEvents).toBe(0);
+    current.emit([0x90, 64, 80]);
+    current.emit([0x90, 67, 80]);
+    current.time.advance(180);
+    expect(completed).toHaveBeenCalledTimes(1);
+    // These two keys remain physically held across the run boundary.
+    current.emit([0x90, 64, 80]);
+    current.emit([0x90, 67, 80]);
+    current.emit([0xB0, 64, 127]);
+    expect(current.practice.getSnapshot().counters.correctAttempts).toBe(0);
+    current.emit([0x80, 64, 0]);
+    current.emit([0x90, 64, 80]);
+    expect(current.practice.getSnapshot().counters.correctAttempts).toBe(1);
+    expect(completed).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears partial targets and stale final timers when changing range or hand", async () => {
+    const current = await harness();
+    await current.score.importFile(new File([fixture("grand-staff.musicxml")], "grand.musicxml"));
+    current.score.setPracticeRange({ startMeasure: 0, endMeasure: 0 });
+    current.practice.setRepeat(true);
+    current.emit([0x90, 72, 80]);
+    expect(current.practice.getSnapshot().correctMidiNumbers).toEqual([72]);
+    current.score.setPracticeRange({ startMeasure: 1, endMeasure: 1 });
+    expect(current.practice.getSnapshot()).toMatchObject({ correctMidiNumbers: [], counters: { totalEvents: 1, completedEvents: 0 } });
+    current.emit([0x90, 76, 80]);
+    current.score.setHandFocus("left");
+    expect(current.score.getSnapshot().range).toEqual({ startMeasure: 1, endMeasure: 1 });
+    expect(current.practice.getSnapshot()).toMatchObject({ correctMidiNumbers: [], expectedMidiNumbers: [48], counters: { correctAttempts: 0, completedEvents: 0 } });
+    current.emit([0x90, 48, 80]);
+    current.score.setPracticeRange({ startMeasure: 0, endMeasure: 0 });
+    current.time.advance(1000);
+    expect(current.practice.getSnapshot()).toMatchObject({ completed: false, lastCompletedRun: null, counters: { correctAttempts: 0, completedEvents: 0 } });
+    expect(current.score.getSnapshot().position?.measureIndex).toBe(0);
+    expect(current.input.listenerCount).toBe(1);
+  });
+
+  it("allows completion observers to pause before the repeat and disabling repeat finishes normally", async () => {
+    const current = await harness();
+    await current.score.importFile(new File([fixture("long-practice.musicxml")], "long.musicxml"));
+    current.score.setPracticeRange({ startMeasure: 8, endMeasure: 8 });
+    current.practice.setRepeat(true);
+    const unsubscribe = current.practice.subscribeToCompletedRuns(() => current.practice.setPaused(true));
+    const runId = current.practice.getSnapshot().runId;
+    current.emit([0x90, 67, 80]);
+    current.emit([0x80, 67, 0]);
+    current.time.advance(180);
+    expect(current.practice.getSnapshot()).toMatchObject({ completed: true, paused: true, runId });
+    unsubscribe();
+    current.practice.setRepeat(false);
+    current.practice.restartExercise();
+    current.practice.setPaused(false);
+    current.emit([0x90, 67, 80]);
+    current.emit([0x80, 67, 0]);
+    current.time.advance(180);
+    expect(current.practice.getSnapshot()).toMatchObject({ completed: true, repeating: false, counters: { completedEvents: 1, totalEvents: 1 } });
+  });
+
+  it("does not emit a duplicate completed pass when manually revisiting its last event", async () => {
+    const current = await harness();
+    await current.score.importFile(new File([fixture("long-practice.musicxml")], "long.musicxml"));
+    current.score.setPracticeRange({ startMeasure: 8, endMeasure: 8 });
+    const completed = vi.fn();
+    current.practice.subscribeToCompletedRuns(completed);
+    for (let pass = 0; pass < 2; pass++) {
+      current.score.goToMeasure(8);
+      current.emit([0x90, 67, 80]);
+      current.emit([0x80, 67, 0]);
+      current.time.advance(180);
+    }
+    expect(completed).toHaveBeenCalledTimes(1);
+    expect(current.practice.getSnapshot().counters.completedEvents).toBe(1);
+    current.practice.restartExercise();
+    current.emit([0x90, 67, 80]);
+    current.emit([0x80, 67, 0]);
+    current.time.advance(180);
+    expect(completed).toHaveBeenCalledTimes(2);
+  });
+
+  it("processes fast consecutive attacks while the previous green confirmation is visible", async () => {
+    const current = await harness();
+    await current.load("do-re-mi");
+    for (const note of [60, 62, 64, 65, 67]) {
+      current.emit([0x90, note, 70]);
+      // A repeated packet for the same physical press must never advance.
+      current.emit([0x90, note, 70]);
+      current.emit([0x80, note, 0]);
+      current.time.advance(20);
+    }
+    expect(current.practice.getSnapshot().counters).toMatchObject({
+      correctAttempts: 5, incorrectAttempts: 0, completedEvents: 5,
+    });
+    current.time.advance(180);
+    expect(current.practice.getSnapshot().completed).toBe(true);
+  });
+
+  it("evaluates a wrong fast attack against the next target and preserves its red timer", async () => {
+    const current = await harness();
+    await current.load("do-re-mi");
+    current.emit([0x90, 60, 70]);
+    current.emit([0x80, 60, 0]);
+    current.time.advance(20);
+    current.emit([0x90, 63, 70]);
+    current.emit([0x80, 63, 0]);
+    expect(current.practice.getSnapshot()).toMatchObject({
+      lastResult: { type: "incorrect", missingMidiNumbers: [62] },
+      counters: { correctAttempts: 1, incorrectAttempts: 1 },
+    });
+    current.time.advance(180);
+    expect(current.score.getSnapshot().position?.eventIndex).toBe(1);
+    expect(current.practice.getSnapshot().incorrectMidiNumbers).toEqual([63]);
+  });
+
+  it("accepts repeated notes after release and accepts another channel without a blind interval", async () => {
+    const current = await harness();
+    const xml = fixture("do-re-mi.musicxml").replace(/<step>[DEFG]<\/step>/g, "<step>C</step>");
+    await current.score.importFile(new File([xml], "repeated.musicxml"));
+    current.emit([0x90, 60, 70]);
+    current.emit([0x90, 60, 70]);
+    expect(current.practice.getSnapshot().counters.correctAttempts).toBe(1);
+    current.emit([0x91, 60, 70]);
+    current.emit([0x80, 60, 0]);
+    current.emit([0x90, 60, 70]);
+    expect(current.practice.getSnapshot().counters).toMatchObject({
+      correctAttempts: 3, completedEvents: 3, incorrectAttempts: 0,
+    });
+  });
+
   it("evaluates before the visual frame, keeps a wrong target, and advances after green feedback", async () => {
     const current = await harness();
     await current.load("do-re-mi");

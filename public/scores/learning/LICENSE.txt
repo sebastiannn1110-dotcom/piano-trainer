@@ -1,0 +1,19 @@
+Piano Trainer — Canciones de prueba · Ruta de 10 canciones
+
+The original compositions, new pedagogical arrangements and MusicXML encodings
+in this directory are dedicated to the public domain under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Original compositions: Paseo de cinco notas; Vals del jardín; El río pequeño;
+Pequeño nocturno.
+
+Underlying historical melodies: Ludwig van Beethoven (Ode to Joy, Für Elise),
+James Lord Pierpont (Jingle Bells / The One Horse Open Sleigh), and traditional
+melodies (Ah! vous dirai-je, maman; Frère Jacques; New Britain / Amazing Grace).
+Only the historical melodies are used. All accompaniments and encodings in this
+collection were newly prepared for Piano Trainer. No commercial modern
+arrangements, publisher scans, lyrics, samples, or audio recordings are included.
+
+Sources, adaptations and validation scope: docs/LEARNING-REPERTOIRE.md.
+This dedication applies only to these repertoire assets and their arrangements;
+it does not change the licensing of the application or its dependencies.
