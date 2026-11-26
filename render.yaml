@@ -7,13 +7,12 @@ services:
     repo: https://github.com/sebastiannn1110-dotcom/piano-trainer
     branch: main
     region: virginia
-    plan: 2c-4g
+    plan: 1c-2g
     numInstances: 1
     dockerfilePath: ./Dockerfile
     dockerContext: .
     autoDeployTrigger: 'off'
     healthCheckPath: /api/health
-    maxShutdownDelaySeconds: 30
     disk:
       name: piano-data
       mountPath: /appdata

@@ -2,7 +2,7 @@
 
 Comprobación realizada el **25 de noviembre de 2026**, hora local. **No se desplegó en Render ni se crearon recursos facturables.** GitHub y su SHA se documentan por separado en la entrega del proyecto.
 
-## Imagen realmente construida y ejecutada
+## Imagen inicial construida y ejecutada
 
 ```text
 piano-trainer:local
@@ -15,10 +15,30 @@ Comandos de validación ejecutados:
 
 ```bash
 node scripts/container-smoke.mjs piano-trainer:local
+node scripts/container-smoke.mjs piano-trainer:local --cpus=1 --memory-gib=2
 python3 scripts/production-backup.test.py
 npm run test:audio:service
 npx vitest run src/features/score/infrastructure/audiveris-converter.server.test.ts
 ```
+
+## Comprobación adicional desde un checkout limpio
+
+Se construyó de nuevo usando exclusivamente el clon local del commit **`27b12688bd0b04e1043e40a89038ac4fa00af063`**. `git status --short` estaba vacío al comenzar; el contexto excluyó dependencias, motores, datos y builds del equipo. `docker build -t piano-trainer:clean .` terminó correctamente, incluyendo instalación y build de producción dentro de la imagen.
+
+```text
+piano-trainer:clean
+sha256:0b208baf5736ea026c08f8cf12a4e522d4b8bcef3e5c80f886f8c70947e0ee2a
+```
+
+Como la imagen difería de la inicial, se repitieron **las doce comprobaciones completas con 1 CPU/2 GiB**, con resultado aprobado. El directorio de trabajo de la prueba fue el clon: no se sobrescribieron los informes anteriores. No se cambiaron el código de la aplicación ni los umbrales durante esta comprobación.
+
+| Carga desde checkout limpio | Tiempo transcurrido | CPU acumulada | Máximo de memoria muestreado |
+|---|---:|---:|---:|
+| Audio Do–Re–Mi de 4 s | 22,20 s | 21,61 s | 550,4 MiB |
+| PDF original de 1 página | 30,51 s | 30,45 s | 494,8 MiB |
+| Audio y PDF simultáneos | 49,82 s | 49,77 s | 578,3 MiB |
+
+La peor respuesta de salud durante concurrencia fue **232 ms**. Se mantienen las limitaciones de representatividad descritas abajo. [Informe con SHA del código y de la imagen](render-evidence/clean-checkout-container.json), [partitura](render-evidence/score-clean-checkout-1366.png), [cascada](render-evidence/cascade-clean-checkout-1366.png).
 
 ## Resultado del contenedor: 12 comprobaciones aprobadas
 
@@ -35,13 +55,15 @@ npx vitest run src/features/score/infrastructure/audiveris-converter.server.test
 - Copia offline y restauración en carpeta nueva, con integridad SQLite y hashes de archivos.
 - Fallo deliberado de Python: el supervisor termina la web y el contenedor sale con código 1; no queda un servicio parcialmente sano.
 
-El navegador utilizó una interceptación local que reproduce el salto del proxy HTTPS al HTTP interno del contenedor. No se desactivó TLS en descargas ni se verificó un certificado de Render. Los problemas encontrados en el banco de pruebas —Fetch de Node sustituyendo Host, puerto Docker aleatorio cambiado al reiniciar y finalización del propio inyector de fallo— se corrigieron sin debilitar el acceso de la aplicación.
+Las doce comprobaciones pasaron en **ambas configuraciones: 2 CPU/4 GiB y 1 CPU/2 GiB**, con la misma imagen y sin cambiar el heap, límites de archivos, timeouts ni umbrales. El navegador utilizó una interceptación local que reproduce el salto del proxy HTTPS al HTTP interno del contenedor. No se desactivó TLS en descargas ni se verificó un certificado de Render. Los problemas encontrados en el banco de pruebas —Fetch de Node sustituyendo Host, puerto Docker aleatorio cambiado al reiniciar y finalización del propio inyector de fallo— se corrigieron sin debilitar el acceso de la aplicación.
 
-Evidencia: [informe JSON](render-evidence/container-validation.json), [partitura desde Docker](render-evidence/score-docker-1366.png), [cascada desde Docker](render-evidence/cascade-docker-1366.png).
+Evidencia conservada: [informe de 4 GiB](render-evidence/container-validation.json), [informe de 2 GiB](render-evidence/container-validation-1cpu-2g.json), [partitura desde Docker](render-evidence/score-docker-1366-1cpu-2g.png), [cascada desde Docker](render-evidence/cascade-docker-1366-1cpu-2g.png).
 
 ## Recursos medidos
 
-Contenedor limitado a **2 CPU y 4 GiB, sin swap adicional**. Memoria de todo el cgroup (`memory.current`), muestreada cada 500 ms; CPU acumulada de todos sus procesos (`cpu.stat usage_usec`). Incluye web, Python, motores y caché del sistema de archivos. No incluye Chromium, ejecutado en el equipo de pruebas.
+Memoria de todo el cgroup (`memory.current`), muestreada cada 500 ms; CPU acumulada de todos sus procesos (`cpu.stat usage_usec`). Incluye web, Python, motores y caché del sistema de archivos. No incluye Chromium, ejecutado en el equipo de pruebas. Ninguna de las dos configuraciones permite swap adicional.
+
+**Control original: 2 CPU y 4 GiB.**
 
 | Carga | Tiempo transcurrido | CPU acumulada | Máximo de memoria muestreado |
 |---|---:|---:|---:|
@@ -49,9 +71,21 @@ Contenedor limitado a **2 CPU y 4 GiB, sin swap adicional**. Memoria de todo el 
 | PDF original de 1 página | 29,39 s | 35,61 s | 665,8 MiB |
 | Audio y PDF simultáneos, cachés ya utilizadas | 23,50 s | 36,37 s | 828,0 MiB |
 
-Durante el trabajo simultáneo, la peor respuesta de salud medida fue **121 ms**. Estos resultados corresponden a muestras pequeñas; no prueban todas las transcripciones de tres minutos ni todos los PDFs admitidos. La medición por muestreo puede omitir picos entre muestras.
+Durante el trabajo simultáneo, la peor respuesta de salud medida fue **121 ms**.
 
-El Blueprint propone **2 CPU/4 GB** como configuración conservadora para mantener el heap Java permitido de 2 GB, una inferencia y la web con margen. Los ejemplos medidos utilizaron menos de 1 GB; no se afirma haber validado el plan 1 CPU/2 GB ni que 4 GB sea un mínimo universal. Antes de reducir recursos, debe repetirse esta prueba y una muestra representativa del usuario con el límite menor. Precio consultado: **85 USD/mes + 1,25 USD/mes por 5 GB**, en workspace Hobby, antes de impuestos y excedentes. [Fuente oficial](https://render.com/pricing).
+**Plan mínimo comprobado: 1 CPU y 2 GiB.**
+
+| Carga | Tiempo transcurrido | CPU acumulada | Máximo de memoria muestreado |
+|---|---:|---:|---:|
+| Audio Do–Re–Mi de 4 s | 17,66 s | 17,32 s | 595,2 MiB |
+| PDF original de 1 página | 34,00 s | 33,90 s | 543,0 MiB |
+| Audio y PDF simultáneos, cachés ya utilizadas | 47,95 s | 47,94 s | 568,5 MiB |
+
+La peor respuesta de salud durante concurrencia fue **207,1 ms**. Son ejecuciones separadas bajo distinta carga del equipo y estado de cachés: no se debe inferir que una CPU sea más rápida que dos a partir del caso de audio. Estos resultados corresponden a muestras pequeñas; no prueban todas las transcripciones de tres minutos ni todos los PDFs admitidos. La medición por muestreo puede omitir picos entre muestras.
+
+El Blueprint propone ahora **`1c-2g` (1 CPU/2 GB)**: las doce comprobaciones pasaron y el consumo observado deja más de 1 GB de margen. El plan de 512 MB queda por debajo del consumo observado. Precio: **25 USD/mes + 1,25 USD/mes por 5 GB = 26,25 USD/mes**, en workspace Hobby, antes de impuestos y excedentes. [Fuente oficial](https://render.com/pricing).
+
+Audiveris conserva su heap máximo de 2 GB; un PDF exigente podría alcanzar ese límite junto con la memoria del resto del servicio. Para PDFs complejos o audios más largos puede ser necesario ampliar a `2c-4g` (86,25 USD/mes con el disco), opción que también se probó. Esta recomendación inicial se basa en los casos medidos y no garantiza un límite universal para cualquier archivo aceptado.
 
 ## Otras comprobaciones focalizadas
 

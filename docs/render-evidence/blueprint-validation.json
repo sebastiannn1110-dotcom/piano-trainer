@@ -1,7 +1,11 @@
 {
   "schemaUrl": "https://render.com/schema/render.yaml.json",
   "schemaSha256": "13248a0ed6e60d3ba2f770a62b2b3075deffcdb141502d7324b3566c9260444f",
+  "blueprintSha256": "ddbd15a6dea5380d27dae822113fd6f20046b5264caf42a045ec0262091b20ce",
+  "plan": "1c-2g",
   "valid": true,
   "renderCliAvailable": false,
-  "deployed": false
+  "deployed": false,
+  "diskShutdownDelay": "Platform default; maxShutdownDelaySeconds omitted because attached disks disallow custom shutdown delay.",
+  "diskReference": "https://render.com/docs/disks.md#disk-limitations-and-considerations"
 }

@@ -2,6 +2,8 @@
 
 Aplicación local de aprendizaje de piano optimizada para un NUX NPK-10 por USB MIDI. Incluye Web MIDI, teclado virtual, MusicXML interactivo, Aprendizaje y Ritmo, importación de partituras impresas y creación de borradores desde audio con biblioteca local y revisión de notas/manos. No incluye Modo Interpretación ni profesor IA.
 
+[Resultados actuales, capturas y alcance de las pruebas](docs/CASCADE-DEPLOY-VALIDATION.md).
+
 ## Practicar con partitura o cascada
 
 Desde **Aprender**, abre cualquiera de las diez canciones incluidas. En práctica,

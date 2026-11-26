@@ -1,0 +1,47 @@
+{
+  "image": "piano-trainer:clean",
+  "testedAt": "2026-11-26T03:43:19.625Z",
+  "limits": {
+    "cpus": 1,
+    "memoryGiB": 2
+  },
+  "checks": [
+    "Non-root UID10001; health web+Python; published web port only",
+    "Private APIs reject anonymous access; login and secure cookie work; foreign Origin rejected",
+    "Chromium loads actual image JavaScript/assets, opens Paseo with OSMD, switches to cascade; both fit above piano at1366x768 (local TLS-edge fixture)",
+    "All ten included MusicXML files served by production image",
+    "Real Basic Pitch ONNX: original Do-Re-Mi fixture yields MIDI60,62,64",
+    "Asynchronous job cancellation",
+    "Restart preserves sources/results; incomplete work marked interrupted",
+    "Real Audiveris converts original exercise PDF with bundled Java",
+    "Concurrent real audio+PDF retain responsive public health under1CPU/2GB limit",
+    "Online SQLite snapshot includes only verified published assets",
+    "Offline SQLite backup/restore plus source/result files, verified checksums",
+    "Python failure stops web and exits nonzero; supervisor cannot report false health"
+  ],
+  "resources": {
+    "audio": {
+      "elapsedSeconds": 22.2,
+      "cpuSeconds": 21.61,
+      "sampledMemoryMiB": 550.4,
+      "method": "cgroup v2: memory.current sampled every 500ms; cpu.stat usage_usec. Includes web, worker, subprocesses and cache."
+    },
+    "pdf": {
+      "elapsedSeconds": 30.51,
+      "cpuSeconds": 30.45,
+      "sampledMemoryMiB": 494.8,
+      "method": "cgroup v2: memory.current sampled every 500ms; cpu.stat usage_usec. Includes web, worker, subprocesses and cache."
+    },
+    "audioAndPdf": {
+      "elapsedSeconds": 49.82,
+      "cpuSeconds": 49.77,
+      "sampledMemoryMiB": 578.3,
+      "method": "cgroup v2: memory.current sampled every 500ms; cpu.stat usage_usec. Includes web, worker, subprocesses and cache."
+    },
+    "concurrentHealthMaxMs": 232
+  },
+  "imageId": "sha256:0b208baf5736ea026c08f8cf12a4e522d4b8bcef3e5c80f886f8c70947e0ee2a",
+  "sourceCommit": "27b12688bd0b04e1043e40a89038ac4fa00af063",
+  "checkoutInitiallyClean": true,
+  "dockerBuildFromCleanCheckout": true
+}
