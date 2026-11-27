@@ -64,9 +64,9 @@ Vimeo exigió sesión y YouTube devolvió un rechazo 403 del CDN después de obt
 
 ## Publicación y Render
 
-Rama local: `review/practice-100-20261126`, derivada del historial saneado; commits con la dirección noreply verificada. No se publica audio, bases de datos, tokens ni copias personales. El remoto público conservaba `main` en el SHA base durante la auditoría.
+Rama [publicada y verificada en GitHub: review/practice-100-20261126](https://github.com/sebastiannn1110-dotcom/piano-trainer/tree/review/practice-100-20261126), derivada del historial saneado; commits con la dirección noreply verificada. No se publicaron audios personales, bases de datos, tokens ni copias personales. `main` conserva el SHA base `035c2f9664446d3194f92e188a934e25e8f80379`.
 
-La publicación nueva está bloqueada mientras no haya autenticación GitHub disponible en esta sesión. El intento de push de comprobación falló por ausencia de credenciales; no cuenta como publicación. No se solicitan tokens en el chat. Un commit local y un build Docker tampoco equivalen a despliegue.
+El intento inicial falló por ausencia de credenciales. Después de completar la autenticación, el push real terminó correctamente y `git ls-remote --heads origin` confirmó `1bc1b4f1e75c7d6f71e1054413ed0a0755adec9f` en la rama de revisión. Este es el commit de contenido verificado antes del cierre documental; los cambios de este cierre afectan únicamente documentación. No se usaron force push ni etiquetas. [Registro de publicación](PUBLICATION-REVIEW.md).
 
 Blueprint con auto-deploy desactivado, una instancia Docker y disco persistente. Validado contra el esquema oficial vigente; Render CLI no está instalado. **No se crearon recursos ni se desplegó en Render.** [Preparación y requisitos](RENDER.md).
 

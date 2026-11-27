@@ -1,14 +1,14 @@
 # Revisión de publicación
 
-Fecha de la comprobación: **26 de noviembre de 2026, 20:48, America/Bogota** (27 de noviembre, 01:48 UTC).
+Fecha de la auditoría inicial: **26 de noviembre de 2026, 20:48, America/Bogota** (27 de noviembre, 01:48 UTC). Cierre de publicación: **26 de noviembre de 2026, America/Bogota**.
 
-La ampliación está preparada en una rama local. **No está publicada en GitHub y no está desplegada en Render.** La lectura pública del remoto confirmó que todavía contiene únicamente la rama `main` con la versión anterior.
+**La ampliación está publicada y verificada en GitHub; no está desplegada en Render.** La rama [review/practice-100-20261126](https://github.com/sebastiannn1110-dotcom/piano-trainer/tree/review/practice-100-20261126) contiene la versión validada. El envío real terminó correctamente y `git ls-remote --heads origin` confirmó el commit `1bc1b4f1e75c7d6f71e1054413ed0a0755adec9f`. `main` permanece en la base anterior, sin modificaciones.
 
-## Identidad e historial revisados
+## Identidad e historial de la auditoría inicial
 
 Repositorio autorizado: [sebastiannn1110-dotcom/piano-trainer](https://github.com/sebastiannn1110-dotcom/piano-trainer).
 
-Rama local: `review/practice-100-20261126`.
+Rama local y remota: `review/practice-100-20261126`.
 
 | Referencia | SHA completo |
 |---|---|
@@ -18,9 +18,9 @@ Rama local: `review/practice-100-20261126`.
 
 Se verificó la cadena de padres: base → ampliación → corrección. No se reescribió el historial. Los dos commits nuevos usan identidades de autor y committer de GitHub noreply; sus mensajes no contienen correos personales ni firmas de credenciales. No contienen firmas Git que deban retirarse o reemplazarse. La configuración local de futuros commits también usa noreply y `origin` apunta al repositorio autorizado.
 
-`git ls-remote --heads --tags origin`, ejecutado durante esta revisión, devolvió exclusivamente `refs/heads/main` en la base indicada. No devolvió etiquetas ni la rama de revisión. Este resultado es una lectura real del remoto; no es un dry-run de publicación.
+`git ls-remote --heads --tags origin`, ejecutado durante la auditoría inicial anterior al envío, devolvió exclusivamente `refs/heads/main` en la base indicada. No devolvió etiquetas ni la rama de revisión. Este resultado es una lectura real del remoto; no es un dry-run de publicación.
 
-## Contenido comprobado
+## Contenido comprobado en la auditoría inicial
 
 Se inspeccionaron **629 archivos rastreados vigentes**, antes de añadir este informe, y los **354 blobs** presentes en el intervalo de los dos commits nuevos respecto a la base. No había archivos nuevos sin rastrear en ese instante. Había 91 cambios pendientes, todos dentro de `docs/`, correspondientes a documentación y evidencia de las comprobaciones finales; también se examinó su contenido actual. Este informe añade otro documento a ese cierre pendiente.
 
@@ -52,18 +52,29 @@ No hay workflows o acciones de GitHub, hooks versionados, submódulos ni configu
 
 ## Estado y siguiente acción
 
-En esta sesión Git no dispone de autenticación de escritura disponible, `gh` no está instalado y el plugin de GitHub no está instalado ni ofrece herramientas activas. Leer el repositorio público no acredita permiso de escritura. **No hay una publicación nueva aceptada por GitHub en este cierre.**
+La autenticación de GitHub CLI se completó con la cuenta propietaria del repositorio. Se configuró el acceso de Git únicamente para este checkout; las credenciales permanecen fuera del proyecto y no se incorporaron al historial. El envío real de la rama de revisión fue aceptado por GitHub.
 
-Para publicar falta habilitar la autenticación de GitHub mediante un mecanismo autorizado, confirmar de nuevo el estado remoto y publicar la rama de revisión conservando el historial. No se necesita pegar un token en el chat ni guardarlo en el proyecto. Después deben verificarse el SHA remoto real y los cambios finales de documentación que se incorporen al commit de entrega.
+El siguiente paso de alojamiento consiste en revisar y aplicar el Blueprint documentado en [RENDER.md](RENDER.md), únicamente después de la autorización independiente para crear recursos y desplegar. Publicar esta rama no ha modificado `main` ni aplicado el Blueprint.
 
-Esta auditoría sólo leyó Git, archivos y referencias remotas; su única modificación fue este documento. No ejecutó builds, pruebas de navegador, publicación ni operaciones de Render. Las pruebas funcionales y de producción se registran por separado en [EXPANSION-100-VALIDATION.md](EXPANSION-100-VALIDATION.md).
+La auditoría inicial sólo leyó Git, archivos y referencias remotas y añadió este documento. El cierre posterior completó la autenticación, el envío y la verificación del remoto. No repitió builds ni pruebas de navegador, ni ejecutó operaciones de Render. Las pruebas funcionales y de producción se registran por separado en [EXPANSION-100-VALIDATION.md](EXPANSION-100-VALIDATION.md).
 
 ## Cierre documental
 
 Después de esta revisión se incorporó la prueba de sincronización del frame del teclado (`cc633e189bb51c12fdd83adbb79cf323ee2621d8`), se corrigió el generador del PDF de prueba y se añadieron resultados/capturas finales. El código de la aplicación no cambió después de `a501ced1cd57bfe01f8a9406cc8d27035a4a1e63`. La copia limpia usada para Docker corresponde a `cc633e189bb51c12fdd83adbb79cf323ee2621d8`; sus datos de imagen y pruebas están en `docs/render-evidence/expansion100-build.json`.
 
-## Intento real de publicación
+## Intento anterior sin autenticación
 
-Se intentó enviar exclusivamente `HEAD:refs/heads/review/practice-100-20261126`, sin force ni etiquetas, desde el commit `f100d544d23751372525c7c25f8395897d3bcdff`. Git devolvió código128 por falta de autenticación HTTPS (`could not read Username`). La consulta posterior del remoto confirmó únicamente `main` en `035c2f9664446d3194f92e188a934e25e8f80379`: no hay SHA nuevo publicado. Este registro documental se añade después del intento; no modifica la aplicación.
+Se intentó enviar exclusivamente `HEAD:refs/heads/review/practice-100-20261126`, sin force ni etiquetas, desde el commit `f100d544d23751372525c7c25f8395897d3bcdff`. Git devolvió código128 por falta de autenticación HTTPS (`could not read Username`). La consulta posterior del remoto confirmó únicamente `main` en `035c2f9664446d3194f92e188a934e25e8f80379`: en ese intento no se publicó un SHA nuevo. Este registro histórico no modifica la aplicación.
 
-Para continuar, autenticar GitHub en este equipo sin guardar tokens en el proyecto ni enviarlos por chat, volver a comprobar el remoto y ejecutar `git push -u origin review/practice-100-20261126`. Verificar entonces el SHA de la rama remota. El despliegue Render sigue siendo un paso posterior sin autorización para aplicarlo aquí.
+## Publicación completada y verificada
+
+El envío posterior de `HEAD:refs/heads/review/practice-100-20261126` terminó con código 0. Se envió exclusivamente esa rama, sin force push, mirror ni etiquetas. La consulta posterior confirmó:
+
+| Referencia remota | SHA comprobado |
+|---|---|
+| `review/practice-100-20261126` | `1bc1b4f1e75c7d6f71e1054413ed0a0755adec9f` |
+| `main` | `035c2f9664446d3194f92e188a934e25e8f80379` |
+
+La revisión final de los cinco commits nuevos confirmó identidades noreply y ausencia de nuevos bloqueos de contenido en 401 archivos modificados y 450 blobs históricos. La base permanece como ancestro; no se reescribió la historia. Este cierre documental se añade después del commit de contenido verificado y no anticipa el SHA del commit que lo contendrá.
+
+[Ver la rama publicada](https://github.com/sebastiannn1110-dotcom/piano-trainer/tree/review/practice-100-20261126). Render permanece preparado, **sin recursos creados ni despliegue realizado**.

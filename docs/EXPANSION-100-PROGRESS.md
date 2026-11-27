@@ -21,9 +21,9 @@ Respaldo Git recuperable y snapshot SQLite online, privados fuera del checkout: 
 
 ## Estado
 
-Implementación y validación local completadas; ver el cierre al final y el informe definitivo. La publicación nueva está pendiente de autenticación GitHub. Render está preparado y no se ha desplegado. Los checkpoints intermedios siguientes conservan el contexto del trabajo.
+Implementación y validación local completadas; ver el cierre al final y el informe definitivo. La ampliación está [publicada y verificada en GitHub](https://github.com/sebastiannn1110-dotcom/piano-trainer/tree/review/practice-100-20261126). Render está preparado y no se ha desplegado. Los checkpoints históricos siguientes conservan el contexto previo al cierre.
 
-## Checkpoint de integración
+## Checkpoint histórico de integración
 
 - Localhost estaba ejecutando la copia histórica: se detuvieron únicamente sus procesos y se inició la copia publicada en el mismo origen127.0.0.1:3000, con Python8766. Los6registros SQLite comparados eran equivalentes; no se borró IndexedDB.
 - Partitura compacta:287px útiles en1304×590, frente a44px anteriores; teclado140px. Cascadas314px y teclado140px. Capturas reales antes/después en el directorio de evidencia.
@@ -36,7 +36,7 @@ Implementación y validación local completadas; ver el cierre al final y el inf
 
 Siguiente: terminar revisión de100piezas, pruebas responsive y persistencia, regresión global, build/imagen desde checkout limpio, revisión de publicación y push sinforce. Render permanece sin despliegue.
 
-## Congelación de implementación
+## Checkpoint histórico de congelación de implementación
 
 100 piezas y fuentes consolidadas; matriz visual, gestos de zoom, importaciones y traslado entre orígenes aprobados en desarrollo. Corregidas las revisiones consecutivas de manos y el guardado pendiente de progreso. Se inicia regresión final y build desde copia limpia. La rama local es `review/practice-100-20261126`; el push requiere autenticación GitHub todavía no disponible. Render no se despliega. El informe final es [EXPANSION-100-VALIDATION.md](EXPANSION-100-VALIDATION.md).
 
@@ -45,4 +45,10 @@ Siguiente: terminar revisión de100piezas, pruebas responsive y persistencia, re
 
 Implementación terminada. Informe definitivo: [EXPANSION-100-VALIDATION.md](EXPANSION-100-VALIDATION.md). 807 unitarias, 88 E2E generales, 3 OMR, 2 Strict Mode, 37 Python, 9 audio, 13 acceso privado y 12 comprobaciones Docker aprobadas. Se corrigió la restauración del cursor y dos defectos de fixtures (lectura antes del frame del teclado y PDF vacío); las aserciones musicales y de seguridad permanecen.
 
-Imagen construida desde checkout limpio, 100 partituras incluidas, 1 CPU/2 GiB, máximo de memoria muestreado 784,5 MiB. Render continúa sin desplegar. La publicación nueva requiere autenticación GitHub; la rama de revisión conserva el historial y noreply. No volver a desarrollar cascadas ni regenerar el catálogo para retomar: completar sólo autenticación/push y, tras autorización independiente, despliegue.
+Imagen construida desde checkout limpio, 100 partituras incluidas, 1 CPU/2 GiB, máximo de memoria muestreado 784,5 MiB. Render continúa sin desplegar. La rama publicada conserva el historial y noreply. No volver a desarrollar cascadas ni regenerar el catálogo para retomar.
+
+## Cierre de publicación · 26 de noviembre de 2026, America/Bogota
+
+Autenticación completada con la cuenta propietaria. Push real aceptado y `git ls-remote --heads origin` comprobado: [review/practice-100-20261126](https://github.com/sebastiannn1110-dotcom/piano-trainer/tree/review/practice-100-20261126) en `1bc1b4f1e75c7d6f71e1054413ed0a0755adec9f`; `main` permanece en `035c2f9664446d3194f92e188a934e25e8f80379`. Se publicó sólo la rama de revisión, sin force ni etiquetas. Este registro documental es posterior al commit de contenido verificado.
+
+No queda pendiente la autenticación ni la publicación del contenido validado. El paso siguiente de alojamiento requiere autorización independiente para aplicar [RENDER.md](RENDER.md); **no se han creado recursos ni desplegado en Render**.

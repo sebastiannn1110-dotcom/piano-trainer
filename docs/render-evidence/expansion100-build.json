@@ -28,5 +28,7 @@
   "privateAccessPassed": 13,
   "containerChecks": 12,
   "deployedToRender": false,
-  "publishedToGitHub": false
+  "publishedToGitHub": true,
+  "publishedBranch": "review/practice-100-20261126",
+  "verifiedContentCommit": "1bc1b4f1e75c7d6f71e1054413ed0a0755adec9f"
 }
