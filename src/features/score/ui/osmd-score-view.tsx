@@ -474,6 +474,7 @@ export function OsmdScoreView({
         }
 
         const oldActive = activeRendererRef.current;
+        if (viewportRef.current !== null) stopScoreViewportFollow(viewportRef.current);
         if (styles.staging !== undefined) {
           stagingSurface.classList.remove(styles.staging);
         }
@@ -492,9 +493,11 @@ export function OsmdScoreView({
           });
         }
         oldActive?.surface.remove();
-        // The staging surface cannot provide final geometry before commit.
+        // A layout replacement changes scroll extents and cancels pending
+        // native animations. Restore only after the old SVG has been removed,
+        // atomically, so a later frame cannot leave the new target off screen.
         const cursor = stagingSurface.querySelector<HTMLElement>("[data-practice-cursor]");
-        if (cursor !== null) keepScoreCursorVisible(cursor, true);
+        if (cursor !== null) keepScoreCursorVisible(cursor, true, "instant");
 
         setViewState({
           status: "ready",

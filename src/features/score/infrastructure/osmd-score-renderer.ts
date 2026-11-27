@@ -292,10 +292,13 @@ export function stopScoreViewportFollow(viewport: HTMLElement): void {
   viewport.scrollTo?.({ left: viewport.scrollLeft, top: viewport.scrollTop, behavior: "instant" });
 }
 
-export function keepScoreCursorVisible(cursorElement: HTMLElement, force = false): boolean {
+export function keepScoreCursorVisible(cursorElement: HTMLElement, force = false, behavior?: ScrollBehavior): boolean {
   if (!cursorElement.isConnected || typeof window === "undefined") {
     return false;
   }
+  // A hidden transactional surface has temporary geometry. Its cursor must
+  // never start a native scroll while the previous surface is still mounted.
+  if (cursorElement.closest('[data-score-render-surface="staging"]') !== null) return false;
   const viewport = cursorElement.closest<HTMLElement>("[data-score-scroll]");
   if (viewport === null || viewport.dataset.scoreFollowing === "false") {
     return false;
@@ -324,7 +327,7 @@ export function keepScoreCursorVisible(cursorElement: HTMLElement, force = false
   if (Math.abs(left - viewport.scrollLeft) < 1 && Math.abs(top - viewport.scrollTop) < 1) return false;
   scoreScrollDestinations.set(viewport, { cursor: cursorElement, left, top, until: performance.now() + 600 });
   viewport.scrollTo({
-    behavior: reducedMotion ? "auto" : "smooth",
+    behavior: behavior ?? (reducedMotion ? "auto" : "smooth"),
     left,
     top,
   });
@@ -811,6 +814,11 @@ export class OsmdScoreRenderer implements ScoreRenderer {
     this.rebuildCursorIndex();
     this.setExpected(expected);
     this.setPracticeFeedback(practiceFeedback);
+    // Reconstructing the SVG invalidates native scroll animations. Restore
+    // against the final geometry immediately; ordinary musical progress still
+    // uses smooth following and never rebuilds the notation.
+    const cursor = this.container.querySelector<HTMLElement>("[data-practice-cursor]");
+    if (cursor !== null) keepScoreCursorVisible(cursor, true, "instant");
   }
 }
 

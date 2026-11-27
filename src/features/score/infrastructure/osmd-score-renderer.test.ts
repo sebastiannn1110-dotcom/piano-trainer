@@ -311,6 +311,40 @@ describe("OSMD score renderer", () => {
     scroller.remove();
   });
 
+  it("ignores staging geometry and restores a committed cursor without a native animation", () => {
+    const viewport = document.createElement("div");
+    viewport.dataset.scoreScroll = "true";
+    viewport.dataset.scoreFollowing = "true";
+    viewport.scrollTo = vi.fn();
+    const surface = document.createElement("div");
+    surface.dataset.scoreRenderSurface = "staging";
+    const cursor = document.createElement("div");
+    surface.append(cursor);
+    viewport.append(surface);
+    document.body.append(viewport);
+    Object.defineProperties(viewport, {
+      clientWidth: { value: 1004 }, scrollWidth: { value: 3888 },
+      clientHeight: { value: 463 }, scrollHeight: { value: 463 },
+    });
+    vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 154, 1006, 465));
+    vi.spyOn(cursor, "getBoundingClientRect").mockReturnValue(new DOMRect(1178, 260, 30, 120));
+    expect(keepScoreCursorVisible(cursor, true)).toBe(false);
+    expect(viewport.scrollTo).not.toHaveBeenCalled();
+
+    surface.dataset.scoreRenderSurface = "active";
+    expect(keepScoreCursorVisible(cursor, true, "instant")).toBe(true);
+    expect(viewport.scrollTo).toHaveBeenLastCalledWith({
+      behavior: "instant", left: 1168 - 1006 / 3, top: 0,
+    });
+    // A reconstruction may restore geometry, but must not take control back
+    // from someone exploring manually.
+    viewport.dataset.scoreFollowing = "false";
+    vi.mocked(viewport.scrollTo).mockClear();
+    expect(keepScoreCursorVisible(cursor, true, "instant")).toBe(false);
+    expect(viewport.scrollTo).not.toHaveBeenCalled();
+    viewport.remove();
+  });
+
   it("resolves direct and default-wrapped OSMD runtime exports defensively", () => {
     class RuntimeConstructor {}
     const direct = resolveOsmdRuntime({

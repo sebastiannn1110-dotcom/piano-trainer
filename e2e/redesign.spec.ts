@@ -258,7 +258,16 @@ test("real musical progress follows a long score; partial chords, errors, explor
   await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-current-event-id", restored!);
   await page.getByRole("combobox", { name: "Distribución de la partitura" }).selectOption("horizontal");
   await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-render-state", "ready");
-  await expectCursorInside(page);
+  try {
+    await expectCursorInside(page);
+  } catch (error) {
+    console.error("OSMD restoration geometry", await page.locator("[data-score-scroll]").evaluate(viewport => {
+      const cursor = viewport.querySelector<HTMLElement>("[data-practice-cursor]");
+      const svg = viewport.querySelector("svg");
+      return { viewport: viewport.getBoundingClientRect().toJSON(), cursor: cursor?.getBoundingClientRect().toJSON(), cursorStyle: cursor?.getAttribute("style"), following: viewport.getAttribute("data-score-following"), scrollLeft: viewport.scrollLeft, scrollTop: viewport.scrollTop, clientWidth: viewport.clientWidth, clientHeight: viewport.clientHeight, scrollWidth: viewport.scrollWidth, scrollHeight: viewport.scrollHeight, svg: svg?.getBoundingClientRect().toJSON() };
+    }));
+    throw error;
+  }
   expect((await midiStatus(page)).listeners).toBe(1);
   const path = resolve(evidenceDirectory, "following-real-osmd.png");
   mkdirSync(evidenceDirectory, { recursive: true });
