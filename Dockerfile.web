@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+# Web training profile: no Python, audio engines, OMR, Java or persistent disk.
+FROM node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS base
+
+FROM base AS web-build
+WORKDIR /build
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM base AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tini \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 piano \
+    && useradd --uid 10001 --gid piano --create-home --shell /usr/sbin/nologin piano
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=10000 \
+    PIANO_SERVER_PROFILE=web-only NODE_OPTIONS=--max-old-space-size=256
+COPY --from=web-build --chown=piano:piano /build/.next/standalone ./
+COPY --from=web-build --chown=piano:piano /build/.next/static ./.next/static
+COPY --from=web-build --chown=piano:piano /build/public ./public
+COPY --chown=piano:piano scripts/production-start.mjs scripts/production-health.mjs ./scripts/
+USER piano
+EXPOSE 10000
+STOPSIGNAL SIGTERM
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD node scripts/production-health.mjs
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["node", "scripts/production-start.mjs"]

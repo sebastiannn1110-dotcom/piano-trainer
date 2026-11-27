@@ -1,0 +1,50 @@
+{
+  "image": "piano-trainer:web-free",
+  "testedAt": "2026-11-27T03:30:07.161Z",
+  "limits": {
+    "cpus": 0.1,
+    "memoryBytes": 536870912,
+    "swapBytes": 0
+  },
+  "checks": [
+    "Tres configuraciones incompletas rechazadas al arrancar sin mostrar secretos.",
+    "Perfil no privilegiado inicia en 0.1 CPU/512 MiB sin Python, FFmpeg, Java ni Audiveris.",
+    "Interfaz y endpoints privados rechazan acceso sin sesi\u00f3n.",
+    "Login real y cookie Secure/HttpOnly/SameSite; capacidades audio y OMR desactivadas.",
+    "CSRF rechazado antes de procesar una carga.",
+    "Las 100 partituras MusicXML se sirven desde la imagen real.",
+    "Chromium real: cat\u00e1logo 100, OSMD, cascada, 88 teclas, importaci\u00f3n XML/MXL local y PDF rechazado antes de subir.",
+    "Diez consultas de salud y dos logins concurrentes bajo l\u00edmites gratuitos sin OOM.",
+    "Reinicio conserva configuraci\u00f3n y validez de sesi\u00f3n sin disco ni base de datos.",
+    "Cargas con cuerpo pendiente reciben 401/403/503 seg\u00fan sesi\u00f3n y origen, antes de leer los datos."
+  ],
+  "resources": {
+    "startupSeconds": 17.44,
+    "concurrent": {
+      "healthRequests": 10,
+      "logins": 2,
+      "elapsedSeconds": 4.8,
+      "maxHealthMs": 1086.5,
+      "cpuSeconds": 0.46
+    },
+    "peakMiB": 97.5,
+    "memoryMeasurement": "cgroup v2 memory.peak; includes web, supervisor and page cache; Chromium runs outside the container."
+  },
+  "renderDeployed": false,
+  "imageId": "sha256:74c60c9b5b89cf982d73a0475efbdb874c3e254cb29194cd7935eaaa84590be2",
+  "browser": {
+    "viewport": "1366x768",
+    "cataloguePages": 5,
+    "firstSong": "learning-01-five-notes",
+    "notation": true,
+    "cascade": true,
+    "keys": 88,
+    "xmlImport": true,
+    "mxlImport": true,
+    "pdfBlockedBeforeUpload": true,
+    "heavyRequests": 0,
+    "javaScriptErrors": 0,
+    "physicalMidiTested": false
+  },
+  "passed": 10
+}

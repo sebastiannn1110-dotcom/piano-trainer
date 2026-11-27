@@ -52,3 +52,10 @@ Imagen construida desde checkout limpio, 100 partituras incluidas, 1 CPU/2 GiB, 
 Autenticación completada con la cuenta propietaria. Push real aceptado y `git ls-remote --heads origin` comprobado: [review/practice-100-20261126](https://github.com/sebastiannn1110-dotcom/piano-trainer/tree/review/practice-100-20261126) en `1bc1b4f1e75c7d6f71e1054413ed0a0755adec9f`; `main` permanece en `035c2f9664446d3194f92e188a934e25e8f80379`. Se publicó sólo la rama de revisión, sin force ni etiquetas. Este registro documental es posterior al commit de contenido verificado.
 
 No queda pendiente la autenticación ni la publicación del contenido validado. El paso siguiente de alojamiento requiere autorización independiente para aplicar [RENDER.md](RENDER.md); **no se han creado recursos ni desplegado en Render**.
+
+
+## Corrección posterior: servicio gratuito y acceso privado
+
+El usuario informó un arranque fallido de la versión `main` por configuración de acceso. Se añadió un perfil independiente `Dockerfile.web`/`render-free.yaml`, sin Python/OMR/disco, conservando el entrenamiento y el perfil completo local. El generador existente ahora pide y confirma contraseña sin eco, escribe tres variables en `.local/render/access.env` (0600, ignorado) y no imprime secretos. El inicio informa sólo nombres inválidos.
+
+Estado y pasos exactos en [RENDER-FREE.md](RENDER-FREE.md), con medición local final 10/10 bajo 0,1 CPU/512 MiB y pico 97,5 MiB. Se necesita seleccionar la rama de revisión y Dockerfile.web en el servicio existente; añadir variables por sí solo no sustituye la imagen completa. No aplicar el Blueprint de pago. La configuración personal se entrega únicamente mediante archivo privado local; no debe incorporarse al historial. No se ha verificado el arranque remoto ni creado recursos.

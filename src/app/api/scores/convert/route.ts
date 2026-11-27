@@ -1,3 +1,4 @@
+import { serverFeatures } from "@/core/server/server-profile";
 import { protectRequest, withinLimit, isLocalAccess } from "@/core/security/personal-access";
 import { convertScanToMusicXml } from "@/features/score/infrastructure/audiveris-converter.server";
 import { detectScoreFileFormat, MAX_SCORE_FILE_BYTES, ScoreImportError, validateScoreFileSize } from "@/features/score/infrastructure/score-file-format";
@@ -44,6 +45,7 @@ async function readLimitedBody(request: Request): Promise<Uint8Array> {
 
 export async function POST(request: Request): Promise<Response> {
   const denied = protectRequest(request); if (denied) return denied;
+  if (!serverFeatures().omr) return failure("FEATURE_UNAVAILABLE", "Convierte PDF e imágenes en la aplicación local y después importa el MusicXML/MXL en esta versión web.", 503);
   if (request.headers.get("x-piano-import") !== "1") return failure("INVALID_ORIGIN", "Importa el archivo desde esta aplicación.", 403);
   if (!isLocalAccess(request) && !withinLimit("omr", 6, 60_000)) return failure("RATE_LIMIT", "Espera un minuto antes de convertir otra partitura.", 429);
   if (converting) return failure("CONVERTER_BUSY", "Hay otra partitura convirtiéndose. Espera un momento y vuelve a intentarlo.", 429);

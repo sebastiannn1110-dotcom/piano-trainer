@@ -1,5 +1,6 @@
 "use client";
 
+import { useServerFeatures } from "@/core/server/use-server-features";
 import { ImportedHandEditor } from "./imported-hand-editor";
 import { editMusicXmlHands } from "@/features/score/infrastructure/musicxml-hand-edit";
 import {
@@ -100,11 +101,12 @@ function currentPositionLabel(snapshot: ScoreSessionSnapshot): string {
 
 function BuiltInAndImportControls({
   snapshot,
-  session, onImported,
+  session, onImported, omrEnabled,
 }: {
   readonly snapshot: ScoreSessionSnapshot;
   readonly session: ScoreSession;
   readonly onImported?: () => void;
+  readonly omrEnabled: boolean;
 }) {
   const imported = snapshot.document !== null && snapshot.selectedBuiltInId === null;
   const selectedValue =
@@ -139,7 +141,7 @@ function BuiltInAndImportControls({
         </select>
       </label>
 
-      <ScoreFileDropzone session={session} snapshot={snapshot} {...(onImported ? {onImported} : {})} />
+      <ScoreFileDropzone session={session} snapshot={snapshot} omrEnabled={omrEnabled} {...(onImported ? {onImported} : {})} />
     </div>
   );
 }
@@ -298,6 +300,7 @@ export function ScorePracticeWorkspace({
   metronome: injectedMetronome,
   area = "practice", onAreaChange, settingsPanel,
 }: ScorePracticeWorkspaceProps) {
+  const capabilities = useServerFeatures();
   const [ownedSession] = useState(createProductionSession);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [importTarget, setImportTarget] = useState(false);
@@ -645,8 +648,10 @@ export function ScorePracticeWorkspace({
     {(area === "learn" || area === "library") && <LearningHub area={area} onFilterChange={setShowLegacyLibrary} onOpen={(id, options) => void openSong(id, options)} onOpenImported={record => void openImported(record)} onImportTarget={() => { setImportTarget(true); setImportBaseline(snapshot.document?.key ?? null); switchArea("create"); }} />}
     {area === "settings" && <><h1>Ajustes</h1><p>Tu piano y tus preferencias, en un solo lugar.</p>{settingsPanel}<PersonalSessionControl/><VirtualKeyboard controller={midiController} store={practiceRuntime.keyboardStore}/><details><summary>Ver diagnóstico de partitura</summary><dl><dt>Estado</dt><dd>{snapshot.status}</dd><dt>Renderizador</dt><dd>{rendererStatus}</dd><dt>Partitura</dt><dd>{selectedScoreDiagnostic}</dd></dl></details></>}
     {(area === "create" || area === "library") && <>
-      {area === "create" && <section className={styles.importPanel}><h1>{importTarget ? "Importar mi partitura · Mia & Sebastian’s Theme" : "Crear partitura"}</h1><p>Importa una partitura o prepara una desde audio. Conserva el archivo original y revisa sus notas.</p><BuiltInAndImportControls snapshot={snapshot} session={session} onImported={() => setImportBaseline(null)}/>{errors}{isScorePreparing(snapshot.status) && <p role="status">{preparationLabel(snapshot)}</p>}{snapshot.document && snapshot.selectedBuiltInId === null && snapshot.document.key !== importBaseline && !snapshot.importError && <button onClick={() => void keepImported()}>Guardar y revisar partitura</button>}</section>}
-      <div hidden={area === "library" && !showLegacyLibrary}><AudioStudio key={area} initialView={area} session={session} learning={practiceRuntime.learningController} rhythm={practiceRuntime.rhythmController} runtime={practiceRuntime.runtimeController} onVisibilityChange={audioVisibility} onPracticeSong={song => { activeDocument.current = session.getSnapshot().document?.key ?? null; setActiveId(song.id); setImportedRecord(null); }}/></div>
+      {area === "create" && <section className={styles.importPanel}><h1>{importTarget ? "Importar mi partitura · Mia & Sebastian’s Theme" : "Crear partitura"}</h1><p>{capabilities.features?.audio ? "Importa una partitura o prepara una desde audio." : "Importa una partitura MusicXML o MXL."} Conserva el archivo original y revisa sus notas.</p><BuiltInAndImportControls snapshot={snapshot} session={session} omrEnabled={capabilities.features?.omr === true} onImported={() => setImportBaseline(null)}/>{errors}{isScorePreparing(snapshot.status) && <p role="status">{preparationLabel(snapshot)}</p>}{snapshot.document && snapshot.selectedBuiltInId === null && snapshot.document.key !== importBaseline && !snapshot.importError && <button onClick={() => void keepImported()}>Guardar y revisar partitura</button>}</section>}
+      {area === "create" && capabilities.features === null && <p role="status">{capabilities.failed ? <>No se pudo comprobar la disponibilidad del servidor. MusicXML y MXL siguen disponibles. <button onClick={capabilities.retry}>Reintentar comprobación</button></> : "Comprobando las funciones disponibles…"}</p>}
+      {area === "create" && capabilities.features?.audio === false && <aside className={styles.importPanel}><h2>Audio y PDF en tu equipo</h2><p>Esta versión gratuita conserva la práctica, las 100 canciones y la biblioteca de este navegador. Para transcribir audio o convertir PDF e imágenes, utiliza Piano Trainer en tu computador y trae aquí la partitura MusicXML o una copia de tu biblioteca.</p></aside>}
+      {(area === "library" || capabilities.features?.audio === true) && <div hidden={area === "library" && !showLegacyLibrary}><AudioStudio key={area} initialView={area} session={session} learning={practiceRuntime.learningController} rhythm={practiceRuntime.rhythmController} runtime={practiceRuntime.runtimeController} onVisibilityChange={audioVisibility} onPracticeSong={song => { activeDocument.current = session.getSnapshot().document?.key ?? null; setActiveId(song.id); setImportedRecord(null); }}/></div>}
       {area === "library" && <details className={styles.importPanel}><summary>Ejercicios técnicos anteriores · práctica libre</summary>{BUILT_IN_SCORES.filter(song => !song.id.startsWith("learning-")).map(song => <button key={song.id} onClick={() => void openSong(song.id)}>{song.title}</button>)}</details>}
     </>}
     {area === "practice" && <>
@@ -716,7 +721,7 @@ export function ScorePracticeWorkspace({
             {settingsTab === "advanced" && <>
               <PracticeModeControls runtime={practiceRuntime.runtimeController} rhythm={practiceRuntime.rhythmController} onModeChange={changeMode}/>
               {runtimeSnapshot.mode === "learning" && rendererStatus !== "error" && <ScoreNavigation snapshot={snapshot} session={session}/>}
-              <details><summary>Elegir ejercicio o importar</summary><BuiltInAndImportControls snapshot={snapshot} session={session}/></details>
+              <details><summary>Elegir ejercicio o importar</summary><BuiltInAndImportControls snapshot={snapshot} session={session} omrEnabled={capabilities.features?.omr === true}/></details>
               {score && importedRecord && <ImportedHandEditor key={score.id} score={score} onEditing={() => {stopExample();practiceRuntime.learningController.setPaused(true);practiceRuntime.rhythmController.pause();}} onSave={saveHands}/>}
               <button onClick={() => switchArea("library")}>Revisar mis partituras y manos</button>
               <button onClick={() => switchArea("settings")}>Ver diagnóstico MIDI</button>

@@ -903,3 +903,18 @@ describe("ScorePracticeWorkspace", () => {
     });
   });
 });
+
+
+it("does not mount or poll audio creation in the free web profile", async () => {
+  const fetch=vi.spyOn(globalThis,"fetch").mockResolvedValue(Response.json({private:true,serverFeatures:{audio:false,omr:false}}));
+  try {
+    const {controller}=await createMidiHarness();
+    const {session}=createScoreHarness();
+    const {unmount}=render(<ScorePracticeWorkspace midiController={controller} session={session} area="create"/>);
+    expect(await screen.findByRole("heading",{name:"Audio y PDF en tu equipo"})).toBeInTheDocument();
+    expect(screen.getByLabelText("Archivo de partitura")).toHaveAttribute("accept",".musicxml,.xml,.mxl");
+    expect(screen.queryByRole("region",{name:"Crear partitura desde audio"})).not.toBeInTheDocument();
+    expect(fetch.mock.calls.map(call=>call[0])).toEqual(["/api/access/status"]);
+    unmount();
+  } finally {fetch.mockRestore();}
+});

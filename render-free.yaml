@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# Free web-only reference. Configure the existing service; do not create duplicates.
+# Browser library/progress persist in IndexedDB. No server disk or database needed.
+services:
+  - type: web
+    name: piano-trainer
+    runtime: docker
+    repo: https://github.com/sebastiannn1110-dotcom/piano-trainer
+    branch: review/practice-100-20261126
+    region: virginia
+    plan: free
+    numInstances: 1
+    dockerfilePath: ./Dockerfile.web
+    dockerContext: .
+    autoDeployTrigger: 'off'
+    healthCheckPath: /api/health
+    envVars:
+      - key: PIANO_SERVER_PROFILE
+        value: web-only
+      - key: PIANO_ACCESS_PASSWORD_HASH
+        sync: false
+      - key: PIANO_SESSION_SECRET
+        generateValue: true
+      - key: PIANO_PUBLIC_ORIGIN
+        sync: false

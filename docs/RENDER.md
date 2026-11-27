@@ -1,6 +1,8 @@
 # Piano Trainer: producción personal en Docker y preparación de Render
 
-Estado: preparación local. **Este trabajo no crea servicios ni despliega en Render.** La validación del YAML y del contenedor no prueba el acceso de YouTube desde la red de Render.
+Estado: perfiles separados para web gratuita y aplicación completa local. **El arranque remoto aún debe verificarse después de configurar el servicio existente.** Este trabajo no crea recursos ni cambia la facturación. La validación local no prueba el acceso de YouTube desde Render.
+
+Para el servicio gratuito, sigue primero [Render Free y configuración privada](RENDER-FREE.md). Utiliza `Dockerfile.web` y la rama que contiene ese archivo; el `Dockerfile` original y `render.yaml` de abajo corresponden al perfil completo, con motores y recursos de pago, y no deben aplicarse para este encargo gratuito.
 
 ## Arquitectura
 
@@ -36,7 +38,7 @@ La comprobación crea solamente contenedores y un volumen de pruebas con nombres
 
 Para utilizar la imagen con datos propios detrás de un proxy HTTPS:
 
-1. Ejecuta `node scripts/create-access-secret.mjs` en una terminal. Introduce una contraseña de al menos 12 caracteres. Guarda los dos valores generados en un archivo privado `.env.production` (ignorado por Git), junto a `PIANO_PUBLIC_ORIGIN=https://tu-dominio`.
+1. Ejecuta `node scripts/create-access-secret.mjs --origin https://tu-dominio --output .env.production` en tu terminal, sustituyendo el dominio por el real. Pide y confirma una contraseña de 12–1024 caracteres sin mostrarla; guarda hash, secreto de sesión y origen en el archivo privado `0600`, ignorado por Git. No imprime secretos ni sobrescribe archivos existentes. La contraseña nunca se guarda. Para Render Free se recomienda el destino predeterminado `.local/render/access.env`, que Next no carga accidentalmente en localhost.
 2. Crea un volumen local y arranca la imagen:
 
 ```bash

@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 vi.mock("node:fs/promises", () => ({ readFile: vi.fn().mockResolvedValue("test-token") }));
+import { readFile } from "node:fs/promises";
 import { createSession } from "@/core/security/personal-access";
 import { GET, POST } from "./route";
 const context = { params: Promise.resolve({ path: ["health"] }) };
@@ -53,4 +54,28 @@ it("admits only one buffered audio upload and releases the slot after completion
     fetch.mockResolvedValue(Response.json({ok:true}));
     expect((await POST(makeRequest(),ctx)).status).toBe(200);
   } finally {release?.();fetch.mockRestore();}
+});
+
+
+describe("web-only audio availability", () => {
+  afterEach(() => {vi.unstubAllEnvs();vi.restoreAllMocks();vi.clearAllMocks();});
+  function web() {
+    vi.stubEnv("PIANO_SERVER_PROFILE","web-only");vi.stubEnv("NODE_ENV","production");
+    vi.stubEnv("PIANO_PUBLIC_ORIGIN","https://piano.example");
+    vi.stubEnv("PIANO_SESSION_SECRET","public-test-fixture-not-a-secret-123456789");
+    vi.stubEnv("PIANO_ACCESS_PASSWORD_HASH",`scrypt:${"a".repeat(32)}:${"b".repeat(128)}`);
+  }
+  it("still authenticates requests before reporting an unavailable feature", async () => {
+    web();
+    const response=await GET(new Request("https://piano.example/api/audio/jobs"), {params:Promise.resolve({path:["jobs"]})});
+    expect(response.status).toBe(401);
+  });
+  it("rejects uploads before consuming their bodies or accessing Python data", async () => {
+    web();vi.mocked(readFile).mockClear();const fetch=vi.spyOn(globalThis,"fetch");
+    const request=new Request("https://piano.example/api/audio/sources",{method:"POST",headers:{origin:"https://piano.example",cookie:`piano_session=${createSession()}`},body:"synthetic-audio"});
+    const body=vi.spyOn(request,"body","get");
+    const response=await POST(request,{params:Promise.resolve({path:["sources"]})});
+    expect(response.status).toBe(503);expect(await response.json()).toMatchObject({code:"FEATURE_UNAVAILABLE"});
+    expect(body).not.toHaveBeenCalled();expect(readFile).not.toHaveBeenCalled();expect(fetch).not.toHaveBeenCalled();
+  });
 });

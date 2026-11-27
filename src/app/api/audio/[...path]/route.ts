@@ -1,3 +1,4 @@
+import { serverFeatures } from "@/core/server/server-profile";
 import { redactServerDiagnostics } from "@/core/security/diagnostic-redaction";
 import { protectRequest, withinLimit, isLocalAccess } from "@/core/security/personal-access";
 import { readFile } from "node:fs/promises";
@@ -11,6 +12,7 @@ let uploading = false;
 async function proxy(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const url = new URL(request.url);
   const denied = protectRequest(request); if (denied) return denied;
+  if (!serverFeatures().audio) return Response.json({code:"FEATURE_UNAVAILABLE", error:"La transcripción de audio se ejecuta en la aplicación local. Esta versión web conserva la biblioteca, el entrenamiento y la importación de MusicXML/MXL."}, {status:503,headers:{"Cache-Control":"no-store"}});
   const segments = (await context.params).path;
   const endpoint = segments.join("/");
   if (!/^(health|sources|jobs|sources\/url|(?:sources|jobs)\/[a-f0-9-]{16,64}(?:\/(?:audio|cancel|retry|acquire))?)$/.test(endpoint)) {

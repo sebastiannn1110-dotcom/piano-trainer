@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { convertScanToMusicXml } from "@/features/score/infrastructure/audiveris-converter.server";
 import { MAX_SCORE_FILE_BYTES, ScoreImportError } from "@/features/score/infrastructure/score-file-format";
 import { POST } from "./route";
+import { createSession } from "@/core/security/personal-access";
 
 vi.mock("@/features/score/infrastructure/audiveris-converter.server", () => ({ convertScanToMusicXml: vi.fn() }));
 afterEach(() => vi.resetAllMocks());
@@ -71,5 +72,27 @@ describe("local score conversion route", () => {
     expect((await POST(request())).status).toBe(429);
     resolve(new Uint8Array([1]));
     expect((await first).status).toBe(200);
+  });
+});
+
+
+describe("web-only OMR availability", () => {
+  afterEach(() => {vi.unstubAllEnvs();vi.restoreAllMocks();});
+  function web() {
+    vi.stubEnv("PIANO_SERVER_PROFILE","web-only");vi.stubEnv("NODE_ENV","production");
+    vi.stubEnv("PIANO_PUBLIC_ORIGIN","https://piano.example");
+    vi.stubEnv("PIANO_SESSION_SECRET","public-test-fixture-not-a-secret-123456789");
+    vi.stubEnv("PIANO_ACCESS_PASSWORD_HASH",`scrypt:${"a".repeat(32)}:${"b".repeat(128)}`);
+  }
+  it("still requires a private session", async () => {
+    web();expect((await POST(new Request("https://piano.example/api/scores/convert",{method:"POST",headers:{origin:"https://piano.example"}}))).status).toBe(401);
+    expect(convertScanToMusicXml).not.toHaveBeenCalled();
+  });
+  it("rejects a scan before reading it or invoking OMR", async () => {
+    web();const request=new Request("https://piano.example/api/scores/convert",{method:"POST",headers:{origin:"https://piano.example",cookie:`piano_session=${createSession()}`,"x-piano-import":"1"},body:"%PDF-1.7"});
+    const body=vi.spyOn(request,"body","get");
+    const response=await POST(request);
+    expect(response.status).toBe(503);expect(await response.json()).toMatchObject({code:"FEATURE_UNAVAILABLE"});
+    expect(body).not.toHaveBeenCalled();expect(convertScanToMusicXml).not.toHaveBeenCalled();
   });
 });
