@@ -1,0 +1,270 @@
+{
+  "image": "piano-trainer:expansion100",
+  "testedAt": "2026-11-27T02:03:12.247Z",
+  "limits": {
+    "cpus": 1,
+    "memoryGiB": 2
+  },
+  "checks": [
+    "Non-root UID10001; health web+Python; published web port only",
+    "Private APIs reject anonymous access; login and secure cookie work; foreign Origin rejected",
+    "Chromium loads actual image assets and Paseo with OSMD; Nocturno renders score, classic, perspective and two separate-hand cascades with preserved targets, aligned keys and no browser errors at 1366x768 (local TLS-edge fixture)",
+    "All 100 included MusicXML files served by production image",
+    "Real Basic Pitch ONNX: original Do-Re-Mi fixture yields MIDI60,62,64",
+    "Asynchronous job cancellation",
+    "Restart preserves sources/results; incomplete work marked interrupted",
+    "Real Audiveris converts original exercise PDF with bundled Java",
+    "Concurrent real audio+PDF retain responsive public health under1CPU/2GB limit",
+    "Online SQLite snapshot includes only verified published assets",
+    "Offline SQLite backup/restore plus source/result files, verified checksums",
+    "Python failure stops web and exits nonzero; supervisor cannot report false health"
+  ],
+  "resources": {
+    "audio": {
+      "elapsedSeconds": 17.68,
+      "cpuSeconds": 17.39,
+      "sampledMemoryMiB": 683.4,
+      "method": "cgroup v2: memory.current sampled every 500ms; cpu.stat usage_usec. Includes web, worker, subprocesses and cache."
+    },
+    "pdf": {
+      "elapsedSeconds": 29.79,
+      "cpuSeconds": 29.48,
+      "sampledMemoryMiB": 524.8,
+      "method": "cgroup v2: memory.current sampled every 500ms; cpu.stat usage_usec. Includes web, worker, subprocesses and cache."
+    },
+    "audioAndPdf": {
+      "elapsedSeconds": 37.46,
+      "cpuSeconds": 37.44,
+      "sampledMemoryMiB": 784.5,
+      "method": "cgroup v2: memory.current sampled every 500ms; cpu.stat usage_usec. Includes web, worker, subprocesses and cache."
+    },
+    "concurrentHealthMaxMs": 157.9
+  },
+  "imageId": "sha256:bcffc61d0e430c2deca094b766d8113573cc45e92f5e942a3eaff0f99bb3b8fe",
+  "practiceGeometry": {
+    "viewport": {
+      "width": 1366,
+      "height": 768
+    },
+    "songId": "learning-09-nocturne",
+    "views": [
+      {
+        "view": "Partitura",
+        "controls": {
+          "x": 10,
+          "y": 55,
+          "width": 1346,
+          "height": 44
+        },
+        "panels": [
+          {
+            "hand": "both",
+            "area": {
+              "x": 10,
+              "y": 154.1875,
+              "width": 1346,
+              "height": 464.8125
+            },
+            "piano": {
+              "x": 10,
+              "y": 619,
+              "width": 1346,
+              "height": 141
+            },
+            "keys": {
+              "x": -481,
+              "y": 620,
+              "width": 2577.015625,
+              "height": 140
+            },
+            "keyboardViewport": {
+              "x": 10,
+              "y": 620,
+              "width": 1346,
+              "height": 140
+            }
+          }
+        ],
+        "position": "Comp\u00e1s 1 \u00b7 pulso 1 \u00b7 evento 1 de 98Comp\u00e1s 1 \u00b7 0%",
+        "expectedMidi": [
+          48,
+          76
+        ]
+      },
+      {
+        "view": "Cl\u00e1sica",
+        "controls": {
+          "x": 10,
+          "y": 55,
+          "width": 1346,
+          "height": 44
+        },
+        "panels": [
+          {
+            "hand": "both",
+            "area": {
+              "x": 10,
+              "y": 127.1875,
+              "width": 1346,
+              "height": 492.8125
+            },
+            "keys": {
+              "x": -481,
+              "y": 620,
+              "width": 2577.015625,
+              "height": 140
+            },
+            "keyboardViewport": {
+              "x": 10,
+              "y": 620,
+              "width": 1346,
+              "height": 140
+            },
+            "piano": {
+              "x": 10,
+              "y": 620,
+              "width": 1346,
+              "height": 140
+            },
+            "projection": "classic",
+            "bars": 13,
+            "strikeGap": 2,
+            "maxAlignmentError": 0.007812500000227374
+          }
+        ],
+        "position": "Comp\u00e1s 1 \u00b7 pulso 1 \u00b7 evento 1 de 98Comp\u00e1s 1 \u00b7 0%",
+        "expectedMidi": [
+          48,
+          76
+        ]
+      },
+      {
+        "view": "Perspectiva",
+        "controls": {
+          "x": 10,
+          "y": 55,
+          "width": 1346,
+          "height": 44
+        },
+        "panels": [
+          {
+            "hand": "both",
+            "area": {
+              "x": 10,
+              "y": 127.1875,
+              "width": 1346,
+              "height": 492.8125
+            },
+            "keys": {
+              "x": -481,
+              "y": 620,
+              "width": 2577.015625,
+              "height": 140
+            },
+            "keyboardViewport": {
+              "x": 10,
+              "y": 620,
+              "width": 1346,
+              "height": 140
+            },
+            "piano": {
+              "x": 10,
+              "y": 620,
+              "width": 1346,
+              "height": 140
+            },
+            "projection": "perspective",
+            "bars": 13,
+            "strikeGap": 2,
+            "maxAlignmentError": 0.007812500000227374
+          }
+        ],
+        "position": "Comp\u00e1s 1 \u00b7 pulso 1 \u00b7 evento 1 de 98Comp\u00e1s 1 \u00b7 0%",
+        "expectedMidi": [
+          48,
+          76
+        ]
+      },
+      {
+        "view": "Manos separadas",
+        "controls": {
+          "x": 10,
+          "y": 55,
+          "width": 1346,
+          "height": 44
+        },
+        "panels": [
+          {
+            "hand": "left",
+            "area": {
+              "x": 10,
+              "y": 127.1875,
+              "width": 668,
+              "height": 492.8125
+            },
+            "keys": {
+              "x": -457,
+              "y": 620,
+              "width": 2453.09375,
+              "height": 140
+            },
+            "keyboardViewport": {
+              "x": 10,
+              "y": 620,
+              "width": 668,
+              "height": 140
+            },
+            "piano": {
+              "x": 10,
+              "y": 620,
+              "width": 668,
+              "height": 140
+            },
+            "projection": "classic",
+            "bars": 8,
+            "strikeGap": 2,
+            "maxAlignmentError": 0.02524030920005771
+          },
+          {
+            "hand": "right",
+            "area": {
+              "x": 688,
+              "y": 127.1875,
+              "width": 668,
+              "height": 492.8125
+            },
+            "keys": {
+              "x": -680,
+              "y": 620,
+              "width": 2856.578125,
+              "height": 140
+            },
+            "keyboardViewport": {
+              "x": 688,
+              "y": 620,
+              "width": 668,
+              "height": 140
+            },
+            "piano": {
+              "x": 688,
+              "y": 620,
+              "width": 668,
+              "height": 140
+            },
+            "projection": "classic",
+            "bars": 5,
+            "strikeGap": 2,
+            "maxAlignmentError": 0.2734375
+          }
+        ],
+        "position": "Comp\u00e1s 1 \u00b7 pulso 1 \u00b7 evento 1 de 98Comp\u00e1s 1 \u00b7 0%",
+        "expectedMidi": [
+          48,
+          76
+        ]
+      }
+    ],
+    "errors": [],
+    "transport": "shared; no MIDI input simulated in this container check"
+  }
+}

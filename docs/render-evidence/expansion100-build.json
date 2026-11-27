@@ -1,0 +1,32 @@
+{
+  "checkoutCommit": "cc633e189bb51c12fdd83adbb79cf323ee2621d8",
+  "checkoutTree": "baa5d96a803cfb13f55e54b906767631625a7523",
+  "cleanBeforeDockerBuild": true,
+  "hostToolsOrDataInContext": false,
+  "imageId": "sha256:bcffc61d0e430c2deca094b766d8113573cc45e92f5e942a3eaff0f99bb3b8fe",
+  "runtimeSourceCommit": "a501ced1cd57bfe01f8a9406cc8d27035a4a1e63",
+  "results": {
+    "unit": {
+      "passed": 807,
+      "skipped": 0
+    },
+    "browser": {
+      "passed": 88,
+      "skipped": 1
+    },
+    "omr": {
+      "passed": 3,
+      "skipped": 0
+    },
+    "audio": {
+      "passed": 9,
+      "skipped": 0
+    }
+  },
+  "strictModePassed": 2,
+  "pythonPassed": 37,
+  "privateAccessPassed": 13,
+  "containerChecks": 12,
+  "deployedToRender": false,
+  "publishedToGitHub": false
+}

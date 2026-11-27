@@ -21,7 +21,7 @@ Respaldo Git recuperable y snapshot SQLite online, privados fuera del checkout: 
 
 ## Estado
 
-Auditoría y capturas iniciales completadas. Implementación en curso. No interpretar cifras de informes previos como pruebas de esta revisión. No hay despliegue Render autorizado.
+Implementación y validación local completadas; ver el cierre al final y el informe definitivo. La publicación nueva está pendiente de autenticación GitHub. Render está preparado y no se ha desplegado. Los checkpoints intermedios siguientes conservan el contexto del trabajo.
 
 ## Checkpoint de integración
 
@@ -39,3 +39,10 @@ Siguiente: terminar revisión de100piezas, pruebas responsive y persistencia, re
 ## Congelación de implementación
 
 100 piezas y fuentes consolidadas; matriz visual, gestos de zoom, importaciones y traslado entre orígenes aprobados en desarrollo. Corregidas las revisiones consecutivas de manos y el guardado pendiente de progreso. Se inicia regresión final y build desde copia limpia. La rama local es `review/practice-100-20261126`; el push requiere autenticación GitHub todavía no disponible. Render no se despliega. El informe final es [EXPANSION-100-VALIDATION.md](EXPANSION-100-VALIDATION.md).
+
+
+## Cierre de validación
+
+Implementación terminada. Informe definitivo: [EXPANSION-100-VALIDATION.md](EXPANSION-100-VALIDATION.md). 807 unitarias, 88 E2E generales, 3 OMR, 2 Strict Mode, 37 Python, 9 audio, 13 acceso privado y 12 comprobaciones Docker aprobadas. Se corrigió la restauración del cursor y dos defectos de fixtures (lectura antes del frame del teclado y PDF vacío); las aserciones musicales y de seguridad permanecen.
+
+Imagen construida desde checkout limpio, 100 partituras incluidas, 1 CPU/2 GiB, máximo de memoria muestreado 784,5 MiB. Render continúa sin desplegar. La publicación nueva requiere autenticación GitHub; la rama de revisión conserva el historial y noreply. No volver a desarrollar cascadas ni regenerar el catálogo para retomar: completar sólo autenticación/push y, tras autorización independiente, despliegue.

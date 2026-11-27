@@ -1,0 +1,226 @@
+{
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "songId": "learning-09-nocturne",
+  "views": [
+    {
+      "view": "Partitura",
+      "controls": {
+        "x": 10,
+        "y": 55,
+        "width": 1346,
+        "height": 44
+      },
+      "panels": [
+        {
+          "hand": "both",
+          "area": {
+            "x": 10,
+            "y": 154.1875,
+            "width": 1346,
+            "height": 464.8125
+          },
+          "piano": {
+            "x": 10,
+            "y": 619,
+            "width": 1346,
+            "height": 141
+          },
+          "keys": {
+            "x": -481,
+            "y": 620,
+            "width": 2577.015625,
+            "height": 140
+          },
+          "keyboardViewport": {
+            "x": 10,
+            "y": 620,
+            "width": 1346,
+            "height": 140
+          }
+        }
+      ],
+      "position": "Compás 1 · pulso 1 · evento 1 de 98Compás 1 · 0%",
+      "expectedMidi": [
+        48,
+        76
+      ]
+    },
+    {
+      "view": "Clásica",
+      "controls": {
+        "x": 10,
+        "y": 55,
+        "width": 1346,
+        "height": 44
+      },
+      "panels": [
+        {
+          "hand": "both",
+          "area": {
+            "x": 10,
+            "y": 127.1875,
+            "width": 1346,
+            "height": 492.8125
+          },
+          "keys": {
+            "x": -481,
+            "y": 620,
+            "width": 2577.015625,
+            "height": 140
+          },
+          "keyboardViewport": {
+            "x": 10,
+            "y": 620,
+            "width": 1346,
+            "height": 140
+          },
+          "piano": {
+            "x": 10,
+            "y": 620,
+            "width": 1346,
+            "height": 140
+          },
+          "projection": "classic",
+          "bars": 13,
+          "strikeGap": 2,
+          "maxAlignmentError": 0.007812500000227374
+        }
+      ],
+      "position": "Compás 1 · pulso 1 · evento 1 de 98Compás 1 · 0%",
+      "expectedMidi": [
+        48,
+        76
+      ]
+    },
+    {
+      "view": "Perspectiva",
+      "controls": {
+        "x": 10,
+        "y": 55,
+        "width": 1346,
+        "height": 44
+      },
+      "panels": [
+        {
+          "hand": "both",
+          "area": {
+            "x": 10,
+            "y": 127.1875,
+            "width": 1346,
+            "height": 492.8125
+          },
+          "keys": {
+            "x": -481,
+            "y": 620,
+            "width": 2577.015625,
+            "height": 140
+          },
+          "keyboardViewport": {
+            "x": 10,
+            "y": 620,
+            "width": 1346,
+            "height": 140
+          },
+          "piano": {
+            "x": 10,
+            "y": 620,
+            "width": 1346,
+            "height": 140
+          },
+          "projection": "perspective",
+          "bars": 13,
+          "strikeGap": 2,
+          "maxAlignmentError": 0.007812500000227374
+        }
+      ],
+      "position": "Compás 1 · pulso 1 · evento 1 de 98Compás 1 · 0%",
+      "expectedMidi": [
+        48,
+        76
+      ]
+    },
+    {
+      "view": "Manos separadas",
+      "controls": {
+        "x": 10,
+        "y": 55,
+        "width": 1346,
+        "height": 44
+      },
+      "panels": [
+        {
+          "hand": "left",
+          "area": {
+            "x": 10,
+            "y": 127.1875,
+            "width": 668,
+            "height": 492.8125
+          },
+          "keys": {
+            "x": -457,
+            "y": 620,
+            "width": 2453.09375,
+            "height": 140
+          },
+          "keyboardViewport": {
+            "x": 10,
+            "y": 620,
+            "width": 668,
+            "height": 140
+          },
+          "piano": {
+            "x": 10,
+            "y": 620,
+            "width": 668,
+            "height": 140
+          },
+          "projection": "classic",
+          "bars": 8,
+          "strikeGap": 2,
+          "maxAlignmentError": 0.02524030920005771
+        },
+        {
+          "hand": "right",
+          "area": {
+            "x": 688,
+            "y": 127.1875,
+            "width": 668,
+            "height": 492.8125
+          },
+          "keys": {
+            "x": -680,
+            "y": 620,
+            "width": 2856.578125,
+            "height": 140
+          },
+          "keyboardViewport": {
+            "x": 688,
+            "y": 620,
+            "width": 668,
+            "height": 140
+          },
+          "piano": {
+            "x": 688,
+            "y": 620,
+            "width": 668,
+            "height": 140
+          },
+          "projection": "classic",
+          "bars": 5,
+          "strikeGap": 2,
+          "maxAlignmentError": 0.2734375
+        }
+      ],
+      "position": "Compás 1 · pulso 1 · evento 1 de 98Compás 1 · 0%",
+      "expectedMidi": [
+        48,
+        76
+      ]
+    }
+  ],
+  "errors": [],
+  "transport": "shared; no MIDI input simulated in this container check"
+}

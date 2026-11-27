@@ -58,9 +58,38 @@ test("converts a real PDF of the included original exercise with local Audiveris
   await openPracticeOptions(page, true);
   await page.getByLabel("Ejercicio MusicXML").selectOption("do-re-mi");
   await expect(page.locator('[data-render-state="ready"]')).toBeVisible();
-  const svg = await page.locator('[data-testid="score-renderer"] svg').first().evaluate((element) => element.outerHTML);
+  // The practice SVG uses a horizontal layout and viewport-specific styles.
+  // Cloning it produced a blank 661-byte PDF. Generate a standalone printed
+  // score from the same original MusicXML, independently of practice layout.
+  const xml = await readFile(resolve("public/scores/do-re-mi.musicxml"), "utf8");
   const printPage = await context.newPage();
-  await printPage.setContent(`<html><body style="margin:40px">${svg}</body></html>`);
+  await printPage.setViewportSize({ width: 794, height: 1123 });
+  await printPage.setContent('<html><body style="margin:40px;background:white"><div id="print-score"></div></body></html>');
+  await printPage.addScriptTag({ path: resolve("node_modules/opensheetmusicdisplay/build/opensheetmusicdisplay.min.js") });
+  await printPage.evaluate(async (content) => {
+    const runtime = (window as typeof window & { opensheetmusicdisplay: typeof import("opensheetmusicdisplay") }).opensheetmusicdisplay;
+    const score = new runtime.OpenSheetMusicDisplay("print-score", {
+      backend: "svg", drawTitle: false, autoResize: false,
+      renderSingleHorizontalStaffline: false,
+    });
+    await score.load(content);
+    score.render();
+  }, xml);
+  const printSvg = printPage.locator("#print-score svg");
+  await expect(printSvg).toHaveCount(1);
+  const printGeometry = await printSvg.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const ink = (element as SVGSVGElement).getBBox();
+    return { left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom, inkWidth: ink.width, inkHeight: ink.height, paths: element.querySelectorAll("path").length };
+  });
+  expect(printGeometry.paths).toBeGreaterThan(5);
+  expect(printGeometry.inkWidth).toBeGreaterThan(0);
+  expect(printGeometry.inkHeight).toBeGreaterThan(0);
+  expect(printGeometry.left).toBeGreaterThanOrEqual(0);
+  expect(printGeometry.right).toBeLessThanOrEqual(794);
+  expect(printGeometry.top).toBeGreaterThanOrEqual(0);
+  expect(printGeometry.bottom).toBeLessThanOrEqual(1123);
+  await printPage.screenshot({ path: testInfo.outputPath("partitura-original.png") });
   const pdf = await printPage.pdf({ format: "A4", printBackground: true, path: testInfo.outputPath("partitura-original.pdf") });
   await printPage.close();
   await testInfo.attach("partitura-original.pdf", { body: pdf, contentType: "application/pdf" });

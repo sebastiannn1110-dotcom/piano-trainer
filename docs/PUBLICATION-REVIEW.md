@@ -1,0 +1,63 @@
+# Revisión de publicación
+
+Fecha de la comprobación: **26 de noviembre de 2026, 20:48, America/Bogota** (27 de noviembre, 01:48 UTC).
+
+La ampliación está preparada en una rama local. **No está publicada en GitHub y no está desplegada en Render.** La lectura pública del remoto confirmó que todavía contiene únicamente la rama `main` con la versión anterior.
+
+## Identidad e historial revisados
+
+Repositorio autorizado: [sebastiannn1110-dotcom/piano-trainer](https://github.com/sebastiannn1110-dotcom/piano-trainer).
+
+Rama local: `review/practice-100-20261126`.
+
+| Referencia | SHA completo |
+|---|---|
+| Base publicada y `main` remoto observado | `035c2f9664446d3194f92e188a934e25e8f80379` |
+| Ampliación del recorrido y vistas | `77b447a551405a251215243667db6727914fa705` |
+| Corrección del cursor tras reconstruir el SVG; HEAD revisado | `a501ced1cd57bfe01f8a9406cc8d27035a4a1e63` |
+
+Se verificó la cadena de padres: base → ampliación → corrección. No se reescribió el historial. Los dos commits nuevos usan identidades de autor y committer de GitHub noreply; sus mensajes no contienen correos personales ni firmas de credenciales. No contienen firmas Git que deban retirarse o reemplazarse. La configuración local de futuros commits también usa noreply y `origin` apunta al repositorio autorizado.
+
+`git ls-remote --heads --tags origin`, ejecutado durante esta revisión, devolvió exclusivamente `refs/heads/main` en la base indicada. No devolvió etiquetas ni la rama de revisión. Este resultado es una lectura real del remoto; no es un dry-run de publicación.
+
+## Contenido comprobado
+
+Se inspeccionaron **629 archivos rastreados vigentes**, antes de añadir este informe, y los **354 blobs** presentes en el intervalo de los dos commits nuevos respecto a la base. No había archivos nuevos sin rastrear en ese instante. Había 91 cambios pendientes, todos dentro de `docs/`, correspondientes a documentación y evidencia de las comprobaciones finales; también se examinó su contenido actual. Este informe añade otro documento a ese cierre pendiente.
+
+La revisión buscó archivos y rutas de datos privados, credenciales y claves, firmas habituales de tokens, URLs firmadas, correos personales y rutas personales absolutas. No se encontraron coincidencias que requieran retirar contenido de esta versión. Las identidades de ejemplo de los tests y las direcciones noreply no se trataron como secretos. Las URLs sintéticas con credenciales usadas para probar su rechazo permanecen como fixtures, sin credenciales de servicio reales.
+
+No se encontraron audios, vídeos, grabaciones personales, bases de datos, entornos virtuales, descargas, modelos instalados ni archivos `.env` reales entre los candidatos a publicación. Ningún archivo candidato supera 5 MiB. Los **160 archivos binarios son capturas PNG**; no contienen chunks de texto o EXIF. Las evidencias nuevas corresponden a canciones incluidas o muestras sintéticas del proyecto. Esta inspección no sustituye la validación musical ni afirma una revisión humana al oído de todo el repertorio.
+
+Las rutas personales antes detectadas en `AUDIT.md` y `docs/cascade-variants-progress.md` se sustituyeron por referencias relativas sin modificar los resultados descritos.
+
+## Exclusiones de Git y Docker
+
+Se revisaron `.gitignore`, `.dockerignore` y las instrucciones `COPY` del Dockerfile. Se comprobó con Git que quedan excluidos los datos de `.local/`, las herramientas de `.tools/`, `.env.local`, las dependencias de `node_modules/`, el build de `.next/` y las capturas privadas de `docs/audio-evidence/`. Los patrones existentes cubren la base SQLite utilizada y sus archivos WAL/SHM.
+
+El contexto Docker excluye además `.git`, los documentos y capturas de `docs/`, cachés, pruebas generadas, logs, bases de datos, entornos virtuales y directorios locales de credenciales. La imagen conserva los recursos públicos y las partituras incluidas mediante las copias previstas en el Dockerfile. No se añadieron excepciones para introducir secretos o herramientas instaladas manualmente en el contexto.
+
+Los MusicXML de repertorio y fixtures legítimos permanecen en Git. No se aplicó una exclusión indiscriminada a las partituras para ocultar datos personales. Las muestras de audio de las pruebas se generan localmente mediante scripts y no se publican como grabaciones personales.
+
+## Procedencia y licencias del repertorio
+
+Se contrastó el manifiesto con los **100 archivos MusicXML**: títulos y licencias coinciden, todas las partituras tienen declaración de derechos y los **23 derivados CC BY-SA** tienen atribución y procedencia en el manifiesto. `public/scores/learning/LICENSE.txt` ya distingue CC0 de CC BY-SA 2.5, 3.0 y 4.0; no declara toda la carpeta como CC0.
+
+La información individual y el alcance de la revisión están en [catalog100-repertoire.md](catalog100-repertoire.md), [catalog100-sources.json](catalog100-sources.json) y [catalog100-validation.md](catalog100-validation.md). Las diez partituras previas mantienen su licencia; las composiciones originales nuevas se identifican como tales. No se publican facsímiles editoriales, letras ni grabaciones de terceros como parte del repertorio.
+
+## Automatización y publicación externa
+
+No hay workflows o acciones de GitHub, hooks versionados, submódulos ni configuración de Husky/lefthook/pre-commit en el contenido revisado. No existe un `core.hooksPath` configurado ni hooks locales ejecutables distintos de las muestras de Git. `package.json` mantiene `private: true` y no define scripts de ciclo de instalación o publicación que publiquen el paquete.
+
+`render.yaml` apunta a la rama de revisión y mantiene `autoDeployTrigger: 'off'`. Los secretos se solicitan mediante el entorno o se generan al aplicar el Blueprint; no se incluyen valores secretos en el archivo. No se ejecutó una aplicación del Blueprint, ni se crearon servicios, discos o recursos facturables. La existencia de esos archivos no se presenta como un despliegue realizado.
+
+## Estado y siguiente acción
+
+En esta sesión Git no dispone de autenticación de escritura disponible, `gh` no está instalado y el plugin de GitHub no está instalado ni ofrece herramientas activas. Leer el repositorio público no acredita permiso de escritura. **No hay una publicación nueva aceptada por GitHub en este cierre.**
+
+Para publicar falta habilitar la autenticación de GitHub mediante un mecanismo autorizado, confirmar de nuevo el estado remoto y publicar la rama de revisión conservando el historial. No se necesita pegar un token en el chat ni guardarlo en el proyecto. Después deben verificarse el SHA remoto real y los cambios finales de documentación que se incorporen al commit de entrega.
+
+Esta auditoría sólo leyó Git, archivos y referencias remotas; su única modificación fue este documento. No ejecutó builds, pruebas de navegador, publicación ni operaciones de Render. Las pruebas funcionales y de producción se registran por separado en [EXPANSION-100-VALIDATION.md](EXPANSION-100-VALIDATION.md).
+
+## Cierre documental
+
+Después de esta revisión se incorporó la prueba de sincronización del frame del teclado (`cc633e189bb51c12fdd83adbb79cf323ee2621d8`), se corrigió el generador del PDF de prueba y se añadieron resultados/capturas finales. El código de la aplicación no cambió después de `a501ced1cd57bfe01f8a9406cc8d27035a4a1e63`. La copia limpia usada para Docker corresponde a `cc633e189bb51c12fdd83adbb79cf323ee2621d8`; sus datos de imagen y pruebas están en `docs/render-evidence/expansion100-build.json`.

@@ -4,7 +4,7 @@ Aplicación personal para practicar piano con Web MIDI, partitura interactiva y 
 
 ## Arrancar la aplicación completa
 
-Desde la carpeta del proyecto, con Node 20.9 o superior:
+Desde la carpeta del proyecto, con Node 20.9 o superior y Python 3.12 con `venv` para el servicio de audio:
 
 ```bash
 npm ci
@@ -70,6 +70,8 @@ node scripts/container-smoke.mjs piano-trainer:local --cpus=1 --memory-gib=2
 Web Service Docker con Next.js público, Python interno por loopback, procesos supervisados y disco persistente; no es un Static Site. [Guía, variables, copias y costes](docs/RENDER.md). La configuración no crea recursos por sí sola: **Render sigue sin desplegar** en este encargo.
 
 ## Verificación
+
+Para las pruebas de navegador, instala primero Chromium de Playwright con `npx playwright install chromium`.
 
 ```bash
 npm run lint

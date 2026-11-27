@@ -1,10 +1,10 @@
 {
   "totalBars": 4096,
   "visibleBars": 64,
-  "frameCount": 121,
-  "medianDrawMs": 0.6000000014901161,
-  "p95DrawMs": 1.1000000014901161,
-  "maxDrawMs": 1.3999999985098839,
+  "frameCount": 119,
+  "medianDrawMs": 1,
+  "p95DrawMs": 1.5,
+  "maxDrawMs": 2.2999999970197678,
   "simulatedMidi": true,
   "renderer": "Canvas 2D real de Chromium",
   "viewport": {

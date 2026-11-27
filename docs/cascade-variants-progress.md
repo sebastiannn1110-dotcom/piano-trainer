@@ -53,3 +53,11 @@ Canvas usa `touch-action: pan-y pinch-zoom`; teclado compacto, `pan-x pinch-zoom
 - `virtual-keyboard-scroll`: `visualViewport.scale` de 1.00 a 3.56.
 
 Después del gesto se comprobó el cambio de orientación 820 × 1180 → 1180 × 820: objetivo y notas esperadas conservados, 0 intentos nuevos, un solo listener MIDI y alineación inferior a 1 px. Los dos casos focalizados (pinch y arrastre horizontal previo) pasan. El restablecimiento explícito de escala únicamente separa las dos mediciones. Evidencia: `docs/cascade-variants-evidence/touch-pinch-zoom.json`.
+
+## Restauración OSMD después de reconstruir el SVG
+
+La regresión completa de producción detectó un fallo intermitente al alternar Sistemas → Horizontal después de avanzar al compás 7, cambiar zoom y explorar manualmente. Se reprodujo con el build de producción: cursor x=1178–1208 fuera del viewport x=10–1016, `scrollLeft=0`, seguimiento activo y SVG de 3888 px. La identidad musical permanecía correcta.
+
+El staging oculto ya no inicia desplazamientos nativos. Al reemplazar el SVG se cancela el scroll anterior y se restaura inmediatamente el cursor usando la geometría definitiva. Zoom y resize usan la misma restauración; el avance musical normal sigue siendo suave y la exploración manual mantiene el control del usuario.
+
+Validación focal: 21/21 unitarias OSMD, ESLint y typecheck correctos; cinco repeticiones consecutivas del caso real con OSMD/MIDI simulado en desarrollo (incluido Strict Mode de React) pasan sin cambiar la aserción geométrica ni su umbral de 5 segundos. Captura actualizada: `docs/redesign-evidence/following-real-osmd.png`. La regresión final de producción se coordina después del único build final.
