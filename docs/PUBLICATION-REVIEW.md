@@ -61,3 +61,9 @@ Esta auditoría sólo leyó Git, archivos y referencias remotas; su única modif
 ## Cierre documental
 
 Después de esta revisión se incorporó la prueba de sincronización del frame del teclado (`cc633e189bb51c12fdd83adbb79cf323ee2621d8`), se corrigió el generador del PDF de prueba y se añadieron resultados/capturas finales. El código de la aplicación no cambió después de `a501ced1cd57bfe01f8a9406cc8d27035a4a1e63`. La copia limpia usada para Docker corresponde a `cc633e189bb51c12fdd83adbb79cf323ee2621d8`; sus datos de imagen y pruebas están en `docs/render-evidence/expansion100-build.json`.
+
+## Intento real de publicación
+
+Se intentó enviar exclusivamente `HEAD:refs/heads/review/practice-100-20261126`, sin force ni etiquetas, desde el commit `f100d544d23751372525c7c25f8395897d3bcdff`. Git devolvió código128 por falta de autenticación HTTPS (`could not read Username`). La consulta posterior del remoto confirmó únicamente `main` en `035c2f9664446d3194f92e188a934e25e8f80379`: no hay SHA nuevo publicado. Este registro documental se añade después del intento; no modifica la aplicación.
+
+Para continuar, autenticar GitHub en este equipo sin guardar tokens en el proyecto ni enviarlos por chat, volver a comprobar el remoto y ejecutar `git push -u origin review/practice-100-20261126`. Verificar entonces el SHA de la rama remota. El despliegue Render sigue siendo un paso posterior sin autorización para aplicarlo aquí.
