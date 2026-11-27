@@ -130,45 +130,140 @@ async function pdf() {
   } finally { await browser.close(); }
 }
 async function browserPractice() {
-  const browser=await chromium.launch({headless:true});
+  const browser = await chromium.launch({ headless: true });
   try {
-    const context=await browser.newContext({viewport:{width:1366,height:768}});
-    const separator=cookie.indexOf("=");
-    await context.addCookies([{name:cookie.slice(0,separator),value:cookie.slice(separator+1),url:origin,httpOnly:true,secure:true,sameSite:"Strict"}]);
+    const viewport = { width: 1366, height: 768 };
+    const context = await browser.newContext({ viewport });
+    const separator = cookie.indexOf("=");
+    await context.addCookies([{ name: cookie.slice(0, separator), value: cookie.slice(separator + 1), url: origin, httpOnly: true, secure: true, sameSite: "Strict" }]);
     // A local interception models only the HTTPS edge-to-container HTTP hop.
     // No certificates or TLS checks for external services are disabled.
-    await context.route(`${origin}/**`,async route=>{
-      const incoming=route.request();
-      const url=new URL(incoming.url());
-      const response=await request(url.pathname+url.search,{method:incoming.method(),body:incoming.postDataBuffer()??undefined,headers:await incoming.allHeaders(),anonymous:true});
-      const headers=Object.fromEntries(response.headers);
+    await context.route(`${origin}/**`, async route => {
+      const incoming = route.request();
+      const url = new URL(incoming.url());
+      const response = await request(url.pathname + url.search, { method: incoming.method(), body: incoming.postDataBuffer() ?? undefined, headers: await incoming.allHeaders(), anonymous: true });
+      const headers = Object.fromEntries(response.headers);
       delete headers["transfer-encoding"];
-      await route.fulfill({status:response.status,headers,body:Buffer.from(await response.arrayBuffer())});
+      await route.fulfill({ status: response.status, headers, body: Buffer.from(await response.arrayBuffer()) });
     });
-    const page=await context.newPage();
-    const errors=[];
-    page.on("pageerror",error=>errors.push(error.message));
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push({ type: "pageerror", message: error.message }));
+    page.on("console", message => { if (message.type() === "error") errors.push({ type: "console", message: message.text() }); });
     await page.goto(origin);
-    await page.locator('[data-testid="learning-song-card"][data-song-id="learning-01-five-notes"]').getByRole("button",{name:"Practicar",exact:true}).click();
-    await page.locator('[data-testid="score-renderer"][data-render-state="ready"]').waitFor({timeout:30_000});
-    await mkdir("docs/render-evidence",{recursive:true});
-    for(const view of ["score","cascade"]){
-      if(view==="cascade"){
-        await page.getByRole("button",{name:"Cascada",exact:true}).click();
-        await page.waitForFunction(()=>document.querySelector('[data-testid="cascade-canvas"]')?.cascadeMetrics?.visibleBars>0);
+    await page.locator('[data-testid="learning-song-card"][data-song-id="learning-01-five-notes"]').getByRole("button", { name: "Practicar", exact: true }).click();
+    await page.locator('[data-testid="score-renderer"][data-render-state="ready"]').waitFor({ timeout: 30_000 });
+    // A two-hand opening exercises both separate canvases. Search the stable ID
+    // so the check does not depend on the current catalogue page or ordering.
+    await page.getByRole("button", { name: "Volver a Biblioteca", exact: true }).click();
+    await page.getByLabel("Buscar canción", { exact: true }).fill("learning-09-nocturne");
+    await page.locator('[data-testid="learning-song-card"][data-song-id="learning-09-nocturne"]').getByRole("button", { name: "Practicar", exact: true }).click();
+    await page.locator('[data-testid="score-renderer"][data-render-state="ready"]').waitFor({ timeout: 30_000 });
+    assert.ok(await page.getByTestId("score-renderer").locator("svg path").count() > 0, "OSMD must produce real notation");
+    const initialPosition = await page.getByTestId("score-position").textContent();
+    const initialNotes = await page.locator('[data-midi-note][data-expected="true"]').evaluateAll(keys => [...new Set(keys.map(key => Number(key.getAttribute("data-midi-note"))))].sort((a, b) => a - b));
+    assert.ok(initialNotes.length > 1, "The fixture must begin with a two-hand objective");
+    const layouts = [];
+    const inside = (box, label) => {
+      assert.ok(box, `${label} must exist`);
+      assert.ok(box.x >= -1 && box.y >= -1 && box.x + box.width <= viewport.width + 1 && box.y + box.height <= viewport.height + 1, `${label} must remain inside the viewport`);
+    };
+    await mkdir("docs/render-evidence", { recursive: true });
+    for (const view of [
+      { id: "score", label: "Partitura", panels: 1 },
+      { id: "cascade", label: "Clásica", panels: 1 },
+      { id: "cascade-perspective", label: "Perspectiva", panels: 1 },
+      { id: "cascade-hands", label: "Manos separadas", panels: 2 },
+    ]) {
+      if (view.id === "score") {
+        await page.getByRole("button", { name: "Partitura", exact: true }).click();
+        await page.locator('[data-testid="score-renderer"][data-render-state="ready"]').waitFor({ timeout: 30_000 });
+      } else {
+        await page.getByRole("button", { name: "Mostrar ajustes", exact: true }).click();
+        await page.getByRole("tab", { name: "Vista", exact: true }).click();
+        await page.getByRole("button", { name: view.label, exact: true }).click();
+        await page.getByRole("button", { name: "Ocultar ajustes", exact: true }).click();
+        await page.waitForFunction(expectedPanels => {
+          const panels = Array.from(document.querySelectorAll("[data-cascade-hand]"));
+          return panels.length === expectedPanels && panels.every(panel => {
+            const metrics = panel.querySelector("canvas")?.cascadeMetrics;
+            return metrics?.frameCount > 0 && metrics.visibleBars > 0 && panel.querySelectorAll("[data-midi-note]").length === 88;
+          });
+        }, view.panels);
       }
-      const area=await page.locator(view==="score"?"[data-score-scroll]":'[data-testid="cascade-view"]').boundingBox();
-      const piano=await page.getByTestId("virtual-keyboard-panel").boundingBox();
-      const controls=await page.locator('[aria-label="Controles de práctica"]').boundingBox();
-      assert.ok(area&&piano&&controls);
-      assert.ok(area.y+area.height<=piano.y+1);
-      assert.ok(piano.y+piano.height<=768);
-      assert.ok(controls.y>=0&&controls.y+controls.height<=768);
-      await page.screenshot({path:`docs/render-evidence/${view}-docker-1366-${variant}.png`,animations:"disabled"});
+      const controls = await page.locator('[aria-label="Controles de práctica"]').boundingBox();
+      inside(controls, `${view.label}: controls`);
+      inside(await page.getByRole("group", { name: "Foco de manos", exact: true }).boundingBox(), `${view.label}: hands selector`);
+      assert.equal(await page.getByTestId("score-position").textContent(), initialPosition, `${view.label}: position must be preserved`);
+      const notes = await page.locator('[data-midi-note][data-expected="true"]').evaluateAll(keys => [...new Set(keys.map(key => Number(key.getAttribute("data-midi-note"))))].sort((a, b) => a - b));
+      assert.deepEqual(notes, initialNotes, `${view.label}: targets must be preserved`);
+      assert.equal((await page.getByTestId("practice-correct-attempts").textContent())?.trim(), "0");
+      assert.equal((await page.getByTestId("practice-incorrect-attempts").textContent())?.trim(), "0");
+      let panels;
+      if (view.id === "score") {
+        panels = [{
+          hand: "both",
+          area: await page.locator("[data-score-scroll]").boundingBox(),
+          piano: await page.getByTestId("virtual-keyboard-panel").boundingBox(),
+          keys: await page.getByTestId("virtual-keyboard").boundingBox(),
+          keyboardViewport: await page.getByTestId("virtual-keyboard-scroll").boundingBox(),
+        }];
+      } else {
+        // Wait for the geometry observer after closing the docked settings panel.
+        await page.waitForFunction(() => Array.from(document.querySelectorAll("[data-cascade-hand]")).every(panel => {
+          const canvas = panel.querySelector("canvas");
+          const metrics = canvas?.cascadeMetrics;
+          if (!metrics?.bars.length) return false;
+          const left = canvas.getBoundingClientRect().left;
+          return metrics.bars.every(bar => {
+            const key = panel.querySelector(`[data-midi-note="${bar.midiNumber}"]`).getBoundingClientRect();
+            return Math.abs(key.left + key.width / 2 - left - bar.centerX) < 1;
+          });
+        }));
+        panels = await page.locator("[data-cascade-hand]").evaluateAll(elements => elements.map(panel => {
+          const box = element => { const rect = element.getBoundingClientRect(); return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }; };
+          const canvas = panel.querySelector("canvas");
+          const metrics = canvas.cascadeMetrics;
+          const area = box(canvas);
+          const keys = box(panel.querySelector('[data-testid="virtual-keyboard"]'));
+          const keyboardViewport = box(panel.querySelector('[data-testid="virtual-keyboard-scroll"]'));
+          const alignment = metrics.bars.map(bar => {
+            const key = box(panel.querySelector(`[data-midi-note="${bar.midiNumber}"]`));
+            return Math.abs(key.x + key.width / 2 - area.x - bar.centerX);
+          });
+          return { hand: panel.getAttribute("data-cascade-hand"), area, keys, keyboardViewport,
+            piano: box(panel.querySelector('[data-testid="virtual-keyboard-panel"]')),
+            projection: metrics.variant, bars: metrics.visibleBars,
+            strikeGap: keys.y - area.y - metrics.strikeY,
+            maxAlignmentError: Math.max(...alignment),
+          };
+        }));
+        assert.equal(panels.length, view.panels);
+        if (view.id === "cascade-hands") assert.deepEqual(panels.map(panel => panel.hand).sort(), ["left", "right"]);
+        for (const panel of panels) {
+          assert.equal(panel.projection, view.id === "cascade-perspective" ? "perspective" : "classic");
+          assert.ok(panel.bars > 0 && panel.maxAlignmentError < 1, `${view.label}/${panel.hand}: real bars must align with keys`);
+          assert.ok(panel.strikeGap >= 0 && panel.strikeGap <= 3, `${view.label}/${panel.hand}: strike line must touch the piano`);
+        }
+      }
+      for (const panel of panels) {
+        inside(panel.area, `${view.label}/${panel.hand}: music`);
+        inside(panel.piano, `${view.label}/${panel.hand}: piano`);
+        inside(panel.keyboardViewport, `${view.label}/${panel.hand}: keyboard viewport`);
+        assert.ok(panel.area.height >= 140 && panel.keys.height >= 80, `${view.label}/${panel.hand}: music and keys must have useful height`);
+        assert.ok(panel.area.y + panel.area.height <= panel.piano.y + 1, `${view.label}/${panel.hand}: music must not overlap keys`);
+        assert.ok(panel.keys.y + panel.keys.height <= viewport.height, `${view.label}/${panel.hand}: keys must fit vertically`);
+      }
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${view.label}: no page overflow`);
+      layouts.push({ view: view.label, controls, panels, position: initialPosition, expectedMidi: notes });
+      await page.screenshot({ path: `docs/render-evidence/${view.id}-docker-1366-${variant}.png`, animations: "disabled", caret: "initial" });
     }
-    assert.deepEqual(errors,[]);
-    report.checks.push("Chromium loads actual image JavaScript/assets, opens Paseo with OSMD, switches to cascade; both fit above piano at1366x768 (local TLS-edge fixture)");
-  }finally{await browser.close();}
+    assert.deepEqual(errors, [], "Production browser must have no runtime or console errors");
+    const geometry = { viewport, songId: "learning-09-nocturne", views: layouts, errors, transport: "shared; no MIDI input simulated in this container check" };
+    await writeFile(`docs/render-evidence/layout-docker-1366-${variant}.json`, JSON.stringify(geometry, null, 2));
+    report.practiceGeometry = geometry;
+    report.checks.push("Chromium loads actual image assets and Paseo with OSMD; Nocturno renders score, classic, perspective and two separate-hand cascades with preserved targets, aligned keys and no browser errors at 1366x768 (local TLS-edge fixture)");
+  } finally { await browser.close(); }
 }
 try {
   await docker("volume", "create", volume);
@@ -191,13 +286,13 @@ try {
   report.checks.push("Private APIs reject anonymous access; login and secure cookie work; foreign Origin rejected");
   await browserPractice();
   const included = (await docker("exec",name,"node","-e","console.log(require('fs').readdirSync('/app/public/scores/learning').filter(x=>x.endsWith('.musicxml')).join('\\n'))")).split("\n");
-  assert.equal(included.length,10);
+  assert.equal(included.length,100);
   for (const file of included) {
     const song = await request(`/scores/learning/${file}`);
     assert.equal(song.status,200);
     assert.match(await song.text(),/score-partwise/);
   }
-  report.checks.push("All ten included MusicXML files served by production image");
+  report.checks.push("All 100 included MusicXML files served by production image");
   const sourceResponse = await request("/api/audio/sources?name=original-do-re-mi.wav",{method:"POST",body:wav(),headers:{"Content-Type":"audio/wav"}});
   assert.equal(sourceResponse.status,202);
   const source = await sourceResponse.json();

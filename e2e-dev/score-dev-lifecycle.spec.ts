@@ -1,4 +1,4 @@
-import { closePracticeOptions, navigateArea, openPracticeOptions, returnToPractice } from "../e2e/helpers/navigation";
+import { showPracticeSettings, closePracticeOptions, navigateArea, openPracticeOptions, returnToPractice } from "../e2e/helpers/navigation";
 import {
   expect,
   test,
@@ -462,6 +462,7 @@ test("owns one rhythm clock and one metronome through next dev Strict Mode", asy
   await expect(page.getByRole("region", {name:"Conexión"}).getByText("Piano conectado", {exact:true})).toBeVisible();
   await returnToPractice(page);
 
+  await showPracticeSettings(page, "Práctica");
   await page.getByLabel("Modo de práctica", {exact:true}).selectOption("rhythm");
   await openPracticeOptions(page);
   await page.getByRole("checkbox", { name: /Cuenta de entrada/ }).uncheck();

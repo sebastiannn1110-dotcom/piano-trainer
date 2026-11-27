@@ -11,6 +11,8 @@ export const PERSONAL_TARGET_TITLE = "Mia & Sebastian’s Theme — Justin Hurwi
 export type LearningHand = "left" | "right" | "both";
 export interface LearningRange { readonly startMeasure: number; readonly endMeasure: number; }
 export interface LearningCheckpoint {
+  /** XML version of an imported score; old checkpoints remain readable. */
+  readonly scoreVersion?: string;
   readonly songId: string;
   readonly hand: LearningHand;
   readonly measure: number;
@@ -31,12 +33,15 @@ export interface LearningCheckpoint {
   readonly at?: number;
 }
 export interface ImportedScoreVersion {
+  readonly progress?: readonly LearningCheckpoint[];
   readonly xml: string;
   readonly title: string;
   readonly sourceName: string;
   readonly at: number;
 }
 export interface ImportedScore {
+  /** Set on musical corrections so preceding results are not applied to new notes. */
+  readonly progressVersion?: string;
   readonly id: string;
   readonly title: string;
   readonly xml: string;
@@ -81,7 +86,7 @@ function finiteNonnegative(value: unknown): value is number {
 }
 function isCheckpoint(value: unknown): value is LearningCheckpoint {
   if (!isRecord(value)) return false;
-  return typeof value.songId === "string" && typeof value.runId === "string" &&
+  return (value.scoreVersion === undefined || (typeof value.scoreVersion === "string" && value.scoreVersion.length <= 128)) && typeof value.songId === "string" && typeof value.runId === "string" &&
     ["left", "right", "both"].includes(String(value.hand)) &&
     ["learning", "rhythm"].includes(String(value.mode)) &&
     [value.measure, value.eventIndex, value.tempo, value.speedPercent, value.completedEvents, value.totalEvents, value.errors].every(finiteNonnegative) &&
@@ -124,7 +129,9 @@ export async function readLearningState(database: PianoTrainerDatabase = getData
   const favorites: string[] = [];
   let sessionMinutes = 18;
   let last: LearningCheckpoint | null = null;
+  const versions = new Map(records.filter(item => item.key.startsWith(key("imported")) && isImportedScore(item.value)).map(item => [(item.value as ImportedScore).id, (item.value as ImportedScore).progressVersion]));
   for (const setting of records) {
+    if ((setting.key.startsWith(key("checkpoint")) || setting.key.startsWith(key("achievement"))) && isCheckpoint(setting.value) && versions.get(setting.value.songId) && versions.get(setting.value.songId) !== setting.value.scoreVersion) continue;
     if (setting.key.startsWith(key("checkpoint")) && isCheckpoint(setting.value)) {
       const checkpoint = setting.value;
       (checkpoints[checkpoint.songId] ??= {})[checkpoint.hand] = checkpoint;
@@ -197,9 +204,16 @@ export async function saveImportedScore(input: ImportedScoreInput, database: Pia
     const existing = await database.settings.get(key("imported", id));
     const current = isImportedScore(existing?.value) ? existing.value : null;
     const changed = current !== null && current.xml !== input.xml;
-    const versions = changed ? [...current.versions, { xml: current.xml, title: current.title, sourceName: current.sourceName, at: current.updatedAt }] : current?.versions ?? [];
+    const currentVersion = changed ? current.progressVersion ?? importedScoreFacts(current.xml, current.sourceName).contentHash : undefined;
+    const preceding = changed ? (await database.settings.bulkGet(["left", "right", "both"].flatMap(hand => [key("checkpoint", id, hand), key("achievement", id, hand)])))
+      .map(item => item?.value)
+      .filter(isCheckpoint)
+      .filter(item => item.songId === id && (item.scoreVersion === currentVersion ||
+        (current.progressVersion === undefined && item.scoreVersion === undefined))) : [];
+    const versions = changed ? [...current.versions, { xml: current.xml, title: current.title, sourceName: current.sourceName, at: current.updatedAt, progress: preceding }] : current?.versions ?? [];
     const saved: ImportedScore = {
       id,
+      ...(changed ? {progressVersion:facts.contentHash} : current?.progressVersion ? {progressVersion:current.progressVersion} : {}),
       title: id === PERSONAL_TARGET_ID ? PERSONAL_TARGET_TITLE : input.title.trim() || facts.title,
       xml: input.xml,
       sourceName: input.sourceName,
@@ -229,6 +243,7 @@ function validateBackupRecord(value: unknown): StoredSetting {
     if (!isImportedScore(payload) || !validBackupText(payload.id) || payload.id.startsWith("learning-") ||
       !validBackupText(payload.title) || !validBackupText(payload.sourceName) ||
       settingKey !== key("imported", payload.id) || payload.versions.length > 1000 ||
+      (payload.progressVersion !== undefined && (typeof payload.progressVersion !== "string" || payload.progressVersion !== importedScoreFacts(payload.xml, payload.sourceName).contentHash)) ||
       (payload.provenance !== undefined && (typeof payload.provenance !== "string" || payload.provenance.length > 10000))) {
       throw new Error("La copia contiene una partitura inválida.");
     }
@@ -236,6 +251,7 @@ function validateBackupRecord(value: unknown): StoredSetting {
     for (const version of payload.versions) {
       if (!isRecord(version) || !validBackupText(version.title) || !validBackupText(version.sourceName) || typeof version.xml !== "string" || !finiteNonnegative(version.at)) throw new Error("La copia contiene una revisión inválida.");
       importedScoreFacts(version.xml, version.sourceName);
+      if (version.progress !== undefined && (!Array.isArray(version.progress) || version.progress.length > 6 || !version.progress.every(item => isCheckpoint(item) && item.songId === payload.id))) throw new Error("La copia contiene un progreso de revisión inválido.");
     }
     return record(settingKey, { ...payload, title: payload.id === PERSONAL_TARGET_ID ? PERSONAL_TARGET_TITLE : payload.title, noteCount: facts.noteCount, measureCount: facts.measureCount, durationSeconds: facts.durationSeconds }, value.updatedAt);
   }

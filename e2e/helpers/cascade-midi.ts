@@ -62,9 +62,10 @@ export async function emitCascadeMidi(page: Page, packets: readonly (readonly nu
 export async function bootCascade(page: Page, theme: "light" | "dark" = "light") {
   await installCascadeMidi(page, theme);
   await page.goto("/");
-  await expect(page.getByTestId("learning-song-card")).toHaveCount(10);
+  await expect(page.getByTestId("learning-song-card")).toHaveCount(20);
+  await expect(page.getByText("100 de 100 piezas de la ruta", { exact: true })).toBeVisible();
   await expect.poll(async () => (await cascadeMidiStatus(page)).listeners).toBe(1);
 }
 export async function expectedCascadeNotes(page: Page): Promise<number[]> {
-  return page.locator('[data-midi-note][data-expected="true"]').evaluateAll(keys => keys.map(key => Number(key.getAttribute("data-midi-note"))).sort((a, b) => a - b));
+  return page.locator('[data-midi-note][data-expected="true"]').evaluateAll(keys => [...new Set(keys.map(key => Number(key.getAttribute("data-midi-note"))))].sort((a, b) => a - b));
 }

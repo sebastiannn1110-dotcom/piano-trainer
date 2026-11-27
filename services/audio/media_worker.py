@@ -1,4 +1,4 @@
-"""Isolated yt-dlp adapter. Only public YouTube single videos, no credentials/config/plugins.
+"""Isolated yt-dlp adapter. Only explicit public single-item platform extractors, no credentials/config/plugins.
 
 FFmpeg sees a one-resource loopback relay, never an untrusted URL or playlist.
 The relay pins public DNS, revalidates redirects and bounds total bytes including seeks.
@@ -56,41 +56,47 @@ def media_headers(headers):
 def resolve(url):
     import yt_dlp
     from yt_dlp.extractor.youtube import YoutubeIE
+    from yt_dlp.extractor.vimeo import VimeoIE
+    from yt_dlp.extractor.soundcloud import SoundcloudIE
     normalized = normalize_url(url)
-    if normalized["kind"] != "youtube":
-        raise MediaError("UNSUPPORTED_SOURCE", "Este proveedor admite enlaces de un vídeo de YouTube.")
+    extractors = {"youtube": YoutubeIE, "vimeo": VimeoIE, "soundcloud": SoundcloudIE}
+    provider = "youtube" if normalized["kind"] == "youtube" else normalized.get("platform")
+    if provider not in extractors:
+        raise MediaError("UNSUPPORTED_SOURCE", "Se admiten vídeos individuales públicos de YouTube/Vimeo y pistas públicas de SoundCloud cuando ofrecen audio HTTP directo.")
     logger = QuietLogger()
     options = {"noplaylist": True, "playlistend": 1, "quiet": True,
                "logger": logger, "cachedir": False, "proxy": "", "socket_timeout": 20,
                "retries": 1, "extractor_retries": 1, "skip_download": True,
                "js_runtimes": {"deno": {"path": executable("deno")}}, "remote_components": set(),
-               "format": "bestaudio[protocol=https][acodec!=none]/bestaudio[protocol=http][acodec!=none]"}
+               "format": "bestaudio[protocol=https][acodec!=none]/bestaudio[protocol=http][acodec!=none]/best[protocol=https][acodec!=none]/best[protocol=http][acodec!=none]"}
     try:
         with public_dns_only(), yt_dlp.YoutubeDL(options, auto_init=False) as ydl:
-            ydl.add_info_extractor(YoutubeIE())
+            ydl.add_info_extractor(extractors[provider]())
             info = ydl.extract_info(normalized["url"], download=False)
     except Exception as error:
         raise classify(error, phase="metadata", provider="yt-dlp", warnings=logger.messages) from error
-    if not info or info.get("_type", "video") != "video" or info.get("id") != urlsplit(normalized["url"]).query[2:]:
+    if not info or info.get("_type", "video") != "video" or (provider == "youtube" and info.get("id") != urlsplit(normalized["url"]).query[2:]):
         raise MediaError("NOT_SINGLE_VIDEO", "Selecciona un vídeo individual, no una lista.")
     if info.get("has_drm"):
         raise MediaError("DRM_PROTECTED", "La fuente está protegida con DRM. Esta operación no está permitida.")
     if info.get("availability") not in (None, "public", "unlisted"):
         availability = str(info["availability"])
-        raise MediaError("SOURCE_RESTRICTED", f"YouTube informa de acceso restringido: {availability}. No se utilizarán cuentas ni cookies.",
+        raise MediaError("SOURCE_RESTRICTED", f"La plataforma informa de acceso restringido: {availability}. No se utilizarán cuentas ni cookies.",
                          diagnostic={"phase": "metadata", "restriction": availability, "detail": f"availability={availability}"})
     if info.get("is_live") or info.get("live_status") in {"is_live", "is_upcoming", "post_live"}:
         raise MediaError("LIVE_UNSUPPORTED", "Espera a que la emisión tenga un archivo y una duración verificables.")
     duration = info.get("duration")
     if not isinstance(duration, (float, int)) or not math.isfinite(duration) or duration < .2:
         raise MediaError("UNKNOWN_DURATION", "No se pudo verificar la duración antes de adquirir el audio.")
+    if duration > 7200:
+        raise MediaError("SOURCE_TOO_LONG", "La fuente supera 2 horas. Usa un fragmento local autorizado; no se descargará la fuente completa.")
     media_url = info.get("url", "")
     if urlsplit(media_url).scheme not in {"http", "https"} or info.get("protocol") not in {"http", "https"}:
         raise MediaError("UNSUPPORTED_FORMAT", "La fuente no ofrece una pista HTTP de audio compatible; no se procesan manifiestos ni DRM.")
-    metadata = {"sourceId": info["id"], "title": str(info.get("title") or "Vídeo de YouTube")[:200],
+    metadata = {"sourceId": info["id"], "title": str(info.get("title") or "Fuente de plataforma")[:200],
                 "originalDuration": duration, "estimatedBytes": info.get("filesize") or info.get("filesize_approx"),
                 "sourceFormat": info.get("ext"), "formatId": info.get("format_id"), "protocol": info.get("protocol"), "license": info.get("license"),
-                "access": "metadata-resolved", "operation": "public-unprotected-media", "providerWarnings": logger.messages}
+                "platform": provider, "access": "metadata-resolved", "operation": "public-unprotected-media", "providerWarnings": logger.messages}
     return metadata, media_url, media_headers(info.get("http_headers"))
 
 
@@ -171,7 +177,7 @@ def acquire(url, destination, start, end):
         raise MediaError("TOO_LARGE", "La pista supera 100 MB. Elige un fragmento menor.")
     with AudioRelay(media_url, partial, headers) as relay:
         command = [executable("ffmpeg"), "-nostdin", "-v", "error", "-rw_timeout", "20000000",
-                   "-protocol_whitelist", "http,tcp", "-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,mp3,aac,wav,flac",
+                   "-protocol_whitelist", "http,tcp", "-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,mp3,aac,wav,flac,ogg,avi",
                    "-ss", str(start), "-i", relay.local_url, "-t", str(end - start), "-map", "0:a:0",
                    "-vn", "-ac", "1", "-ar", "22050", "-threads", "2", "-fs", str(MAX_BYTES), "-f", "wav", "-y", str(destination)]
         context = {"provider": "yt-dlp", "formatId": metadata.get("formatId"), "protocol": metadata.get("protocol"), "warnings": metadata.get("providerWarnings", [])}

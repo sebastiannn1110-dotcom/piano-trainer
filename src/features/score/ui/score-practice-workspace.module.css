@@ -512,85 +512,89 @@
   }
 }
 
-/* Focused practice owns its viewport; the other areas retain normal document scrolling. */
-.focused { height: 100%; min-height: 0; min-width: 0; display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 8px; }
-.focused button, .focused select, .importPanel button { min-height: 36px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-solid); color: var(--text); cursor: pointer; font-size: .875rem; }
-.practiceHeader { display:flex; align-items:center; gap:16px; min-width:0; }
-.practiceHeader > div { flex:1; min-width:0; }
-.practiceHeader h1 { margin:0; font-size:1.35rem; letter-spacing:-.03em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.practiceHeader span { color:var(--muted); font-size:.8rem; }
-.essentialControls { position:relative; display:flex; align-items:flex-end; gap:10px; padding:8px 12px; border-radius:12px; background:var(--surface-solid); }
-.essentialControls > label { display:grid; gap:4px; font-size:.75rem; color:var(--muted); }
-.essentialControls .segmentedGroups { padding:0; border:0; gap:12px; flex:1; align-items:flex-end; }
-.essentialControls .segmented label { min-height:36px; padding:0 12px; font-size:.875rem; }
-.essentialControls .zoomControl { min-width:70px; margin:0; }
-.essentialControls .zoomControl select { min-height:36px; }
-.optionsPanel { position:absolute; z-index:10; top:100%; right:0; width:min(700px,95vw); max-height:60vh; overflow:auto; background:var(--surface-solid); box-shadow:var(--shadow); border:1px solid var(--border); padding:18px; border-radius:12px; display:grid; gap:12px; }
-.optionsPanel > label {display:flex;gap:12px;align-items:center;}
-.liveStatus { min-width:0; }
-.positionLine { display:flex; gap:16px; justify-content:space-between; color:var(--muted); font-size:.8rem; padding:0 4px 4px; }
-.scoreArea { min-height:0; min-width:0; overflow:hidden; }
-.importPanel { padding:24px; border-radius:16px; background:var(--surface-solid); margin-bottom:24px; }
+
+/* One viewport owned by practice only. Music flexes when the settings panel closes. */
+.focused {height:100%;min-height:0;min-width:0;display:flex;flex-direction:column;gap:5px;padding:6px 10px 8px;}
+.focused button,.focused select,.importPanel button {min-height:44px;padding:7px 11px;border:1px solid var(--border);border-radius:9px;background:var(--surface-solid);color:var(--text);cursor:pointer;font-size:.875rem;}
+.focused button:disabled {cursor:default;opacity:.55;}
+.focused button:focus-visible,.focused select:focus-visible,.focused input:focus-visible {outline:3px solid var(--focus);outline-offset:2px;}
+.practiceHeader {display:flex;align-items:center;gap:10px;min-width:0;flex:0 0 auto;}
+.practiceHeader > div {flex:1;min-width:0;}
+.practiceHeader h1 {margin:0;font-size:1.1rem;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.practiceHeader > div > span {font-size:.75rem;color:var(--muted);}
+.essentialControls {display:flex;align-items:center;gap:5px;min-width:0;flex:0 0 auto;flex-wrap:wrap;}
+.viewSwitch {display:flex;gap:2px;margin:0;padding:0;border:0;min-width:0;}
+.essentialControls button[aria-pressed="true"],.settingsPanel button[aria-pressed="true"] {background:var(--purple-soft);border-color:var(--accent);color:var(--accent-strong);}
+.essentialControls .segmentedGroups {padding:0;border:0;gap:4px;align-items:center;flex:1;}
+.essentialControls .segmented legend {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+.essentialControls .segmented label {min-height:44px;padding:0 10px;font-size:.8125rem;}
+.essentialControls .primaryControl {background:#5c48e8;border-color:#5c48e8;color:white;font-weight:700;}
+.midiIndicator {margin-left:auto;white-space:nowrap;font-size:.75rem!important;}
+.midiIndicator span {color:var(--muted);}
+.midiIndicator[data-midi-connected="true"] span {color:#138867;}
+.liveStatus {display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;min-width:0;flex:0 0 auto;padding:0 3px;}
+.liveStatus > [role="alert"],.liveStatus > [role="status"] {flex-basis:100%;margin:0;}
+.positionLine {margin-left:auto;white-space:nowrap;color:var(--muted);font-size:.75rem;}
+.practiceBody {display:flex;position:relative;gap:10px;flex:1 1 0;min-width:0;min-height:0;}
+.musicColumn {display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;overflow:hidden;}
+.scoreArea {min-width:0;min-height:0;flex:1 1 0;overflow:hidden;}
+.keyboardArea {position:relative;flex:0 0 auto;min-width:0;}
+.settingsPanel {flex:0 0 330px;min-width:0;max-width:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;background:var(--surface-solid);border:1px solid var(--border);border-radius:12px;padding:14px;z-index:20;scrollbar-gutter:stable;}
+.settingsHeading h2 {margin:0 0 5px;font-size:1rem;}
+.settingsHeading p {margin:0 0 12px;color:var(--muted);font-size:.8rem;line-height:1.45;}
+.settingsTabs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;position:sticky;top:-14px;padding:8px 0;background:var(--surface-solid);z-index:2;}
+.settingsTabs button {padding:7px 3px;font-size:.75rem;border-color:transparent;}
+.settingsTabs button[aria-selected="true"] {background:var(--purple-soft);color:var(--accent-strong);border-color:var(--accent);}
+.settingsContent {display:grid;gap:13px;padding-top:10px;}
+.settingsContent > label {display:grid;gap:7px;font-size:.875rem;}
+.settingsContent .checkLabel {display:flex;align-items:center;gap:10px;min-height:44px;}
+.settingsContent input[type="checkbox"] {width:20px;height:20px;}
+.settingsContent input[type="range"] {width:100%;min-height:44px;accent-color:var(--accent);}
+.settingsContent select {width:100%;min-width:0;}
+.settingsContent p,.settingsContent small {margin:0;font-size:.8rem;line-height:1.5;color:var(--muted);}
+.settingsContent .segmentedGroups {border:0;padding:0;}
+.settingsContent .segmented label {padding:0 10px;min-height:44px;}
+.settingsContent .navigation {padding:8px;display:grid;gap:10px;}
+.settingsContent .navigationButtons {display:flex;flex-wrap:wrap;}
+.settingsContent .navigationButtons button {flex:1;padding:4px;}
+.settingsContent .navigationButtons button span:last-child {display:none;}
+.settingsContent .positionControls {display:grid;}
+.settingsContent .positionControls p {text-align:left;}
+.settingsContent .sourceControls {display:grid;}
+.settingsContent .sourceControls label {min-width:0;}
+.variantChoices,.heightPresets {border:0;padding:0;margin:0;display:grid;gap:7px;}
+.variantChoices legend,.heightPresets legend {padding:0 0 8px;font-size:.875rem;}
+.variantChoices button {display:flex;gap:12px;align-items:center;}
+.variantPreview {font-size:1.5rem;min-width:50px;color:var(--accent);letter-spacing:4px;}
+.heightPresets button {text-align:left;}
+.rangeFields {display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.rangeFields label {display:grid;gap:6px;font-size:.8rem;min-width:0;}
+.practiceBody[data-panel-layout="overlay"] .settingsPanel {position:absolute;top:0;right:0;bottom:0;width:min(370px,100%);box-shadow:var(--shadow);}
+.panelBackdrop {position:absolute;inset:0;z-index:15;background:rgb(20 25 40 / .12);}
+.importPanel {padding:24px;border-radius:16px;background:var(--surface-solid);margin-bottom:24px;}
 .importPanel h1 {margin-top:0;}
 .focused .emptyScore {height:100%;min-height:0;}
-@media(max-width:900px) {
- .essentialControls {flex-wrap:wrap;gap:8px;padding:8px;}
- .essentialControls .segmentedGroups {flex-basis:100%;}
- .practiceHeader h1 {font-size:1.1rem;}
- .practiceHeader > button:last-child {display:none;}
- .positionLine {font-size:.75rem;}
-}
+.returnPractice {align-self:flex-start;min-height:44px;padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface-solid);color:var(--accent-strong);cursor:pointer;}
+.focused[data-concentration="true"] {padding-top:4px;}
+.focused[data-concentration="true"] .essentialControls {gap:6px;}
+.focused[data-concentration="true"] .concentrationButton {margin-left:auto;}
+.focused[data-concentration="true"] .midiIndicator {margin-left:0;}
 @media(max-width:600px) {
- .focused {gap:5px;}
- .practiceHeader {gap:8px;}
- .practiceHeader span {font-size:.7rem;}
- .essentialControls .segmentedGroups {flex-direction:row;align-items:flex-end;gap:8px;}
- .essentialControls .segmented label {padding:0 9px;font-size:.8rem;}
- .essentialControls .zoomControl {width:65px;margin-left:auto;}
- .essentialControls > button,.essentialControls select {font-size:.75rem;padding:4px 7px;min-height:32px;}
- .essentialControls > label {font-size:.7rem;}
- .positionLine > span:nth-child(2) {display:none;}
+ .focused {padding:4px 5px 6px;gap:4px;}
+ .practiceHeader {gap:6px;}
+ .practiceHeader h1 {font-size:1rem;}
+ .practiceHeader > div > span,.fullscreenButton {display:none;}
+ .practiceHeader > button:first-child {padding:6px 8px;}
+ .essentialControls {gap:4px;}
+ .essentialControls button {padding:6px 8px;font-size:.8125rem;}
+ .essentialControls .midiIndicator {padding:4px 6px;}
+ .liveStatus {align-items:flex-start;}
+ .positionLine {font-size:.6875rem;}
  .importPanel {padding:14px;}
+ .settingsPanel {padding:12px;}
 }
-.returnPractice {align-self:flex-start;min-height:38px;padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface-solid);color:var(--accent-strong);cursor:pointer;}
-.rangeFields {display:flex;gap:16px;}.rangeFields label{display:flex;align-items:center;gap:8px;}
-
-.presentationControls { display:flex; align-items:center; gap:18px; min-width:0; }
-.presentationControls fieldset { display:flex; align-items:center; gap:4px; border:0; padding:0; margin:0; }
-.presentationControls legend { float:left; margin-right:8px; color:var(--muted); font-size:.8rem; }
-.presentationControls button[aria-pressed="true"] { background:var(--purple-soft); border-color:var(--accent); color:var(--accent-strong); }
-.presentationControls > label { display:flex; align-items:center; gap:8px; font-size:.8rem; color:var(--muted); }
-@media(min-width:901px) {
- .focused {gap:6px;}
- .essentialControls {padding:6px 10px;align-items:center;}
- .essentialControls > label {display:flex;align-items:center;gap:6px;}
- .essentialControls .segmentedGroups {align-items:center;}
- .essentialControls .segmented legend {position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
- .essentialControls .zoomControl {display:flex;align-items:center;gap:6px;}
- .essentialControls .zoomControl > span {width:auto;margin:0;}
-}
-.focused[data-practice-view="cascade"] { row-gap:0; }
-.focused[data-practice-view="cascade"] > :nth-child(-n+4) { margin-bottom:8px; }
-@media(max-width:600px) {
- .presentationControls {gap:8px;flex-wrap:wrap;}
- .presentationControls legend {display:none;}
- .presentationControls button,.presentationControls select {font-size:.75rem;padding:4px 7px;min-height:32px;}
- .presentationControls > label {font-size:.7rem;gap:4px;}
- .presentationControls .octaveControl {margin-left:auto;}
-}
-@media(min-width:901px) and (max-height:740px) {
- .focused {gap:4px;--keyboard-height:96px;}
- .focused[data-practice-view="cascade"] {row-gap:0;}
- .focused[data-practice-view="cascade"] > :nth-child(-n+4) {margin-bottom:6px;}
-}
-
-@media(max-width:600px) {
- .mobileOmit, .essentialControls .segmented legend, .essentialControls .zoomControl > span,
- .essentialControls > label > span {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;}
- .essentialControls {gap:6px;}
- .essentialControls .segmentedGroups {gap:6px;}
- .essentialControls > label {display:flex;}
- .essentialControls > button {padding:4px 6px;}
- .presentationControls {gap:6px;}
- .presentationControls .octaveControl {margin-left:0;}
+@media(max-height:450px) {
+ .practiceHeader {display:none;}
+ .focused {gap:3px;padding-top:3px;}
+ .positionLine {font-size:.6875rem;}
 }

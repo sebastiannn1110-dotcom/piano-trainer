@@ -1349,3 +1349,7 @@ select {
  .is-practicing .site-header {flex-basis:88px;min-height:88px;padding:6px 0;}
  .brand strong {font-size:.9rem;}
 }
+
+/* The practice header replaces general navigation; other routes keep document scrolling. */
+.is-practicing .site-header {display:none;}
+.is-practicing .workspace {width:100%;max-width:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}

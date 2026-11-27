@@ -49,6 +49,8 @@ docker run --detach --name piano-trainer --restart unless-stopped \
 
 El proxy HTTPS debe conservar el Host del dominio configurado. El puerto interno Python no se publica. No uses `PIANO_LOCAL_ONLY=1` en Render o Internet; existe únicamente para la regresión local de producción y exige Host de loopback. La comprobación automatizada utiliza el flujo real de acceso con Host/Origin de prueba, equivalente a la terminación TLS del proveedor; no desactiva la validación TLS de descargas.
 
+La rama de revisión evita modificar una posible rama conectada a despliegue automático. Antes de aplicar el Blueprint, confirma que esta rama y el SHA de la entrega ya están publicados; la autenticación de GitHub puede requerir inicio de sesión. Cambiar la rama del servicio o aplicar el Blueprint sigue siendo un paso posterior autorizado por el propietario.
+
 ## Configuración de Render preparada
 
 `render.yaml` contiene:
@@ -56,7 +58,7 @@ El proxy HTTPS debe conservar el Host del dominio configurado. El puerto interno
 | Campo | Valor |
 |---|---|
 | Servicio / runtime | Web Service / Docker |
-| Repositorio / rama | `sebastiannn1110-dotcom/piano-trainer` / `main` |
+| Repositorio / rama | `sebastiannn1110-dotcom/piano-trainer` / `review/practice-100-20261126` |
 | Dockerfile / contexto | `./Dockerfile` / `.` |
 | Región | Virginia |
 | Puerto / salud | `10000` / `/api/health` |
@@ -80,11 +82,11 @@ El esquema oficial `https://render.com/schema/render.yaml.json` se ha utilizado 
 
 La propuesta mínima comprobada para uso personal es **`1c-2g`: 1 CPU, 2 GB RAM**. Las doce comprobaciones pasaron bajo ese límite, incluida transcripción y PDF simultáneos: el mayor consumo muestreado fue 595,2 MiB y la peor respuesta de salud durante concurrencia, 207,1 ms. El contenedor conserva una adquisición y una inferencia simultáneas como máximo, y una conversión PDF a la vez.
 
-Precios oficiales consultados el **25 de noviembre de 2026**: 1 CPU/2 GB cuestan **25 USD/mes**; el disco cuesta **0,25 USD/GB/mes**. Con 5 GB y workspace Hobby (0 USD de base), la estimación es **26,25 USD/mes**, antes de impuestos y excedentes. El plan de 512 MB queda por debajo del consumo observado y la opción gratuita no admite este disco. [Precios oficiales](https://render.com/pricing), [planes de cómputo](https://render.com/docs/compute-plans).
+Precios oficiales consultados el **26 de noviembre de 2026**: 1 CPU/2 GB cuestan **25 USD/mes**; el disco cuesta **0,25 USD/GB/mes**. Con 5 GB y workspace Hobby (0 USD de base), la estimación es **26,25 USD/mes**, antes de impuestos y excedentes. El plan de 512 MB queda por debajo del consumo observado y la opción gratuita no admite este disco. [Precios oficiales](https://render.com/pricing), [planes de cómputo](https://render.com/docs/compute-plans).
 
 También se validó 2 CPU/4 GB: esa alternativa cuesta 85 USD/mes, o 86,25 USD con el mismo disco. Los PDFs complejos o audios largos pueden necesitar esa ampliación: Audiveris conserva su límite de heap de 2 GB, que podría consumir casi todo el plan de 2 GB en un documento exigente. La muestra probada fue un PDF de una página y cuatro segundos de audio sintético; no se promete el mismo consumo para todos los archivos admitidos.
 
-Los resultados medidos y el alcance de las muestras se registran en `docs/RENDER-VALIDATION.md`; no representan una garantía para PDFs extensos o mezclas de audio. El límite actual es 100 MB por audio, 10 minutos de fuente y 3 minutos por transcripción; las adquisiciones tienen timeout por etapa y la inferencia 900 segundos. PDF/imágenes: 20 MB, 180 segundos, una conversión a la vez, 512 MB por directorio temporal y al menos 512 MB libres. La guardia de expansión revisa una vez por segundo y termina el proceso si excede el límite. El archivo de audio del servidor rechaza nuevas importaciones al superar 2 GB o quedar menos de 512 MB libres; no elimina grabaciones personales automáticamente.
+Los resultados medidos y el alcance de las muestras se registran en `docs/RENDER-VALIDATION.md`; no representan una garantía para PDFs extensos o mezclas de audio. El límite actual es 100 MB por fuente, 2 horas de fuente inspeccionada y 3 minutos por transcripción (selección explícita de pista/fragmento para fuentes largas o multipista); las adquisiciones tienen timeout por etapa y la inferencia 900 segundos. PDF/imágenes: 20 MB, 180 segundos, una conversión a la vez, 512 MB por directorio temporal y al menos 512 MB libres. La guardia de expansión revisa una vez por segundo y termina el proceso si excede el límite. El archivo de audio del servidor rechaza nuevas importaciones al superar 2 GB o quedar menos de 512 MB libres; no elimina grabaciones personales automáticamente.
 
 Los temporales OMR y los logs temporales de subprocesos van a `/tmp/piano-trainer`, separado del disco. Se limpian al terminar, fallar o cancelar; al arrancar solo se eliminan directorios OMR abandonados de esta aplicación. El disco persistente contiene fuentes, fragmentos, resultados, token interno y SQLite. Los despliegues con disco producen una interrupción y no admiten múltiples instancias. [Discos persistentes](https://render.com/docs/disks), [Web Services](https://render.com/docs/web-services), [Docker](https://render.com/docs/docker), [Blueprint](https://render.com/docs/blueprint-spec).
 

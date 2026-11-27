@@ -42,7 +42,7 @@ const STATUS_COPY: Readonly<Record<MidiUiStatus, StatusCopy>> = {
   },
   unsupported: {
     title: "Web MIDI no está disponible",
-    description: "Abre Piano Trainer en una versión reciente de Chrome o Edge.",
+    description: "Puedes usar la biblioteca y escuchar ejemplos. La conexión USB MIDI depende del navegador y del dispositivo; cambiar de navegador en iPad no garantiza compatibilidad.",
     tone: "danger",
   },
   "insecure-context": {

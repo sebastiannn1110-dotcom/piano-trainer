@@ -233,3 +233,12 @@
 .transport {display:none;}
 @media(max-width:600px) {.panel {gap:5px;padding:4px;}.feedback{font-size:.75rem;}.controls button{font-size:.75rem;min-height:30px;padding:4px 8px;}}
 .feedback {min-height:0;}
+
+.compact {padding:0;background:transparent;border-radius:0;gap:4px;min-width:0;flex:1;}
+.compact .feedback {font-size:.8125rem;line-height:1.4;min-width:0;}
+.results {flex-basis:100%;max-height:180px;overflow:auto;}
+.results[hidden] {display:none;}
+.results summary {cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650;}
+.results .metrics {display:flex;flex-wrap:wrap;gap:12px;}
+.results .sessionSummary {display:block;}
+.results p {margin:6px 0;}

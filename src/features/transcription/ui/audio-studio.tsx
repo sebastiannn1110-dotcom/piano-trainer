@@ -29,6 +29,8 @@ export function AudioStudio({ session, learning, rhythm, runtime, onVisibilityCh
   const [source, setSource] = useState<AudioSource | null>(null);
   const [jobs, setJobs] = useState<AudioJob[]>([]);
   const [url, setUrl] = useState("");
+  const [sourceType, setSourceType] = useState<"platform" | "direct">("platform");
+  const [trackIndex, setTrackIndex] = useState(0);
   const [title, setTitle] = useState("");
   const [start, setStart] = useState(0);
   const [end, setEnd] = useState(0);
@@ -67,6 +69,7 @@ export function AudioStudio({ session, learning, rhythm, runtime, onVisibilityCh
       preparedId.current = key;
       const point = Math.min(value.suggestedStart ?? 0, Math.max(0, (value.originalDuration ?? 0) - .2));
       setStart(point); setEnd(Math.min(point + 180, value.originalDuration ?? 0));
+      setTrackIndex(value.selectedTrackIndex ?? value.audioTracks?.find(track => track.default)?.index ?? value.audioTracks?.[0]?.index ?? 0);
     }
   }, []);
   async function checkHealth() {
@@ -212,13 +215,13 @@ export function AudioStudio({ session, learning, rhythm, runtime, onVisibilityCh
     if (operation.current) return;
     operation.current = true; setPollingPaused(false);
     setBusy(true); setError(""); remember("url", url);
-    try { acceptSource(await api<AudioSource>("sources/url", { url })); }
+    try { acceptSource(await api<AudioSource>("sources/url", { url, sourceType })); }
     catch (e) { setError(message(e)); } finally { operation.current = false; setBusy(false); }
   }
   async function sourceAction(action: "cancel" | "retry" | "acquire") {
     if (!source || operation.current) return;
     operation.current = true; setBusy(true); setError(""); setPollingPaused(false);
-    try { acceptSource(await api<AudioSource>(`sources/${source.id}/${action}`, action === "acquire" ? { start, end } : {})); }
+    try { acceptSource(await api<AudioSource>(`sources/${source.id}/${action}`, action === "acquire" ? { start, end, trackIndex } : {})); }
     catch (e) { setError(message(e)); } finally { operation.current = false; setBusy(false); }
   }
   async function create() {
@@ -271,16 +274,22 @@ export function AudioStudio({ session, learning, rhythm, runtime, onVisibilityCh
     </div>}
     {view === "create" && <section className={styles.panel} aria-label="Crear partitura desde audio">
       <p className="eyebrow">De la canción al piano · procesamiento local</p><h2>¿Qué canción quieres aprender?</h2>
-      <div className={styles.row}><label className={styles.input}>Enlace de la canción<input type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="Pega un enlace de YouTube o de una fuente compatible" /></label><button disabled={busy || checking || source?.status === "preparing" || !url.trim()} onClick={() => unavailable ? setDiagnostics(true) : void resolveUrl()}>{unavailable ? "Revisar configuración" : "Obtener audio del enlace"}</button></div>
-      <p className={styles.muted}>YouTube: un vídeo por enlace. Se comprueban acceso, duración y audio antes de transcribir. Utiliza fuentes propias o cuyo procesamiento esté permitido; la disponibilidad del proveedor no concede derechos sobre el contenido.</p>
+      <fieldset className={styles.sourceChoice}><legend>Importar una fuente</legend>
+        <label className={styles.file}>Subir audio o vídeo<input aria-label="Subir audio o vídeo" type="file" disabled={busy} onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file); e.target.value = ""; }} /></label>
+        <p className={styles.muted}>El contenido se inspecciona en el servidor: una extensión desconocida no impide abrir un contenedor válido.</p>
+        <div className={styles.row} role="group" aria-label="Tipo de enlace"><button type="button" aria-pressed={sourceType === "direct"} onClick={() => setSourceType("direct")}>URL directa de audio o vídeo</button><button type="button" aria-pressed={sourceType === "platform"} onClick={() => setSourceType("platform")}>Enlace de plataforma</button></div>
+        <div className={styles.row}><label className={styles.input}>Enlace de la canción<input type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder={sourceType === "direct" ? "https://ejemplo.org/mi-video.mp4" : "Enlace individual de YouTube, Vimeo o SoundCloud"} /></label><button disabled={busy || checking || source?.status === "preparing" || !url.trim()} onClick={() => unavailable ? setDiagnostics(true) : void resolveUrl()}>{unavailable ? "Revisar configuración" : "Obtener audio del enlace"}</button></div>
+        <p className={styles.muted}>{sourceType === "direct" ? "Una URL directa se descarga completa con un máximo de 100 MB, antes de inspeccionar sus pistas. No se admiten páginas ni manifiestos HLS/DASH." : "YouTube, Vimeo y SoundCloud: una obra pública por enlace, cuando la plataforma ofrece un archivo de audio o vídeo HTTP compatible. Algunas fuentes sólo ofrecen manifiestos o exigen acceso restringido; se explicará el motivo y podrás subir tu archivo."}</p>
+      </fieldset>
+      <p className={styles.muted}>Se comprueban acceso, duración, pistas y audio antes de transcribir. Utiliza fuentes propias o cuyo procesamiento esté permitido; la disponibilidad del proveedor no concede derechos sobre el contenido.</p>
       {unavailable && <p role="status">Falta una dependencia: {health.provider.missing.join(", ")}. Ejecuta npm run audio:setup.</p>}
       <details open={diagnostics} onToggle={e => setDiagnostics(e.currentTarget.open)}><summary>Diagnóstico de importación</summary>
         <p>{checking ? "Comprobando componentes…" : health?.provider.status ?? "Servicio sin comprobar"}</p>
         <button disabled={checking} onClick={() => void checkHealth()}>Reintentar comprobación</button>
         <pre>{JSON.stringify({ provider: health?.provider, transcriptionReady: health?.ready, jobId: source?.id, stage: source?.stage, lastCompletedStage: source?.lastCompletedStage, duration: source?.duration, bytes: source?.bytes, errorCode: source?.errorCode, cause: source?.diagnostic }, null, 2)}</pre>
       </details>
-      <label className={styles.file}>o · Subir audio o vídeo<input aria-label="Subir audio o vídeo" type="file" accept="audio/*,video/mp4,video/webm,.wav,.mp3,.flac,.m4a,.aac,.mp4,.webm" disabled={busy} onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file); e.target.value = ""; }} /></label>
-      <p className={styles.muted}>Hasta 100 MB y 10 minutos de audio importado por fuente. Máximo 3 minutos por transcripción. En YouTube puedes elegir un fragmento de un vídeo más largo antes de adquirirlo. WAV, MP3, FLAC, M4A/AAC, MP4 y WebM con pista de audio.</p>
+
+      <p className={styles.muted}>Hasta 100 MB y 2 horas de duración original; máximo 3 minutos por transcripción. Una fuente de más de 10 minutos o con varias pistas requiere elegir pista y fragmento antes de extraer audio. MP4, WebM, MOV, MKV, AVI, WAV, MP3, FLAC, M4A/AAC y Ogg/Opus con códecs compatibles. No hace falta que el navegador pueda mostrar el vídeo: se previsualiza el audio extraído.</p>
       {busy && <p role="status">Enviando la fuente al servicio de este equipo…</p>}
       {source && <div className={styles.card}>
         <strong>{source.title}</strong><p role="status">{source.stage}</p>
@@ -289,22 +298,25 @@ export function AudioStudio({ session, learning, rhythm, runtime, onVisibilityCh
         {["preparing", "awaiting_selection"].includes(source.status) && <button disabled={busy} onClick={() => void sourceAction("cancel")}>Cancelar adquisición</button>}
         {["failed", "cancelled", "interrupted"].includes(source.status) && source.kind !== "file" && <button disabled={busy} onClick={() => void sourceAction("retry")}>Reintentar adquisición</button>}
         {source.status === "awaiting_selection" && <>
-          <p>Duración del vídeo: {source.originalDuration?.toFixed(1)} s. Selecciona hasta 180 segundos antes de obtener el audio.</p>
+          <p>Duración de la fuente: {source.originalDuration?.toFixed(1)} s. Selecciona hasta 180 segundos antes de obtener el audio.</p>
+          {(source.audioTracks?.length ?? 0) > 1 && <label>Pista de audio<select aria-label="Pista de audio" value={trackIndex} onChange={event => setTrackIndex(Number(event.target.value))}>{source.audioTracks?.map((track, index) => <option key={track.index} value={track.index}>Pista {index + 1} · {track.title || track.language || "sin etiqueta"} · {track.codec} · {track.channels} canal{track.channels === 1 ? "" : "es"}</option>)}</select></label>}
+          {source.kind === "file" || source.kind === "direct" ? <p className={styles.muted}>El archivo original permanece en el servidor. Sólo se decodificará la pista y el intervalo elegidos; no el vídeo completo.</p> : <p className={styles.muted}>Se intentará obtener sólo el fragmento. La descarga sigue limitada a 100 MB; si la fuente no permite saltar al intervalo sin exceder ese presupuesto, la adquisición se detendrá.</p>}
           <div className={styles.row}>
-            <label>Inicio en el vídeo (segundos)<input type="number" min={0} max={source.originalDuration} step={.1} value={start} onChange={e => setStart(Number(e.target.value))} /></label>
-            <label>Final en el vídeo (segundos)<input type="number" min={0} max={source.originalDuration} step={.1} value={end} onChange={e => setEnd(Number(e.target.value))} /></label>
+            <label>Inicio en la fuente (segundos)<input type="number" min={0} max={source.originalDuration} step={.1} value={start} onChange={e => setStart(Number(e.target.value))} /></label>
+            <label>Final en la fuente (segundos)<input type="number" min={0} max={source.originalDuration} step={.1} value={end} onChange={e => setEnd(Number(e.target.value))} /></label>
           </div>
           <p>Se obtendrá el intervalo {start.toFixed(1)}–{end.toFixed(1)} s del original.</p>
           <button disabled={busy || start < 0 || end <= start || end - start > 180 || end > (source.originalDuration ?? 0)} onClick={() => void sourceAction("acquire")}>Obtener fragmento</button>
         </>}
         {source.status === "ready" && <>
+          {source.audioTracks && <p className={styles.muted}>Audio comprobado · {source.format} · {source.audioTracks.find(track => track.index === source.selectedTrackIndex)?.codec}{source.audioTracks.length > 1 ? ` · pista ${source.audioTracks.findIndex(track => track.index === source.selectedTrackIndex) + 1} de ${source.audioTracks.length}` : ""}</p>}
           <label>Título de la partitura<input value={title} maxLength={200} onChange={e => setTitle(e.target.value)} /></label>
           <audio ref={audio} controls src={`/api/audio/sources/${source.id}/audio`} aria-label="Vista previa del audio" onTimeUpdate={() => { if (!whole && audio.current && !audio.current.paused && audio.current.currentTime >= end) audio.current.pause(); }} />
           <div className={styles.row}><label>Contenido<select value={instruments} onChange={e => setInstruments(e.target.value)}><option value="piano">Piano solo</option><option value="mixture">Varios instrumentos</option></select></label><label>Selección<select value={whole ? "whole" : "fragment"} onChange={e => setWhole(e.target.value === "whole")}><option value="whole">Canción completa</option><option value="fragment">Fragmento</option></select></label>
           {!whole && <><label>Inicio (segundos)<input className={styles.number} type="number" min={0} max={source.duration} step={.1} value={start} onChange={e => setStart(Number(e.target.value))} /></label><label>Final (segundos)<input className={styles.number} type="number" min={0} max={source.duration} step={.1} value={end} onChange={e => setEnd(Number(e.target.value))} /></label></>}
           <button onClick={() => { if (audio.current) { audio.current.currentTime = whole ? 0 : start; void audio.current.play().catch(e => setError(message(e))); } }}>Reproducir fragmento</button></div>
           <p>Duración seleccionada: {selectedDuration.toFixed(1)} s · original: {source.duration?.toFixed(1)} s.</p>
-          {source.requestedFragment && <p>Audio obtenido del vídeo: {source.requestedFragment.start.toFixed(1)}–{source.requestedFragment.end.toFixed(1)} s. La partitura conservará ese desplazamiento.</p>}
+          {source.requestedFragment && <p>Audio obtenido de la fuente: {source.requestedFragment.start.toFixed(1)}–{source.requestedFragment.end.toFixed(1)} s. La partitura conservará ese desplazamiento.</p>}
           {selectedDuration > 180 && <p className={styles.notice}>Elige «Fragmento» y un intervalo de hasta 180 segundos para transcribir.</p>}
           {instruments === "mixture" && <p className={styles.notice}>La separación de piano y la adaptación no están implementadas. Conservamos el audio para comparar o elegir otro fragmento. Para transcribir, utiliza una interpretación de piano solo.</p>}
           <details><summary>Opciones avanzadas</summary><div className={styles.row}><label className={styles.check}><input type="checkbox" checked={retain} onChange={e => setRetain(e.target.checked)} />Conservar también el fragmento en la biblioteca del navegador</label><label>Detección de ataques<select value={threshold} onChange={e => setThreshold(Number(e.target.value))}><option value={.5}>Normal</option><option value={.65}>Menos notas débiles</option><option value={.35}>Más notas débiles</option></select></label><p className={styles.muted}>El servicio local conserva fuentes y resultados para recuperar trabajos. No se envían canciones a servicios de transcripción.</p></div></details>

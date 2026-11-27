@@ -1,14 +1,16 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import type { CascadeCanvasElement, CascadeRenderMetrics } from "../src/features/cascade/ui/cascade-view";
 import { bootCascade, cascadeMidiStatus, emitCascadeMidi, expectedCascadeNotes } from "./helpers/cascade-midi";
-import { closePracticeOptions, openPracticeOptions } from "./helpers/navigation";
+import { closePracticeOptions, openPracticeOptions, showPracticeSettings, navigateArea } from "./helpers/navigation";
 
 const evidence = resolve(process.cwd(), "docs/cascade-evidence");
+const catalogue = JSON.parse(readFileSync(resolve(process.cwd(), "src/features/learning/domain/learning-catalog.json"), "utf8")) as readonly { id: string }[];
 test.describe.configure({ timeout: 90_000 });
 
 async function openSong(page: Page, id = "learning-01-five-notes") {
+  await page.getByLabel("Buscar canción", { exact: true }).fill(id);
   await page.locator(`[data-testid="learning-song-card"][data-song-id="${id}"]`).getByRole("button", { name: "Practicar", exact: true }).click();
   await expect(page.locator(`[data-score-selection="${id}"]`)).toHaveAttribute("data-score-session-state", "ready");
   await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-render-state", "ready", { timeout: 30_000 });
@@ -36,7 +38,17 @@ async function waitForPausedCanvas(page: Page) {
     return Math.abs(Number(beat.toFixed(3)) - reportedBeat);
   })).toBeLessThan(1e-5);
 }
+async function resumeLearning(page: Page) {
+  const resume = page.getByRole("button", { name: "Activar evaluación", exact: true });
+  if (await resume.isVisible()) await resume.click();
+}
+async function setOption(page: Page, tab: "Práctica" | "Vista" | "Teclado", name: string, value: string) {
+  await showPracticeSettings(page, tab);
+  await page.getByRole("combobox", { name, exact: true }).selectOption(value);
+  await closePracticeOptions(page);
+}
 async function playCurrent(page: Page) {
+  await resumeLearning(page);
   const before = await page.getByTestId("score-position").textContent();
   const notes = await expectedCascadeNotes(page);
   expect(notes.length).toBeGreaterThan(0);
@@ -55,11 +67,15 @@ async function assertAlignment(page: Page) {
   })).toBeLessThan(1);
 }
 async function layout(page: Page, view: "score" | "cascade") {
+  const handsControl = page.getByRole("group", { name: "Foco de manos" });
+  const handsInPanel = !await handsControl.isVisible();
+  if (handsInPanel) await showPracticeSettings(page, "Práctica");
+  const hands = await handsControl.boundingBox();
+  if (handsInPanel) await closePracticeOptions(page);
   const area = await page.locator(view === "score" ? "[data-score-scroll]" : '[data-testid="cascade-view"]').boundingBox();
   const keys = await page.getByTestId("virtual-keyboard").boundingBox();
   const panel = await page.getByTestId("virtual-keyboard-panel").boundingBox();
   const controls = await page.locator('[aria-label="Controles de práctica"]').boundingBox();
-  const hands = await page.getByRole("group", { name: "Foco de manos" }).boundingBox();
   const viewport = page.viewportSize()!;
   for (const [name, box] of Object.entries({ area, panel, controls, hands })) {
     expect(box, name).not.toBeNull();
@@ -139,7 +155,7 @@ test("a partial chord survives view switches; wrong notes, pedal and release do 
   await assertAlignment(page);
   expect((await metrics(page)).beat).toBeGreaterThan(10);
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.getByRole("combobox", { name: "Registro del teclado" }).selectOption("song");
+  await setOption(page, "Teclado", "Rango visible del teclado", "song");
   await assertAlignment(page);
   await page.getByTestId("virtual-keyboard-scroll").evaluate(element => { element.scrollLeft += 120; });
   await assertAlignment(page);
@@ -160,11 +176,13 @@ test("names, octaves and hands alter presentation without changing pitches or ev
   const firstNotes = await expectedCascadeNotes(page);
   const position = await page.getByTestId("score-position").textContent();
   await expect(page.getByTestId("cascade-view")).toContainText("Mi4");
-  await page.getByRole("combobox", { name: "Nombres de notas" }).selectOption("letters");
+  await setOption(page, "Vista", "Nombres de notas", "letters");
   await expect(page.getByTestId("cascade-view")).toContainText("E4");
   expect(await expectedCascadeNotes(page)).toEqual(firstNotes);
   await expect(page.getByTestId("score-position")).toHaveText(position!);
+  await showPracticeSettings(page, "Vista");
   await page.getByRole("checkbox", { name: "Mostrar octava" }).uncheck();
+  await closePracticeOptions(page);
   await expect(page.getByTestId("cascade-view")).not.toContainText("E4");
   await page.getByRole("radio", { name: "Izquierda", exact: true }).check();
   await expect.poll(async () => {
@@ -189,10 +207,11 @@ test("names, octaves and hands alter presentation without changing pitches or ev
   await expect.poll(async () => expectedCascadeNotes(page)).toEqual(firstNotes);
   await playCurrent(page);
   await page.reload();
-  await expect(page.getByTestId("learning-song-card")).toHaveCount(10);
+  await expect(page.getByTestId("learning-song-card")).toHaveCount(20);
   await expect(page.getByTestId("cascade-view")).toHaveCount(0);
   await page.getByRole("button", { name: "Continuar donde iba", exact: true }).click();
   await expect(page.getByRole("button", { name: "Cascada", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await showPracticeSettings(page, "Vista");
   await expect(page.getByRole("combobox", { name: "Nombres de notas" })).toHaveValue("letters");
   await expect(page.getByRole("checkbox", { name: "Mostrar octava" })).not.toBeChecked();
   expect((await cascadeMidiStatus(page)).listeners).toBe(1);
@@ -202,7 +221,7 @@ test("rhythm canvas follows the one transport through pause, view switch and tem
   await bootCascade(page);
   await openSong(page);
   await cascade(page);
-  await page.getByRole("combobox", { name: "Modo de práctica" }).selectOption("rhythm");
+  await setOption(page, "Práctica", "Modo de práctica", "rhythm");
   await page.getByRole("button", { name: /Iniciar ritmo/ }).click();
   await expect.poll(async () => (await metrics(page)).beat, { timeout: 10_000 }).toBeGreaterThan(.2);
   await page.getByRole("button", { name: /Pausar/, exact: false }).click();
@@ -210,7 +229,7 @@ test("rhythm canvas follows the one transport through pause, view switch and tem
   const pausedBeat = (await metrics(page)).beat;
   await page.waitForTimeout(250);
   expect((await metrics(page)).beat).toBeCloseTo(pausedBeat, 2);
-  await page.getByRole("combobox", { name: "Velocidad", exact: true }).selectOption("75");
+  await setOption(page, "Práctica", "Velocidad", "75");
   await score(page);
   await cascade(page);
   await waitForPausedCanvas(page);
@@ -229,7 +248,7 @@ test("hiding the tab pauses the shared transport and returning does not invent e
   await bootCascade(page);
   await openSong(page);
   await cascade(page);
-  await page.getByRole("combobox", { name: "Modo de práctica" }).selectOption("rhythm");
+  await setOption(page, "Práctica", "Modo de práctica", "rhythm");
   await page.getByRole("button", { name: /Iniciar ritmo/ }).click();
   await expect(page.getByTestId("rhythm-practice-status")).toHaveAttribute("data-transport-state", /count-in|running/);
   await page.evaluate(() => {
@@ -291,7 +310,7 @@ test("imported sharps, flats, ties, unequal chords, A0 and C8 remain aligned and
   await page.getByTestId("virtual-keyboard-scroll").evaluate(element => { element.scrollLeft = element.scrollWidth; });
   await assertAlignment(page);
   await expect.poll(async () => (await metrics(page)).bars.some(bar => bar.midiNumber === 108)).toBe(true);
-  await page.getByRole("combobox", { name: "Nombres de notas" }).selectOption("letters");
+  await setOption(page, "Vista", "Nombres de notas", "letters");
   await expect(page.getByTestId("cascade-view")).toContainText("C♯4");
   await expect(page.getByTestId("cascade-view")).toContainText("D♭4");
   expect(await expectedCascadeNotes(page)).toEqual([21, 61, 108]);
@@ -300,14 +319,17 @@ test("imported sharps, flats, ties, unequal chords, A0 and C8 remain aligned and
   expect(await expectedCascadeNotes(page)).toEqual([61]);
 });
 
-test("each of the ten included scores creates a real offline canvas from its own timeline", async ({ page }) => {
+test("each of the hundred included scores creates a real offline canvas from its own timeline", async ({ page }) => {
+  test.setTimeout(240_000);
   await page.route("**/*", route => ["127.0.0.1", "localhost"].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
   await bootCascade(page);
-  const ids = await page.getByTestId("learning-song-card").evaluateAll(cards => cards.map(card => card.getAttribute("data-song-id")!));
+  expect(catalogue).toHaveLength(100);
+  const ids = catalogue.map(song => song.id);
   await openSong(page);
   await cascade(page);
   for (const id of ids) {
-    await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("button", { name: "Aprender", exact: true }).click();
+    await navigateArea(page, "Aprender");
+    await page.getByLabel("Buscar canción", { exact: true }).fill(id);
     await page.locator(`[data-testid="learning-song-card"][data-song-id="${id}"]`).getByRole("button", { name: "Practicar", exact: true }).click();
     await expect(page.locator(`[data-score-selection="${id}"]`)).toHaveAttribute("data-score-session-state", "ready");
     await expect.poll(async () => (await metrics(page))?.totalBars ?? 0).toBeGreaterThan(8);
@@ -327,7 +349,7 @@ test("real canvas renders dense imported MusicXML and measures frame work", asyn
   await importXml(page, `<score-partwise version="4.0"><work><work-title>Prueba densa original</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${measures}</part></score-partwise>`, "Prueba densa original");
   expect((await metrics(page)).totalBars).toBe(4096);
   expect((await metrics(page)).visibleBars).toBeLessThan(100);
-  await page.getByRole("combobox", { name: "Modo de práctica" }).selectOption("rhythm");
+  await setOption(page, "Práctica", "Modo de práctica", "rhythm");
   await page.getByRole("button", { name: /Iniciar ritmo/ }).click();
   await expect.poll(async () => (await metrics(page)).frameCount, { timeout: 20_000 }).toBeGreaterThan(100);
   const measured = await metrics(page);

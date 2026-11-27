@@ -5,7 +5,7 @@ services:
     name: piano-trainer
     runtime: docker
     repo: https://github.com/sebastiannn1110-dotcom/piano-trainer
-    branch: main
+    branch: review/practice-100-20261126
     region: virginia
     plan: 1c-2g
     numInstances: 1

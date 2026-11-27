@@ -1,3 +1,4 @@
+import { navigateArea, showPracticeSettings, closePracticeOptions } from "./helpers/navigation";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -72,12 +73,12 @@ async function emit(page: Page, packets: readonly (readonly number[])[]) {
 async function boot(page: Page, theme: "light" | "dark" = "light") {
   await installMidi(page, theme);
   await page.goto("/");
-  await expect(page.getByTestId("learning-song-card")).toHaveCount(10);
+  await expect(page.getByTestId("learning-song-card")).toHaveCount(20);
   await expect.poll(async () => (await midiStatus(page)).listeners).toBe(1);
 }
-function mainNavigation(page: Page) { return page.getByRole("navigation", { name: "Navegación principal" }); }
 async function openSong(page: Page, id = FIRST) {
-  if (!(await page.getByTestId("learning-song-card").count())) await mainNavigation(page).getByRole("button", { name: "Aprender", exact: true }).click();
+  if (!(await page.getByTestId("learning-song-card").count())) await navigateArea(page, "Aprender");
+  await page.getByLabel("Buscar canción").fill(id);
   await page.locator(`[data-testid="learning-song-card"][data-song-id="${id}"]`).getByRole("button", { name: "Practicar", exact: true }).click();
   await expect(page.locator(`[data-score-selection="${id}"]`)).toHaveAttribute("data-score-session-state", "ready");
   await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-render-state", "ready", { timeout: 20_000 });
@@ -115,11 +116,13 @@ async function geometry(page: Page) {
   const keyboard = await bounding(page.getByTestId("virtual-keyboard-panel"));
   const keys = await bounding(page.getByTestId("virtual-keyboard"));
   const controls = await bounding(page.locator('[aria-label="Controles de práctica"]'));
-  const hands = await bounding(page.getByRole("group", { name: "Foco de manos" }));
+  const handControl = page.getByRole("group", { name: "Foco de manos" });
+  const hands = await handControl.isVisible() ? await bounding(handControl) : null;
+  if (!hands) await expect(page.getByRole("button", {name:"Mostrar ajustes",exact:true})).toBeVisible();
   const viewport = page.viewportSize()!;
   expect(score.height).toBeGreaterThan(viewport.width >= 1000 ? 170 : 100);
   expect(keys.height).toBeGreaterThanOrEqual(70);
-  for (const [label, box] of Object.entries({ score, keyboard, controls, hands })) {
+  for (const [label, box] of Object.entries({ score, keyboard, controls, ...(hands ? { hands } : {}) })) {
     expect(box.y, `${label}: upper viewport bound`).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height, `${label}: lower viewport bound`).toBeLessThanOrEqual(viewport.height + 1);
     expect(box.x, `${label}: left viewport bound`).toBeGreaterThanOrEqual(0);
@@ -175,7 +178,8 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 1280, height: 720
   }
 }
 
-test("all ten local MusicXML files render offline from the internet and remain unique after reload/theme changes", async ({ page }) => {
+test("all 100 local MusicXML files render offline from the internet and remain unique after reload/theme changes", async ({ page }) => {
+  test.setTimeout(360_000);
   const externalRequests: string[] = [];
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
@@ -184,7 +188,7 @@ test("all ten local MusicXML files render offline from the internet and remain u
   });
   await boot(page);
   const songIds = readdirSync(resolve(process.cwd(), "public/scores/learning")).filter(name => name.endsWith(".musicxml")).map(name => name.replace(".musicxml", "")).sort();
-  expect(songIds).toHaveLength(10);
+  expect(songIds).toHaveLength(100);
   for (const id of songIds) {
     await openSong(page, id);
     await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-notation-view", "horizontal");
@@ -194,12 +198,16 @@ test("all ten local MusicXML files render offline from the internet and remain u
     expect(await page.locator('[data-score-expected="true"]').count()).toBeGreaterThanOrEqual(expected.length);
     await expect(page.getByText(/no pudieron vincularse/)).toHaveCount(0);
   }
-  await mainNavigation(page).getByRole("button", { name: "Aprender", exact: true }).click();
+  await navigateArea(page, "Aprender");
   await page.getByRole("button", { name: "Activar modo oscuro" }).click();
   await page.reload();
-  await expect(page.getByTestId("learning-song-card")).toHaveCount(10);
-  const actual = await page.getByTestId("learning-song-card").evaluateAll(cards => cards.map(card => card.getAttribute("data-song-id")));
-  expect(new Set(actual).size).toBe(10);
+  await expect(page.getByTestId("learning-song-card")).toHaveCount(20);
+  const actual: (string|null)[] = [];
+  for(let index=0;index<5;index++) {
+    actual.push(...await page.getByTestId("learning-song-card").evaluateAll(cards => cards.map(card => card.getAttribute("data-song-id"))));
+    if(index<4) await page.getByRole("navigation",{name:"Páginas del recorrido"}).getByRole("button",{name:"Siguiente",exact:true}).click();
+  }
+  expect(new Set(actual).size).toBe(100);
   expect(actual.sort()).toEqual(songIds);
   expect(externalRequests).toEqual([]);
   expect((await settings(page)).filter(record => record.key.startsWith("learning.v1.imported.learning-"))).toHaveLength(0);
@@ -226,7 +234,9 @@ test("real musical progress follows a long score; partial chords, errors, explor
   expect(await bounding(page.getByTestId("virtual-keyboard-panel"))).toEqual(keyboardBefore);
   await expect(page.locator('[data-score-render-surface="active"] svg')).toHaveAttribute("data-stable-during-midi", "yes");
   const currentId = await page.getByTestId("score-renderer").getAttribute("data-current-event-id");
+  await showPracticeSettings(page, "Vista");
   await page.getByRole("combobox", { name: "Zoom del pentagrama" }).selectOption("120");
+  await closePracticeOptions(page);
   await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-current-event-id", currentId!);
   await expectCursorInside(page);
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -242,6 +252,7 @@ test("real musical progress follows a long score; partial chords, errors, explor
   await page.getByRole("button", { name: "Seguir práctica", exact: true }).click();
   await expectCursorInside(page);
   const restored = await page.getByTestId("score-renderer").getAttribute("data-current-event-id");
+  await showPracticeSettings(page, "Vista");
   await page.getByRole("combobox", { name: "Distribución de la partitura" }).selectOption("systems");
   await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-render-state", "ready");
   await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-current-event-id", restored!);
@@ -289,6 +300,7 @@ for (const theme of ["light", "dark"] as const) {
     }
     await expect(page.getByTestId("practice-incorrect-attempts")).toHaveText("2");
     expect(await expectedNotes(page)).toEqual(both);
+    await showPracticeSettings(page, "Práctica");
     await page.getByRole("button", { name: "Escuchar ejemplo", exact: true }).click();
     await expect(page.getByTestId("practice-status")).toHaveAttribute("data-practice-state", "paused");
     await page.waitForTimeout(300);
@@ -301,10 +313,10 @@ for (const theme of ["light", "dark"] as const) {
 test("fragment repetition keeps honest pass history and reload resumes the saved hand, position and speed", async ({ page }) => {
   await boot(page);
   await openSong(page);
-  await page.getByRole("button", { name: "Fragmento y opciones" }).click();
+  await showPracticeSettings(page, "Práctica");
   await page.getByRole("combobox", { name: "Fragmento de práctica" }).selectOption("0-1");
   await page.getByRole("checkbox", { name: "Repetir fragmento", exact: true }).check();
-  await page.getByRole("button", { name: "Cerrar opciones" }).click();
+  await closePracticeOptions(page);
   const firstId = await page.getByTestId("score-renderer").getAttribute("data-current-event-id");
   let steps = 0;
   do {
@@ -314,6 +326,7 @@ test("fragment repetition keeps honest pass history and reload resumes the saved
   } while (await page.getByTestId("score-renderer").getAttribute("data-current-event-id") !== firstId);
   await expect.poll(async () => (await settings(page)).filter(record => record.key.startsWith("learning.v1.history.") && record.value.completed === true).length).toBe(1);
   await page.getByRole("radio", { name: "Derecha", exact: true }).check();
+  await showPracticeSettings(page, "Práctica");
   await page.getByRole("combobox", { name: "Velocidad", exact: true }).selectOption("75");
   await playAndAdvance(page);
   const savedId = await page.getByTestId("score-renderer").getAttribute("data-current-event-id");
@@ -322,9 +335,10 @@ test("fragment repetition keeps honest pass history and reload resumes the saved
   await page.getByRole("button", { name: "Continuar donde iba", exact: true }).click();
   await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-render-state", "ready");
   await expect(page.getByRole("radio", { name: "Derecha", exact: true })).toBeChecked();
+  await showPracticeSettings(page, "Práctica");
   await expect(page.getByRole("combobox", { name: "Velocidad", exact: true })).toHaveValue("75");
   await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-current-event-id", savedId!);
-  await page.getByRole("button", { name: "Fragmento y opciones" }).click();
+  await showPracticeSettings(page, "Práctica");
   await expect(page.getByRole("combobox", { name: "Fragmento de práctica" })).toHaveValue("0-1");
   expect((await midiStatus(page)).listeners).toBe(1);
 });
@@ -349,6 +363,7 @@ test("an immediate hand switch and restart preserve the preceding attempts befor
     return checkpoint ? { completedEvents: checkpoint.completedEvents, errors: checkpoint.errors } : null;
   }).toEqual({ completedEvents: 1, errors: 1 });
 
+  await showPracticeSettings(page, "Práctica");
   const left = await expectedNotes(page);
   expect(left.length).toBeGreaterThan(0);
   await page.evaluate(notes => {
@@ -400,11 +415,12 @@ for (const extension of ["pdf", "mxl"]) {
         tx.onerror = () => reject(tx.error);
       };
     }), { songId: id, originalExtension: extension, musicXml: xml });
-    await mainNavigation(page).getByRole("button", { name: "Biblioteca", exact: true }).click();
+    await navigateArea(page, "Biblioteca");
     await page.locator(`[data-imported-song="${id}"]`).getByRole("button", { name: "Practicar", exact: true }).click();
     await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-render-state", "ready");
     await expect(page.getByRole("radio", { name: "Derecha", exact: true })).toBeChecked();
-    await expect(page.getByRole("combobox", { name: "Velocidad", exact: true })).toHaveValue("75");
+    await showPracticeSettings(page, "Práctica");
+  await expect(page.getByRole("combobox", { name: "Velocidad", exact: true })).toHaveValue("75");
     await expect.poll(() => expectedNotes(page)).toEqual([74]); // Re5, second written attack.
     expect(conversions).toEqual([]);
     expect((await settings(page)).find(record => record.key === `learning.v1.imported.${id}`)?.value.sourceName).toBe(`original-del-usuario.${extension}`);
@@ -425,7 +441,7 @@ test("personal objective stays pending until an actual user import, retaining id
     };
     request.onerror = () => reject(request.error);
   }));
-  await mainNavigation(page).getByRole("button", { name: "Biblioteca", exact: true }).click();
+  await navigateArea(page, "Biblioteca");
   await page.getByRole("navigation", { name: "Filtrar biblioteca" }).getByRole("button", { name: "Objetivos personales", exact: true }).click();
   const target = page.getByTestId("personal-target-card");
   await expect(target).toContainText("Pendiente de importar tu partitura");
@@ -438,7 +454,7 @@ test("personal objective stays pending until an actual user import, retaining id
   await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-render-state", "ready");
   await expect(page.getByTestId("practice-status")).toHaveAttribute("data-practice-state", "paused");
   await page.getByRole("button", { name: "He revisado las notas", exact: true }).click();
-  await mainNavigation(page).getByRole("button", { name: "Biblioteca", exact: true }).click();
+  await navigateArea(page, "Biblioteca");
   await expect(page.getByTestId("personal-target-card")).toHaveCount(1);
   await expect(page.getByTestId("personal-target-card")).toContainText("Tu partitura está importada y revisada");
   await page.reload();

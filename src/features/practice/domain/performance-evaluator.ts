@@ -55,6 +55,7 @@ export class PerformanceEvaluator {
   private readonly physicallyHeldAttacks = new Set<string>();
   private readonly matchedMidiNumbers = new Set<number>();
   private chordOpenedAt: number | null = null;
+  private chordPausedAt: number | null = null;
   private completed = false;
   private performanceSequence = 0;
   private lastEffectiveAt = 0;
@@ -81,6 +82,7 @@ export class PerformanceEvaluator {
     this.target = Object.freeze({ ...target });
     this.matchedMidiNumbers.clear();
     this.chordOpenedAt = null;
+    this.chordPausedAt = null;
     this.completed = false;
   }
 
@@ -91,7 +93,32 @@ export class PerformanceEvaluator {
   clearPartialProgress(): void {
     this.matchedMidiNumbers.clear();
     this.chordOpenedAt = null;
+    this.chordPausedAt = null;
     this.completed = false;
+  }
+
+  /** Freeze only the current partial chord, using the existing MIDI clock. */
+  suspendChordWindow(now = this.clock.now()): ExpiredChordProgress | null {
+    if (this.chordPausedAt !== null || this.chordOpenedAt === null || this.completed) return null;
+    // A delayed browser callback must not resurrect a window already expired.
+    if (now > this.chordOpenedAt + this.policy.chordWindowMs) {
+      const target = this.target;
+      return target.expectedEvent === null ? null : this.expireChordWindow(
+        target.expectedEvent.id, target.generation, target.fingerprint, now,
+      );
+    }
+    this.chordPausedAt = now;
+    return null;
+  }
+
+  /** Shift its deadline by the paused time; this creates no attack or result. */
+  resumeChordWindow(now = this.clock.now()): number | null {
+    if (this.chordPausedAt !== null && this.chordOpenedAt !== null) {
+      this.chordOpenedAt += Math.max(0, now - this.chordPausedAt);
+    }
+    this.chordPausedAt = null;
+    return this.chordOpenedAt === null || this.completed ? null :
+      this.chordOpenedAt + this.policy.chordWindowMs;
   }
 
   /** Read-only physical gate; a duplicate packet must not finish another target. */
@@ -141,7 +168,7 @@ export class PerformanceEvaluator {
     this.physicallyHeldAttacks.add(attackKey);
 
     const expectedEvent = this.target.expectedEvent;
-    if (!evaluationEnabled || expectedEvent === null || this.completed) {
+    if (!evaluationEnabled || this.chordPausedAt !== null || expectedEvent === null || this.completed) {
       return null;
     }
 
@@ -234,6 +261,7 @@ export class PerformanceEvaluator {
       this.target.generation !== generation ||
       this.target.fingerprint !== fingerprint ||
       this.completed ||
+      this.chordPausedAt !== null ||
       this.chordOpenedAt === null ||
       this.matchedMidiNumbers.size === 0 ||
       now < this.chordOpenedAt + this.policy.chordWindowMs

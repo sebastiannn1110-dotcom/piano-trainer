@@ -212,3 +212,47 @@ describe("recoverable learning backups", () => {
     expect(await database.settings.toArray()).toEqual(before);
   });
 });
+
+it("archives prior imported-score results and does not apply them to a corrected revision", async () => {
+  const song = await saveImportedScore({xml, title:"Mi partitura", sourceName:"mia.musicxml"}, database);
+  const previous = {...checkpoint, songId:song.id, completed:true, completedEvents:20, at:100};
+  await saveCheckpoint(previous, database);
+  const revisedXml = xml.replace("<step>C</step>", "<step>D</step>");
+  const revised = await saveImportedScore({...song, xml:revisedXml}, database);
+  expect(revised.versions[0]?.xml).toBe(xml);
+  expect(revised.versions[0]?.progress).toContainEqual(previous);
+  expect((await readLearningState(database)).checkpoints[song.id]).toBeUndefined();
+  expect((await readLearningState(database)).achievements[song.id]).toBeUndefined();
+  expect((await readLearningState(database)).history).toContainEqual(previous);
+  const current = {...checkpoint, songId:song.id, scoreVersion:revised.progressVersion!, runId:"revision-2", completedEvents:1, at:200};
+  await saveCheckpoint(current, database);
+  expect((await readLearningState(database)).checkpoints[song.id]?.right).toEqual(current);
+  const backup = await exportLearningBackup(database);
+  const restored = new PianoTrainerDatabase(`revision-restore-${crypto.randomUUID()}`);
+  try {
+    await restoreLearningBackup({size:backup.size,text:async () => await readBlobText(backup)}, restored);
+    expect((await listImportedScores(restored))[0]?.versions[0]?.progress).toContainEqual(previous);
+  } finally {await restored.delete();}
+});
+
+it("archives only the matching revision across consecutive edits, keeping legacy and stamped results", async () => {
+  const song = await saveImportedScore({xml, title:"Revisión A", sourceName:"revision.musicxml"}, database);
+  const legacy = {...checkpoint, songId:song.id, completed:true, completedEvents:20, at:100};
+  await saveCheckpoint(legacy, database);
+  const { parseMusicXml } = await import("@/features/score/infrastructure/musicxml-parser");
+  const stamped = {...legacy, hand:"left" as const, scoreVersion:parseMusicXml(xml).source.contentHash, runId:"stamped", at:101};
+  await saveCheckpoint(stamped, database);
+  const revisionB = await saveImportedScore({...song, xml:xml.replace("<step>C</step>", "<step>D</step>")}, database);
+  expect(revisionB.versions[0]?.progress).toEqual(expect.arrayContaining([legacy, stamped]));
+  const revisionC = await saveImportedScore({...revisionB, xml:xml.replace("<step>C</step>", "<step>E</step>")}, database);
+  expect(revisionC.versions[1]?.xml).toBe(revisionB.xml);
+  expect(revisionC.versions[1]?.progress).toEqual([]);
+  expect(revisionC.versions[0]?.progress).toEqual(revisionB.versions[0]?.progress);
+  const current = {...checkpoint, songId:song.id, scoreVersion:revisionC.progressVersion!, completedEvents:2, runId:"revision-c", at:200};
+  await saveCheckpoint(current, database);
+  const revisionD = await saveImportedScore({...revisionC, xml:xml.replace("<step>C</step>", "<step>F</step>")}, database);
+  expect(revisionD.versions[2]?.progress).toEqual([current]);
+  expect(revisionD.versions.map(version => version.xml)).toEqual([xml, revisionB.xml, revisionC.xml]);
+  expect((await readLearningState(database)).checkpoints[song.id]).toBeUndefined();
+  expect((await readLearningState(database)).history).toEqual(expect.arrayContaining([legacy, stamped, current]));
+});

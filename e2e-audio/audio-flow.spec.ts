@@ -166,10 +166,11 @@ test("link failures retain input; private URLs, corrupt data and restricted sour
   await page.getByRole("button", { name: "Obtener audio del enlace" }).click();
   await expect(page.getByText(/La fuente restringe el acceso/)).toBeVisible();
   await expect(url).toHaveValue("https://youtu.be/abcdefghijk?t=1m20s");
+  await page.getByRole("button", { name: "URL directa de audio o vídeo", exact: true }).click();
   await url.fill("http://127.0.0.1/private"); await page.getByRole("button", { name: "Obtener audio del enlace" }).click();
   await expect(page.getByText(/red privada, reservada o local/)).toBeVisible();
   await page.getByLabel("Subir audio o vídeo", { exact: true }).setInputFiles({ name: "corrupt.wav", mimeType: "audio/wav", buffer: Buffer.from("not audio") });
-  await expect(page.getByText(/No se pudo procesar el audio/)).toBeVisible();
+  await expect(page.getByText(/FFmpeg no pudo leer una pista de audio válida/)).toBeVisible();
 });
 
 test("distinct fragments, cancellation, retry and reload cannot exchange results or duplicate a job", async ({ page, request }) => {
@@ -205,14 +206,14 @@ test("controlled YouTube provider → selected offset → actual engine → save
   expect(source.url).toBe("https://www.youtube.com/watch?v=D-X1CwyQLYo");
   expect(source.originalUrl).toBe(original);
   expect(source.suggestedStart).toBe(0);
-  await expect(page.getByText(/Duración del vídeo: 240/)).toBeVisible();
+  await expect(page.getByText(/Duración de la fuente: 240/)).toBeVisible();
   await page.reload();
   // Reload creates a fresh mock port with permission still set to prompt.
   await connectPiano(page);
   await navigateArea(page, "Crear partitura");
-  await expect(page.getByText(/Duración del vídeo: 240/)).toBeVisible();
-  await page.getByLabel("Inicio en el vídeo (segundos)", { exact: true }).fill("30");
-  await page.getByLabel("Final en el vídeo (segundos)", { exact: true }).fill("34");
+  await expect(page.getByText(/Duración de la fuente: 240/)).toBeVisible();
+  await page.getByLabel("Inicio en la fuente (segundos)", { exact: true }).fill("30");
+  await page.getByLabel("Final en la fuente (segundos)", { exact: true }).fill("34");
   await page.getByRole("button", { name: "Obtener fragmento", exact: true }).dblclick();
   await expect(page.getByText("Audio disponible", { exact: true })).toBeVisible();
   const ready = await (await request.get(`/api/audio/sources/${source.id}`)).json();

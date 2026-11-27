@@ -31,6 +31,7 @@ class DiagnosticTest(unittest.TestCase):
             ("signature challenge failed", "PROVIDER_INCOMPATIBLE"),
             ("Sign in to confirm you're not a bot", "SOURCE_RESTRICTED"),
             ("Private video", "SOURCE_RESTRICTED"),
+            ("The web client only works when logged-in", "SOURCE_RESTRICTED"),
             ("not made this video available in your country", "SOURCE_RESTRICTED"),
             ("Video is unavailable", "SOURCE_UNAVAILABLE"),
             ("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed", "NETWORK_TLS"),

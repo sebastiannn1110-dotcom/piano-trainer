@@ -3,7 +3,8 @@ import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { assignNotationVoices, deriveNotation, toMidi, toMusicXml } from "../src/features/transcription/domain/notation";
 import type { DetectedNote } from "../src/features/transcription/domain/types";
-import { navigateArea } from "./helpers/navigation";
+import type { CascadeCanvasElement } from "../src/features/cascade/ui/cascade-view";
+import { navigateArea, showPracticeSettings, closePracticeOptions } from "./helpers/navigation";
 
 // Isolated browser data and original synthesized tones. No personal library or
 // physical MIDI is read, erased or used as evidence of a live transcription.
@@ -102,7 +103,7 @@ test("exports and restores preferences, scores, progress, revisions and embedded
   test.setTimeout(120_000);
   await page.goto("/");
   await navigateArea(page, "Biblioteca");
-  await expect(page.getByTestId("learning-song-card")).toHaveCount(10);
+  await expect(page.getByTestId("learning-song-card")).toHaveCount(20);
   await restoreLearning(page, learningFixture());
   await restoreAudio(page, audioFixture());
   const settings = await downloadedText(page, "Exportar mis partituras y progreso");
@@ -116,14 +117,14 @@ test("exports and restores preferences, scores, progress, revisions and embedded
   try {
     await target.goto(otherOrigin.href);
     await navigateArea(target, "Biblioteca");
-    await expect(target.getByTestId("learning-song-card")).toHaveCount(10);
+    await expect(target.getByTestId("learning-song-card")).toHaveCount(20);
     expect((await storedState(target)).songs).toEqual([]);
     await restoreLearning(target, settings);
     await restoreAudio(target, audio);
     expect(await storedState(target)).toEqual(source);
     await target.reload();
     await navigateArea(target, "Biblioteca");
-    await expect(target.getByTestId("learning-song-card")).toHaveCount(10);
+    await expect(target.getByTestId("learning-song-card")).toHaveCount(20);
     expect(await storedState(target)).toEqual(source);
     await expect(target.getByTestId("personal-target-card")).toContainText("Pendiente de importar tu partitura");
     await expect(target.getByRole("heading", { name: WRITTEN_TITLE, exact: true })).toBeVisible();
@@ -142,7 +143,28 @@ test("exports and restores preferences, scores, progress, revisions and embedded
     await navigateArea(target, "Aprender");
     await target.locator(`[data-learning-song="${FIRST}"]`).getByRole("button", { name: "Practicar", exact: true }).click();
     await expect(target.getByTestId("cascade-view")).toBeVisible();
-    await expect(target.getByTestId("cascade-view").getByRole("list")).toContainText("C");
+    await expect.poll(() => target.getByTestId("cascade-canvas").evaluate(canvas => (canvas as CascadeCanvasElement).cascadeMetrics?.bars.some(bar => bar.label === "C"))).toBe(true);
+    await showPracticeSettings(target, "Vista");
+    await expect(target.getByRole("combobox", {name:"Nombres de notas"})).toHaveValue("letters");
+    await target.getByRole("button", {name:"Perspectiva",exact:true}).click();
+    await closePracticeOptions(target);
+    await navigateArea(target, "Biblioteca");
+    const expandedBackup = await downloadedText(target, "Exportar mis partituras y progreso");
+    const recovered = await target.evaluate(async () => {
+      const request=indexedDB.open("piano-trainer");
+      const database=await new Promise<IDBDatabase>((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+      try {return await new Promise<unknown>((resolve,reject)=>{const read=database.transaction("settings").objectStore("settings").get("recovery.presentation.before-expanded-view.v1");read.onsuccess=()=>resolve(read.result?.value);read.onerror=()=>reject(read.error);});} finally {database.close();}
+    });
+    expect(recovered).toEqual({view:"cascade",names:"letters",showOctave:false});
+    expect(expandedBackup).not.toContain("recovery.presentation");
+    const freshContext = await page.context().browser()!.newContext();
+    try {
+      const fresh = await freshContext.newPage(); await fresh.goto(baseURL!);
+      await navigateArea(fresh,"Biblioteca"); await restoreLearning(fresh, expandedBackup);
+      const expandedSource = (await storedState(fresh)).settings.find(item => item.key === NOTATION_KEY)?.value;
+      expect(expandedSource).toMatchObject({view:"cascade", names:"letters", showOctave:false, cascadeVariant:"perspective", settingsOpen:false});
+    } finally {await freshContext.close();}
+    await target.getByRole("button", {name:"Volver a la práctica",exact:true}).click();
     await expect(target.locator('[data-midi-note][data-pressed="true"]')).toHaveCount(0);
     const proof = { checkedAt: new Date().toISOString(), from: new URL(page.url()).origin, to: otherOrigin.origin, songs: source.songs.length,
       records: source.settings.length, audioBytes: source.songs[0]?.audioBytes, audioHash: source.songs[0]?.audioHash, preferences: source.settings.find(item => item.key === NOTATION_KEY)?.value };

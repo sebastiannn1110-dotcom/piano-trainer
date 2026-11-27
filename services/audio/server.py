@@ -149,6 +149,8 @@ def run_child(identity, args, timeout=180):
                     raise ValueError("El modelo está incompleto o modificado. Ejecuta npm run setup:audio para repararlo.")
                 if "Modelo no instalado" in detail:
                     raise ValueError("Modelo no instalado. Ejecuta npm run setup:audio.")
+                if Path(str(args[0])).name in {"ffmpeg", "ffprobe"}:
+                    raise classify(detail, phase="inspection" if Path(str(args[0])).name == "ffprobe" else "decode", exceptionType="FFmpegError")
                 raise MediaError("INVALID_AUDIO", "No se pudo procesar el audio. Comprueba que contiene una pista reproducible; prueba WAV o un fragmento menor.")
             return stdout, stderr
         finally:
@@ -185,6 +187,12 @@ def cleanup_source(identity):
         (DATA / identity / name).unlink(missing_ok=True)
 
 
+# Only self-contained containers. Playlists/manifests cannot load file/network subresources.
+SAFE_MEDIA_FORMATS = "wav,mp3,flac,mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,aac,ogg,avi,aiff,au,asf,mpeg,mpegts,wv,ape"
+MAX_SOURCE_SECONDS = 7200
+MAX_PREPARED_SECONDS = 600
+
+
 def validate_audio(identity):
     folder = DATA / identity
     path = folder / "input"
@@ -195,30 +203,53 @@ def validate_audio(identity):
     with path.open("rb") as handle:
         magic = handle.read(256).lstrip().lower()
     if magic.startswith((b"#extm3u", b"<", b"[playlist", b"file ", b"ffconcat")):
-        raise MediaError("NOT_AUDIO", "El enlace o archivo contiene una página o lista, no audio directo.")
-    safe_formats = "wav,mp3,flac,mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,aac"
-    probe, _ = run_child(identity, [executable("ffprobe"), "-v", "error", "-protocol_whitelist", "file,pipe", "-format_whitelist", safe_formats,
+        raise MediaError("NOT_AUDIO", "La fuente contiene una página o manifiesto, no un archivo multimedia independiente. Usa un archivo local o una URL directa; no se cargarán subrecursos.")
+    probe, _ = run_child(identity, [executable("ffprobe"), "-v", "error", "-protocol_whitelist", "file,pipe", "-format_whitelist", SAFE_MEDIA_FORMATS,
                                   "-show_format", "-show_streams", "-of", "json", str(path)], timeout=30)
     info = json.loads(probe)
-    if not any(s.get("codec_type") == "audio" for s in info.get("streams", [])):
-        raise MediaError("NO_AUDIO_TRACK", "El archivo no contiene una pista de audio.")
+    tracks = [{"index": s["index"], "codec": s.get("codec_name", "desconocido"), "channels": s.get("channels", 0),
+               "sampleRate": int(s.get("sample_rate", 0)), "language": str(s.get("tags", {}).get("language", ""))[:32],
+               "title": str(s.get("tags", {}).get("title", ""))[:100], "default": bool(s.get("disposition", {}).get("default"))}
+              for s in info.get("streams", []) if s.get("codec_type") == "audio"]
+    if not tracks:
+        raise MediaError("NO_AUDIO_TRACK", "El archivo no contiene una pista de audio. Que el vídeo se vea no significa que contenga sonido.")
     probed_duration = float(info.get("format", {}).get("duration", 0))
-    if not math.isfinite(probed_duration) or probed_duration > 600.05:
-        raise MediaError("SOURCE_TOO_LONG", "El audio supera 10 minutos. Selecciona un fragmento; no se recortó silenciosamente.")
-    _, tags = run_child(identity, [ffmpeg(), "-nostdin", "-hide_banner", "-xerror", "-protocol_whitelist", "file,pipe", "-format_whitelist", safe_formats,
-                                 "-i", str(path), "-map", "0:a:0", "-t", "601", "-ac", "1", "-ar", "22050", "-threads", "2", "-y", str(folder / "audio.wav")])
+    if not math.isfinite(probed_duration) or probed_duration < .2:
+        raise MediaError("UNKNOWN_DURATION", "No se pudo verificar la duración del archivo. Exporta una copia de audio con duración conocida.")
+    if probed_duration > MAX_SOURCE_SECONDS + .05:
+        raise MediaError("SOURCE_TOO_LONG", "La fuente supera 2 horas. Exporta un fragmento local antes de subirlo; no se recortó silenciosamente.")
+    source = get(identity, "source")
+    extracted_platform = source["kind"] in {"youtube", "platform"}
+    fragment = source.get("requestedFragment")
+    inspection = {"bytes": path.stat().st_size, "format": info.get("format", {}).get("format_name"),
+                  "audioTracks": tracks, "hasVideo": any(s.get("codec_type") == "video" for s in info.get("streams", [])),
+                  "originalDuration": source.get("originalDuration", probed_duration) if extracted_platform else probed_duration,
+                  "inspectionValidated": True}
+    if not extracted_platform and not fragment and (len(tracks) > 1 or probed_duration > MAX_PREPARED_SECONDS):
+        progress_source(identity, "Elige la pista y el fragmento", status="awaiting_selection", lastCompletedStage="Archivo inspeccionado", **inspection)
+        return None
+    track_index = source.get("selectedTrackIndex", next((t["index"] for t in tracks if t["default"]), tracks[0]["index"]))
+    if track_index not in {t["index"] for t in tracks}:
+        raise MediaError("INVALID_AUDIO_TRACK", "La pista seleccionada no existe en este archivo.")
+    begin = fragment["start"] if fragment and not extracted_platform else 0
+    length = fragment["end"] - fragment["start"] if fragment else probed_duration
+    if not .2 <= length <= MAX_PREPARED_SECONDS + .05:
+        raise MediaError("INVALID_DURATION", "Selecciona un fragmento de hasta 180 segundos de esta fuente.")
+    progress_source(identity, "Extrayendo la pista de audio", lastCompletedStage="Archivo inspeccionado", **inspection)
+    run_child(identity, [ffmpeg(), "-nostdin", "-v", "error", "-xerror", "-protocol_whitelist", "file,pipe", "-format_whitelist", SAFE_MEDIA_FORMATS,
+                        "-ss", str(begin), "-i", str(path), "-map", f"0:{track_index}", "-vn", "-sn", "-dn", "-t", str(length),
+                        "-ac", "1", "-ar", "22050", "-threads", "2", "-y", str(folder / "audio.wav")])
     with wave.open(str(folder / "audio.wav")) as wav:
         duration = wav.getnframes() / wav.getframerate()
-    if not .2 <= duration <= 600:
-        raise MediaError("INVALID_DURATION", "La duración del audio debe estar entre 0,2 segundos y 10 minutos.")
-    source = get(identity, "source")
-    if fragment := source.get("requestedFragment"):
-        if abs(duration - (fragment["end"] - fragment["start"])) > .5:
-            raise MediaError("INCOMPLETE_AUDIO", "El audio obtenido no cubre el intervalo solicitado. No se aceptó la descarga parcial.", True)
-    title = re.search(r"(?im)^\s+title\s+: (.+)$", tags.decode(errors="replace"))
-    return {"duration": duration, "bytes": path.stat().st_size, "audioBytes": (folder / "audio.wav").stat().st_size,
-            "format": info.get("format", {}).get("format_name"), "localFile": f"{identity}/audio.wav",
-            "title": title.group(1).strip()[:200] if title and source["kind"] == "file" else source["title"],
+    if not .2 <= duration <= MAX_PREPARED_SECONDS + .05:
+        raise MediaError("INVALID_DURATION", "No se obtuvo una duración válida. La fuente no se aceptó como audio preparado.")
+    if abs(duration - length) > .5:
+        raise MediaError("INCOMPLETE_AUDIO", "El audio obtenido no cubre el intervalo solicitado. No se aceptó una extracción parcial.", True)
+    title = str(info.get("format", {}).get("tags", {}).get("title", ""))[:200]
+    return {**inspection, "duration": duration, "audioBytes": (folder / "audio.wav").stat().st_size,
+            "localFile": f"{identity}/audio.wav", "selectedTrackIndex": track_index,
+            "offset": source.get("offset", 0) if extracted_platform else begin,
+            "title": title if title and source["kind"] == "file" else source["title"],
             "hash": hashlib.sha256((folder / "audio.wav").read_bytes()).hexdigest()}
 
 
@@ -230,7 +261,7 @@ def prepare_source(identity):
     try:
         source = get(identity, "source")
         folder = DATA / identity
-        if source["kind"] == "youtube":
+        if source["kind"] in {"youtube", "platform"}:
             run = lambda args, timeout: run_child(identity, args, timeout)
             progress = lambda stage, **changes: progress_source(identity, stage, **changes)
             if not source.get("requestedFragment"):
@@ -244,11 +275,14 @@ def prepare_source(identity):
             progress("Validando audio", **acquired, lastCompletedStage="Audio descargado")
         elif source["kind"] == "direct":
             progress_source(identity, "Obteniendo audio", provider="direct-http")
-            download(source["url"], folder / "input", lambda: cancelled(identity))
+            if not (source.get("inspectionValidated") and (folder / "input").is_file()):
+                download(source["url"], folder / "input", lambda: cancelled(identity))
             progress_source(identity, "Validando audio", lastCompletedStage="Audio descargado")
         else:
             progress_source(identity, "Validando audio")
         verified = validate_audio(identity)
+        if verified is None:
+            return
         progress_source(identity, "Audio disponible", status="ready", **verified, lastCompletedStage="Audio validado", error=None, errorCode=None, diagnostic=None)
     except Exception as error:
         with LOCK:
@@ -272,6 +306,11 @@ def prepare_source(identity):
 
 def create_source(body):
     info = normalize_url(body["url"])
+    expected_kind = body.get("sourceType")
+    if expected_kind == "direct" and info["kind"] != "direct":
+        raise ValueError("Este enlace corresponde a una plataforma. Usa la entrada Enlace de plataforma.")
+    if expected_kind == "platform" and info["kind"] == "direct":
+        raise ValueError("Plataforma no configurada. Usa una URL directa del archivo multimedia o sube un archivo local.")
     identity = hashlib.sha256(json.dumps(info, sort_keys=True).encode()).hexdigest()
     with LOCK:
         existing = next((s for s in listing("source") if s["id"] == identity), None)
@@ -304,7 +343,13 @@ def source_action(identity, action, body):
             start, end = float(body["start"]), float(body["end"])
             if not all(math.isfinite(x) for x in (start, end)) or not 0 <= start < end <= source["originalDuration"] or end - start > 180:
                 raise MediaError("INVALID_FRAGMENT", "Elige un fragmento de hasta 180 segundos dentro de la fuente.")
-            source = update(identity, "source", requestedFragment={"start": start, "end": end})
+            changes = {"requestedFragment": {"start": start, "end": end}}
+            if source.get("audioTracks"):
+                track = body.get("trackIndex", source["audioTracks"][0]["index"])
+                if isinstance(track, bool) or not isinstance(track, int) or track not in {t["index"] for t in source["audioTracks"]}:
+                    raise MediaError("INVALID_AUDIO_TRACK", "Selecciona una pista de audio de este archivo.")
+                changes["selectedTrackIndex"] = track
+            source = update(identity, "source", **changes)
         elif action == "retry":
             if source["status"] not in {"failed", "cancelled", "interrupted"}: return source
             if source["kind"] == "file":
@@ -383,7 +428,7 @@ def create_job(body):
         raise ValueError("Configuración de motor inválida.")
     if not .1 <= config["onset_threshold"] <= .9 or not .1 <= config["frame_threshold"] <= .9 or not 50 <= config["minimum_note_length"] <= 500:
         raise ValueError("Configuración fuera de los límites permitidos.")
-    identity = hashlib.sha256(json.dumps([source["hash"], source.get("offset", 0), source.get("url") if source["kind"] == "youtube" else None, round(start, 4), round(end, 4), "basic-pitch-0.4.0", MODEL_SHA256, config], sort_keys=True).encode()).hexdigest()
+    identity = hashlib.sha256(json.dumps([source["hash"], source.get("offset", 0), source.get("url") if source["kind"] in {"youtube", "platform"} else None, round(start, 4), round(end, 4), "basic-pitch-0.4.0", MODEL_SHA256, config], sort_keys=True).encode()).hexdigest()
     with LOCK:
         existing = next((j for j in listing("job") if j["id"] == identity), None)
         if existing:
@@ -423,7 +468,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"ready": READY}, 200 if READY else 503)
                 if parts == ["health"]:
                     report = diagnose(DATA)
-                    return self.send_json({"ready": report["checks"]["transcription"]["ok"], "provider": report, "maxBytes": MAX_BYTES, "maxSourceSeconds": 600, "maxJobSeconds": 180})
+                    return self.send_json({"ready": report["checks"]["transcription"]["ok"], "provider": report, "maxBytes": MAX_BYTES, "maxSourceSeconds": MAX_SOURCE_SECONDS, "maxPreparedSeconds": MAX_PREPARED_SECONDS, "maxJobSeconds": 180})
                 if parts == ["jobs"]:
                     return self.send_json(listing("job"))
                 if parts == ["sources"]:

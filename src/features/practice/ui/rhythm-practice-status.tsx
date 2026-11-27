@@ -92,9 +92,10 @@ function phaseLabel(snapshot: RhythmPracticeSnapshot): string {
 }
 
 export function RhythmPracticeStatus({
-  controller, expectedNoteLabels,
+  controller, expectedNoteLabels, compact = false,
 }: {
   readonly controller: RhythmPracticeController;
+  readonly compact?: boolean;
   readonly expectedNoteLabels?: Readonly<Record<number, string>>;
 }) {
   const snapshot = useSyncExternalStore(
@@ -109,7 +110,7 @@ export function RhythmPracticeStatus({
 
   return (
     <section
-      className={styles.panel}
+      className={`${styles.panel} ${compact ? styles.compact : ""}`}
       aria-labelledby="rhythm-mode-title"
       data-testid="rhythm-practice-status"
       data-transport-state={snapshot.status}
@@ -160,7 +161,7 @@ export function RhythmPracticeStatus({
         {feedbackText(snapshot.lastFeedback, snapshot, noteName)}
       </p>
 
-      <div className={styles.controls} aria-label="Transporte de Ritmo">
+      <div className={styles.controls} hidden={compact} aria-label="Transporte de Ritmo">
         {snapshot.status === "idle" ? (
           <button
             type="button"
@@ -201,6 +202,7 @@ export function RhythmPracticeStatus({
         ) : null}
       </div>
 
+      <details className={styles.results} hidden={!snapshot.completed}><summary>Ver resultados de esta pasada</summary>
       <dl className={`${styles.metrics} ${styles.rhythmMetrics}`} aria-label="Puntuación separada de esta sesión">
         <div>
           <dt>Notas</dt>
@@ -267,6 +269,7 @@ export function RhythmPracticeStatus({
           </dl>
         </div>
       ) : null}
+      </details>
     </section>
   );
 }

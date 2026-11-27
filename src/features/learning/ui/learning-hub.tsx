@@ -29,6 +29,7 @@ export interface LearningHubProps {
   readonly onOpenImported: (record: ImportedScore) => void;
   readonly onFilterChange?: (showLegacy: boolean) => void;
 }
+type ProgressFilter = "any" | "new" | "started" | "complete";
 type LibraryFilter = "all" | "route" | "mine" | "favorite" | "progress" | "goals";
 const HAND_NAMES: Readonly<Record<LearningHand, string>> = { left: "Izquierda", right: "Derecha", both: "Ambas" };
 const FILTERS: readonly [LibraryFilter, string][] = [
@@ -73,8 +74,15 @@ function recommendation(state: LearningState, preferences: NoteLabelPreferences)
   const title = song?.title ?? "tu última canción";
   const goodPasses = state.history.filter(item => item.songId === last.songId && item.hand === last.hand && item.mode === last.mode && item.completed && item.totalEvents > 0 && item.completedEvents >= item.totalEvents && item.accuracy !== null && item.accuracy >= .9 && item.speedPercent === last.speedPercent && (item.range?.startMeasure ?? -1) === (last.range?.startMeasure ?? -1) && (item.range?.endMeasure ?? -1) === (last.range?.endMeasure ?? -1));
   if (goodPasses.length >= 2) return `Tienes dos pasadas completas con al menos un 90% de precisión de notas. Si te resulta cómodo, prueba ${title} un 5% más rápido; mantén una postura relajada.`;
-  if (last.errors > 0) return `Vuelve al compás ${last.measure + 1} de ${title} con ${last.hand === "both" ? "ambas manos" : `la mano ${HAND_NAMES[last.hand].toLowerCase()}`}. Repite un fragmento corto a una velocidad cómoda antes de continuar.`;
+  if (last.errors > 0) return `Tu última pasada de ${title} tuvo ${last.errors} errores. Repasa el fragmento actual con ${last.hand === "both" ? "ambas manos" : `la mano ${HAND_NAMES[last.hand].toLowerCase()}`} a una velocidad cómoda.`;
   return `Continúa ${title} desde el compás ${last.measure + 1}. Busca dos pasadas completas con buena precisión antes de subir un poco la velocidad.`;
+}
+
+function hasWholePass(state: LearningState, id: string): boolean {
+  return Object.values(state.achievements[id] ?? {}).some(item => item?.completed && !item.range && item.totalEvents > 0 && item.completedEvents >= item.totalEvents);
+}
+function hasStarted(state: LearningState, id: string): boolean {
+  return state.checkpoints[id] !== undefined || state.history.some(item => item.songId === id) || hasWholePass(state, id);
 }
 
 function HandProgress({ state, id }: { readonly state: LearningState; readonly id: string }) {
@@ -95,6 +103,13 @@ export function LearningHub({ area, onOpen, onImportTarget, onOpenImported, onFi
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<LibraryFilter>("all");
   const [query, setQuery] = useState("");
+  const [level, setLevel] = useState("all");
+  const [technique, setTechnique] = useState("all");
+  const [handFilter, setHandFilter] = useState<LearningHand | "any">("any");
+  const [progressFilter, setProgressFilter] = useState<ProgressFilter>("any");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [page, setPage] = useState(0);
+  const [openedPlans, setOpenedPlans] = useState<ReadonlySet<string>>(new Set());
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupNotice, setBackupNotice] = useState("");
   const backupInput = useRef<HTMLInputElement>(null);
@@ -159,16 +174,41 @@ export function LearningHub({ area, onOpen, onImportTarget, onOpenImported, onFi
   const search = searchText(query.trim());
   function matches(id: string, title: string, kind: "route" | "mine" | "goals") {
     if (search && !searchText(title).includes(search)) return false;
-    if (filter === "all") return true;
+    if (favoritesOnly && !state.favorites.includes(id)) return false;
+    if (progressFilter === "new" && hasStarted(state, id)) return false;
+    if (progressFilter === "started" && (!hasStarted(state, id) || hasWholePass(state, id))) return false;
+    if (progressFilter === "complete" && !hasWholePass(state, id)) return false;
+    if (area === "learn" || filter === "all") return true;
     if (filter === "favorite") return state.favorites.includes(id);
     if (filter === "progress") return state.checkpoints[id] !== undefined;
     return filter === kind;
   }
-  const songs = LEARNING_SONGS.filter(song => area === "learn" || matches(song.id, song.title, "route"));
-  const personalSongs = area === "library" ? imported.filter(song => song.id !== PERSONAL_TARGET_ID && matches(song.id, song.title, "mine")) : [];
+  const techniques = [...new Set(LEARNING_SONGS.flatMap(song => song.techniques))].sort((a, b) => a.localeCompare(b, "es"));
+  const songs = LEARNING_SONGS.filter(song => matches(song.id, [song.id, song.title, song.composer, song.objective, song.newTechnique, ...song.techniques].join(" "), "route")
+    && (level === "all" || song.level === Number(level))
+    && (technique === "all" || song.techniques.includes(technique))
+    && (handFilter === "any" || (handFilter === "both" ? song.hands.includes("left") && song.hands.includes("right") : song.hands.includes(handFilter))));
+  const pageCount = Math.max(1, Math.ceil(songs.length / 20));
+  const currentPage = Math.min(page, pageCount - 1);
+  const visibleSongs = songs.slice(currentPage * 20, (currentPage + 1) * 20);
+  const nextSong = LEARNING_SONGS.find(song => song.order > (lastSong?.order ?? 0)) ?? LEARNING_SONGS[0]!;
+  const reviewMinutes = Math.max(1, Math.round(state.sessionMinutes * .2));
+  const focusedMinutes = state.sessionMinutes - reviewMinutes * 2;
+  const hasRouteFilters = level !== "all" || technique !== "all" || handFilter !== "any";
+  function resetFilters() { setPage(0); setQuery(""); setLevel("all"); setTechnique("all"); setHandFilter("any"); setProgressFilter("any"); setFavoritesOnly(false); setFilter("all"); }
+  function practiceHand(song: LearningSong): LearningHand {
+    return handFilter !== "any" ? handFilter : song.hands.length === 1 ? song.hands[0]! : "both";
+  }
+  function reviewFragment() {
+    if (!lastSong || !state.last) return;
+    const checkpoint = state.last;
+    onOpen(lastSong.id, { hand: checkpoint.hand, startMeasure: checkpoint.range?.startMeasure ?? checkpoint.measure,
+      endMeasure: checkpoint.range?.endMeasure ?? Math.min(lastSong.measureCount - 1, checkpoint.measure + 3), speedPercent: checkpoint.speedPercent });
+  }
+  const personalSongs = area === "library" && !hasRouteFilters ? imported.filter(song => song.id !== PERSONAL_TARGET_ID && matches(song.id, song.title, "mine")) : [];
   const target = imported.find(song => song.id === PERSONAL_TARGET_ID);
-  const showTarget = area === "library" && matches(PERSONAL_TARGET_ID, PERSONAL_TARGET_TITLE, "goals");
-  const startedCount = LEARNING_SONGS.filter(song => state.checkpoints[song.id] !== undefined).length;
+  const showTarget = area === "library" && !hasRouteFilters && matches(PERSONAL_TARGET_ID, PERSONAL_TARGET_TITLE, "goals");
+  const startedCount = LEARNING_SONGS.filter(song => hasStarted(state, song.id)).length;
 
   function favoriteButton(id: string, title: string) {
     const selected = state.favorites.includes(id);
@@ -177,35 +217,49 @@ export function LearningHub({ area, onOpen, onImportTarget, onOpenImported, onFi
   function songCard(song: LearningSong) {
     const progress = progressFor(state, song.id);
     return <article className={styles.songCard} key={song.id} data-testid="learning-song-card" data-song-id={song.id} data-learning-song={song.id}>
-      <div className={styles.cardTop}><span className={styles.level}>Nivel {song.level}</span><span className={styles.duration}>{duration(song.durationSeconds)} aprox.</span>{favoriteButton(song.id, song.title)}</div>
+      <div className={styles.cardTop}><span className={styles.level}>N.º {song.order} · Nivel {song.level}</span><span className={styles.duration}>{duration(song.durationSeconds)} aprox.</span>{favoriteButton(song.id, song.title)}</div>
       <h3>{song.title}</h3><p className={styles.composer}>{song.composer}</p>
-      <p className={styles.objective}>{formatInstructionNotes(song.objective, preferences)}</p>
+      <p className={styles.objective}>{formatInstructionNotes(song.objective, preferences)}</p><p className={styles.technique}><strong>Practicarás:</strong> {formatInstructionNotes(song.newTechnique, preferences)}</p>
       <p className={styles.progressLabel}>Mejor avance en una pasada de notas</p>
       <div className={styles.progressTrack} role="progressbar" aria-label={`Mejor avance en una pasada de ${song.title}; consulta la mano y el fragmento debajo`} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${progress}%` }} /></div>
       <HandProgress state={state} id={song.id} />
-      <div className={styles.cardActions}><button className={styles.primary} type="button" onClick={() => onOpen(song.id, { hand: "both" })}>Practicar</button><button type="button" onClick={() => onOpen(song.id, { hand: "both", listen: true })}>Escuchar</button><span>{state.checkpoints[song.id] ? "En práctica" : "Por descubrir"}</span></div>
-      <details className={styles.plan}><summary>Plan y detalles de la pieza</summary>
-        <p>{formatInstructionNotes(song.edition, preferences)}</p>
+      <div className={styles.cardActions}><button className={styles.primary} type="button" onClick={() => onOpen(song.id, { hand: practiceHand(song) })}>Practicar</button><button type="button" onClick={() => onOpen(song.id, { hand: practiceHand(song), listen: true })}>Escuchar</button><span>{hasWholePass(state, song.id) ? "Pasada completa" : hasStarted(state, song.id) ? "En práctica" : "Por descubrir"}</span></div>
+      <details className={styles.plan} onToggle={event => { const open = event.currentTarget.open; setOpenedPlans(current => { if (current.has(song.id) === open) return current; const next = new Set(current); if (open) next.add(song.id); else next.delete(song.id); return next; }); }}><summary>Plan y detalles de la pieza</summary>{openedPlans.has(song.id) ? <>
+        <p>{formatInstructionNotes(song.edition, preferences)}</p><p><strong>Por qué aparece aquí:</strong> {formatInstructionNotes(song.progressionReason, preferences)}</p>{song.prerequisites.length ? <p><strong>Para prepararte:</strong> {formatInstructionNotes(song.prerequisites.join(" · "), preferences)}. Son orientaciones, nunca requisitos de acceso.</p> : null}
         <dl className={styles.songFacts}><div><dt>Compás y tonalidad</dt><dd>{song.meter} · {formatInstructionNotes(song.key, preferences)}</dd></div><div><dt>Tempo inicial / objetivo</dt><dd>{song.startTempo} / {song.targetTempo} · {song.beatUnit} por minuto</dd></div><div><dt>Primeras notas</dt><dd>Derecha: {formatInstructionNotes(song.firstNotes.right, preferences)}<br />Izquierda: {formatInstructionNotes(song.firstNotes.left, preferences)}</dd></div></dl>
         <p className={styles.planHint}>Abre un paso para practicar directamente esa mano y ese fragmento. Puedes repetirlo las veces que necesites.</p>
-        <ol className={styles.steps}>{song.steps.map(step => <li key={step.id}><button type="button" onClick={() => onOpen(song.id, { hand: step.hand, startMeasure: step.startMeasure, endMeasure: step.endMeasure, speedPercent: step.speedPercent, listen: step.action === "listen" })}>{step.label}</button></li>)}</ol>
+        <ol className={styles.steps}>{song.steps.map(step => <li key={step.id}><button type="button" onClick={() => onOpen(song.id, { hand: step.hand, startMeasure: step.startMeasure, endMeasure: step.endMeasure, speedPercent: step.speedPercent, listen: step.action === "listen" })}>{formatInstructionNotes(step.label, preferences)}</button></li>)}</ol>
         <p className={styles.provenance}>{song.license}</p>
-        {song.provenance.length > 0 ? <ul className={styles.sources}>{song.provenance.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></li>)}</ul> : null}
+        {song.provenance.length > 0 ? <ul className={styles.sources}>{song.provenance.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label}</a></li>)}</ul> : null}</> : null}
       </details>
     </article>;
   }
 
   return <section className={styles.hub} aria-label={area === "learn" ? "Ruta de aprendizaje" : "Biblioteca de canciones"}>
-    <header className={styles.header}><div><p className={styles.eyebrow}>{area === "learn" ? "TU TIEMPO AL PIANO" : "TU MÚSICA, A MANO"}</p><h1>{area === "learn" ? "Aprender, compás a compás." : "Biblioteca"}</h1><p>{area === "learn" ? "Diez piezas para empezar con calma. Elige, escucha y toca." : "Encuentra una canción y vuelve a disfrutar del piano."}</p></div><span className={styles.collectionCount}>{area === "learn" ? `${startedCount} de 10 empezadas` : `${LEARNING_SONGS.length + imported.filter(song => song.id !== PERSONAL_TARGET_ID).length} partituras y un objetivo`}</span></header>
+    <header className={styles.header}><div><p className={styles.eyebrow}>{area === "learn" ? "TU TIEMPO AL PIANO" : "TU MÚSICA, A MANO"}</p><h1>{area === "learn" ? "Aprender, compás a compás." : "Biblioteca"}</h1><p>{area === "learn" ? `${LEARNING_SONGS.length} piezas en diez bloques. Encuentra tu siguiente paso y toca a tu ritmo.` : "Encuentra una canción y vuelve a disfrutar del piano."}</p></div><span className={styles.collectionCount}>{area === "learn" ? `${startedCount} de ${LEARNING_SONGS.length} empezadas` : `${LEARNING_SONGS.length + imported.filter(song => song.id !== PERSONAL_TARGET_ID).length} partituras y un objetivo`}</span></header>
     {error ? <p className={styles.error} role="alert">{error}</p> : null}
     {loading ? <p className={styles.loading} role="status">Recuperando tu última práctica…</p> : null}
     {area === "learn" ? <>
-      <section className={styles.continueCard} aria-label="Continuar donde iba"><div><p className={styles.eyebrow}>{state.last ? "CONTINUAR DONDE IBA" : "TU PRIMERA CANCIÓN"}</p><h2>{continuationTitle}</h2><p>{state.last && (lastSong || lastImported) ? checkpointLabel(state.last) : "Do, Re, Mi, Fa y Sol. Una pregunta y una respuesta entre tus manos."}</p><button className={styles.primary} type="button" onClick={continuePractice}>{state.last && (lastSong || lastImported) ? "Continuar donde iba" : "Empezar a tocar"}</button></div><div className={styles.sessionPlan}><label>Tiempo para hoy<select aria-label="Duración de mi sesión" value={state.sessionMinutes} onChange={event => void changeMinutes(Number(event.target.value))}>{[5, 10, 15, 18, 20, 25, 30, 45, 60].map(minutes => <option key={minutes} value={minutes}>{minutes} minutos</option>)}</select></label><p>Escucha y localiza · practica cada mano · une un fragmento · termina con una pasada tranquila.</p><small>15–20 minutos es una propuesta; ajusta la sesión a tu energía.</small></div></section>
-      <p className={styles.recommendation}><strong>En tu próxima práctica:</strong> {recommendation(state, preferences)}</p>
+      <section className={styles.continueCard} aria-label="Continuar donde iba"><div><p className={styles.eyebrow}>{state.last ? "CONTINUAR DONDE IBA" : "TU PRIMERA CANCIÓN"}</p><h2>{continuationTitle}</h2><p>{state.last && (lastSong || lastImported) ? checkpointLabel(state.last) : formatInstructionNotes("Do, Re, Mi, Fa y Sol. Una pregunta y una respuesta entre tus manos.", preferences)}</p><button className={styles.primary} type="button" onClick={continuePractice}>{state.last && (lastSong || lastImported) ? "Continuar donde iba" : "Empezar a tocar"}</button></div><div className={styles.sessionPlan}><label>Tiempo para hoy<select aria-label="Duración de mi sesión" value={state.sessionMinutes} onChange={event => void changeMinutes(Number(event.target.value))}>{[5, 10, 15, 18, 20, 25, 30, 45, 60].map(minutes => <option key={minutes} value={minutes}>{minutes} minutos</option>)}</select></label><p>{reviewMinutes} min para escuchar y localizar · {focusedMinutes} min con cada mano y un fragmento · {reviewMinutes} min para una pasada tranquila.</p><small>15–20 minutos es una propuesta; ajusta la sesión a tu energía.</small></div></section>
+      <div className={styles.recommendation}><p><strong>En tu próxima práctica:</strong> {recommendation(state, preferences)}</p>{lastSong && state.last ? <button type="button" onClick={reviewFragment}>Repasar el fragmento actual</button> : null}</div>
+      {lastSong ? <section className={styles.nextSong} aria-label="Siguiente pieza sugerida"><div><p className={styles.eyebrow}>{lastSong ? "PARA EXPLORAR DESPUÉS" : "PRIMER PASO SUGERIDO"}</p><h2>{nextSong.title}</h2><p>{formatInstructionNotes(nextSong.progressionReason, preferences)}</p></div><button type="button" onClick={() => onOpen(nextSong.id, { hand: nextSong.hands.length === 1 ? nextSong.hands[0]! : "both" })}>Probar esta pieza</button></section> : null}
       <div className={styles.collectionHeading}><h2>{LEARNING_COLLECTION_TITLE}</h2><button type="button" onClick={() => onOpen(lastSong?.id ?? LEARNING_SONGS[0]!.id, { hand: "both" })}>Práctica libre</button></div>
       <p className={styles.routeNote}>Los niveles describen estos arreglos. Todas las piezas están disponibles, sin desbloqueos ni plazos.</p>
-    </> : <div className={styles.libraryTools}><label className={styles.search}>Buscar canción<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Título de la canción" /></label><nav className={styles.filters} aria-label="Filtrar biblioteca">{FILTERS.map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</nav></div>}
-    <div className={styles.songGrid}>{songs.map(songCard)}
+    </> : null}
+    <section className={styles.libraryTools} aria-label="Encontrar una canción">
+      {area === "library" ? <nav className={styles.filters} aria-label="Filtrar biblioteca">{FILTERS.map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value} onClick={() => { setFilter(value); setPage(0); }}>{label}</button>)}</nav> : null}
+      <label className={styles.search}>Buscar canción<input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} placeholder="Título, autor o técnica" /></label>
+      <div className={styles.catalogFilters}>
+        <label>Nivel del recorrido<select value={level} onChange={event => { setLevel(event.target.value); setPage(0); }}><option value="all">Todos los niveles</option>{Array.from({ length: 10 }, (_, i) => <option key={i + 1} value={i + 1}>Bloque {i + 1} · nivel {i + 1}</option>)}</select></label>
+        <label>Técnica<select value={technique} onChange={event => { setTechnique(event.target.value); setPage(0); }}><option value="all">Todas las técnicas</option>{techniques.map(item => <option key={item} value={item}>{formatInstructionNotes(item, preferences)}</option>)}</select></label>
+        <label>Mano para practicar<select value={handFilter} onChange={event => { setHandFilter(event.target.value as LearningHand | "any"); setPage(0); }}><option value="any">Cualquier mano</option><option value="right">Derecha</option><option value="left">Izquierda</option><option value="both">Ambas</option></select></label>
+        <label>Avance<select value={progressFilter} onChange={event => { setProgressFilter(event.target.value as ProgressFilter); setPage(0); }}><option value="any">Cualquier progreso</option><option value="new">Por empezar</option><option value="started">En práctica</option><option value="complete">Con una pasada completa</option></select></label>
+      </div>
+      <div className={styles.filterFoot}><label><input type="checkbox" checked={favoritesOnly} onChange={event => { setFavoritesOnly(event.target.checked); setPage(0); }} />Solo favoritas</label><span role="status">{songs.length} de {LEARNING_SONGS.length} piezas de la ruta</span><button type="button" onClick={resetFilters}>Restablecer filtros</button></div>
+      {hasRouteFilters && area === "library" ? <p className={styles.filterHelp}>Nivel, técnica y mano filtran la ruta incluida. Restablece los filtros para ver también tus partituras personales.</p> : null}
+    </section>
+    {pageCount > 1 ? <nav className={styles.pagination} aria-label="Páginas del recorrido"><button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Anterior</button><span>Página {currentPage + 1} de {pageCount} · piezas {currentPage * 20 + 1}–{Math.min((currentPage + 1) * 20, songs.length)}</span><button type="button" disabled={currentPage === pageCount - 1} onClick={() => setPage(currentPage + 1)}>Siguiente</button></nav> : null}
+    <div className={styles.songGrid}>{visibleSongs.map(songCard)}
       {personalSongs.map(song => <article className={styles.songCard} key={song.id} data-imported-song={song.id}><div className={styles.cardTop}><span className={styles.level}>Mi partitura</span><span className={styles.duration}>{duration(song.durationSeconds)} aprox.</span>{favoriteButton(song.id, song.title)}</div><h3>{song.title}</h3><p className={styles.objective}>{song.pendingReview ? "Pendiente de revisar las notas y la asignación de manos." : "Partitura importada y revisada. Elige la mano y practica a tu ritmo."}</p><p className={styles.composer}>{song.measureCount} compases · {song.noteCount} notas · nivel sin evaluar</p><HandProgress state={state} id={song.id} /><div className={styles.cardActions}><button type="button" className={styles.primary} onClick={() => onOpenImported(song)}>{song.pendingReview ? "Revisar partitura" : "Practicar"}</button></div><details className={styles.plan}><summary>Procedencia</summary><p>{song.sourceName}</p><p>{song.provenance ?? "Archivo aportado por ti. Conserva la información de su edición y permiso de uso."}</p>{song.versions.length > 0 ? <p>Se conservan {song.versions.length} versiones anteriores en la biblioteca local.</p> : null}</details></article>)}
       {showTarget ? <article className={`${styles.songCard} ${styles.targetCard}`} data-testid="personal-target-card"><div className={styles.cardTop}><span className={styles.level}>Objetivo personal</span>{favoriteButton(PERSONAL_TARGET_ID, PERSONAL_TARGET_TITLE)}</div><h3>{PERSONAL_TARGET_TITLE}</h3><p className={styles.objective}>{target ? target.pendingReview ? "Pendiente de revisar tu partitura" : "Tu partitura está importada y revisada" : "Pendiente de importar tu partitura"}</p><p className={styles.composer}>Fuera de la ruta inicial · dificultad y duración según tu edición.</p>{!target && targetMatches.length > 0 ? <div className={styles.existingTarget}><p>Hay {targetMatches.length === 1 ? "una coincidencia" : `${targetMatches.length} coincidencias`} en tus transcripciones: {targetMatches.map(song => `${song.title} (${song.status === "pending" ? "pendiente de revisión" : "revisada o en práctica"})`).join("; ")}. Revisa su origen y notas antes de asociarla a este objetivo.</p><button type="button" onClick={openLegacyLibrary}>Revisar en mis canciones</button></div> : null}{target ? <HandProgress state={state} id={target.id} /> : null}<div className={styles.cardActions}><button type="button" className={styles.primary} onClick={() => target ? onOpenImported(target) : onImportTarget()}>{target ? target.pendingReview ? "Revisar mi partitura" : "Practicar" : "Importar mi partitura"}</button>{target ? <button type="button" onClick={onImportTarget}>Importar otra versión</button> : null}</div><details className={styles.plan}><summary>Sobre este objetivo</summary><p>Importa una partitura que puedas utilizar. MusicXML conserva las notas; un PDF necesita reconocimiento y revisión antes de practicar.</p><p>La ruta prepara habilidades generales. La dificultad de esta obra depende del arreglo que aportes.</p><a href="https://www.halleonard.com/search/composer/223447/justin-hurwitz" target="_blank" rel="noreferrer">Consultar la referencia editorial de Justin Hurwitz</a><p className={styles.provenance}>Una edición impresa o para lectura en línea no implica que incluya una descarga MusicXML.</p></details></article> : null}
     </div>

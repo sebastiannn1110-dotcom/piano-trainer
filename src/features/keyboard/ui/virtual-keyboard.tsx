@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useId,
   useState,
   type CSSProperties,
   useSyncExternalStore,
@@ -29,6 +30,16 @@ export interface VirtualKeyboardProps {
   readonly expectedNoteLabels?: Readonly<Record<number, string>> | undefined;
   readonly geometryStore?: KeyboardGeometryStore;
   readonly attachedCascade?: boolean;
+  readonly rangeMode?: "full" | "song";
+  readonly onRangeModeChange?: (range: "full" | "song") => void;
+  readonly scale?: number;
+  readonly keyHeight?: number;
+  readonly compact?: boolean;
+  readonly label?: string;
+  /** Presentation-only scoping; never modifies the shared evaluator/store. */
+  readonly noteScope?: readonly number[] | undefined;
+  readonly expectedDisplayNotes?: readonly number[] | undefined;
+
 }
 
 function songWindow(songRange: readonly [number, number] | undefined) {
@@ -63,13 +74,36 @@ function revealNoteIfNeeded(scroll: HTMLDivElement, noteNumber: number): void {
   );
 }
 
+/** Keep all notes of a playable visible chord together, not only its bass. */
+function revealExpectedNotes(scroll: HTMLDivElement, notes: readonly number[]): void {
+  const boxes = notes.map(note => scroll.querySelector<HTMLElement>(`[data-midi-note='${note}']`)?.getBoundingClientRect()).filter(box => box !== undefined);
+  if (!boxes.length) return;
+  const left = Math.min(...boxes.map(box => box.left));
+  const right = Math.max(...boxes.map(box => box.right));
+  const viewport = scroll.getBoundingClientRect();
+  const inset = 4;
+  if (right - left <= viewport.width - inset * 2) {
+    if (left < viewport.left + inset) scroll.scrollLeft += left - viewport.left - inset;
+    else if (right > viewport.right - inset) scroll.scrollLeft += right - viewport.right + inset;
+  } else if (notes[0] !== undefined) {
+    // Extremely wide chords retain legible keys and the shared textual target.
+    revealNoteIfNeeded(scroll, notes[0]);
+  }
+}
+
 function KeyboardSummary({
   store,
   scrollRef,
   expectedNoteLabels,
+  summaryId,
+  noteScope,
+  expectedDisplayNotes,
 }: {
   readonly store: VirtualKeyboardStore;
   readonly scrollRef: RefObject<HTMLDivElement | null>;
+  readonly summaryId: string;
+  readonly noteScope?: readonly number[] | undefined;
+  readonly expectedDisplayNotes?: readonly number[] | undefined;
   readonly expectedNoteLabels?: Readonly<Record<number, string>> | undefined;
 }) {
   const naming = useNotationPreferences();
@@ -79,7 +113,10 @@ function KeyboardSummary({
     store.getSummarySnapshot,
     store.getServerSummarySnapshot,
   );
-  const firstExpectedNote = summary.expectedNotes[0] ?? null;
+  const expectedNotes = expectedDisplayNotes ?? summary.expectedNotes;
+  const expectedKey = expectedNotes.join(",");
+  const stableExpectedNotes = useMemo(() => expectedKey ? expectedKey.split(",").map(Number) : [], [expectedKey]);
+  const firstExpectedNote = stableExpectedNotes[0] ?? null;
 
   useEffect(() => {
     const scroll = scrollRef.current;
@@ -89,7 +126,7 @@ function KeyboardSummary({
       (summary.pressedNotes.includes(lastActiveNote) ||
         summary.sustainedNotes.includes(lastActiveNote) ||
         summary.incorrectNotes.includes(lastActiveNote));
-    if (scroll === null || lastActiveNote === null || !noteIsStillActive) {
+    if (scroll === null || lastActiveNote === null || !noteIsStillActive || (noteScope && !noteScope.includes(lastActiveNote))) {
       return;
     }
 
@@ -97,7 +134,7 @@ function KeyboardSummary({
       revealNoteIfNeeded(scroll, lastActiveNote);
     });
     return () => cancelAnimationFrame(frame);
-  }, [scrollRef, summary.lastActiveNote, summary.pressedNotes, summary.sustainedNotes, summary.incorrectNotes]);
+  }, [scrollRef, noteScope, summary.lastActiveNote, summary.pressedNotes, summary.sustainedNotes, summary.incorrectNotes]);
 
   useEffect(() => {
     const scroll = scrollRef.current;
@@ -106,10 +143,10 @@ function KeyboardSummary({
     }
 
     const frame = requestAnimationFrame(() => {
-      revealNoteIfNeeded(scroll, firstExpectedNote);
+      revealExpectedNotes(scroll, stableExpectedNotes);
     });
     return () => cancelAnimationFrame(frame);
-  }, [firstExpectedNote, scrollRef]);
+  }, [firstExpectedNote, stableExpectedNotes, scrollRef]);
 
   useEffect(() => {
     let frame: number | null = null;
@@ -128,10 +165,8 @@ function KeyboardSummary({
           lastActiveNote !== null &&
           (summary.pressedNotes.includes(lastActiveNote) ||
             summary.sustainedNotes.includes(lastActiveNote));
-        revealNoteIfNeeded(
-          scroll,
-          firstExpectedNote ?? (noteIsStillActive ? lastActiveNote : 60),
-        );
+        if (stableExpectedNotes.length) revealExpectedNotes(scroll, stableExpectedNotes);
+        else revealNoteIfNeeded(scroll, noteIsStillActive && (!noteScope || noteScope.includes(lastActiveNote!)) ? lastActiveNote! : noteScope?.[0] ?? 60);
       });
     };
     window.addEventListener("resize", handleResize);
@@ -143,7 +178,8 @@ function KeyboardSummary({
     };
   }, [
     scrollRef,
-    firstExpectedNote,
+    stableExpectedNotes,
+    noteScope,
     summary.lastActiveNote,
     summary.pressedNotes,
     summary.sustainedNotes,
@@ -153,10 +189,10 @@ function KeyboardSummary({
     summary.pressedNoteNames.length > 0 || summary.sustainedNoteNames.length > 0;
 
   return (
-    <p className={styles.summary} id="virtual-keyboard-summary">
-      {summary.expectedNoteNames.length > 0 ? (
+    <p className={styles.summary} id={summaryId}>
+      {expectedNotes.length > 0 ? (
         <span data-testid="expected-note-summary">
-          <strong>Esperadas:</strong> {summary.expectedNotes.map((note, index) => formatWrittenNote(expectedNoteLabels?.[note] ?? summary.expectedNoteNames[index] ?? "", naming)).join(", ")}.
+          <strong>Esperadas:</strong> {expectedNotes.map(note => expectedNoteLabels?.[note] ? formatWrittenNote(expectedNoteLabels[note]!, naming) : formatMidiNote(note, naming)).join(", ")}.
         </span>
       ) : null}{" "}
       {!summary.connected ? (
@@ -200,13 +236,30 @@ function VirtualKeyboardComponent({
   expectedNoteLabels,
   geometryStore,
   attachedCascade = false,
+  rangeMode: controlledRange,
+  onRangeModeChange,
+  scale = 1,
+  keyHeight,
+  compact = false,
+  label = "Teclado virtual",
+  noteScope,
+  expectedDisplayNotes,
 }: VirtualKeyboardProps) {
   const naming = useNotationPreferences();
   const ownedStore = useMemo(() => new VirtualKeyboardStore(controller), [controller]);
   const store = injectedStore ?? ownedStore;
   const scrollRef = useRef<HTMLDivElement>(null);
   const bedRef = useRef<HTMLDivElement>(null);
-  const [rangeMode, setRangeMode] = useState<"full" | "song">("full");
+  const latestDisplayNotes = useRef(expectedDisplayNotes);
+  useEffect(() => { latestDisplayNotes.current = expectedDisplayNotes; }, [expectedDisplayNotes]);
+  const [localRange, setLocalRange] = useState<"full" | "song">("full");
+  const rangeMode = controlledRange ?? localRange;
+  const setRangeMode = (range: "full" | "song") => { setLocalRange(range); onRangeModeChange?.(range); };
+  const id = useId();
+  const titleId = `${id}-title`;
+  const summaryId = `${id}-summary`;
+  const rangeId = `${id}-range`;
+  const boundedScale = Math.max(.75, Math.min(1.5, scale));
   const rangeWindow = songWindow(songRange);
   const windowCenter = rangeWindow.centerPercent;
   const windowWidth = rangeWindow.widthPercent;
@@ -216,7 +269,7 @@ function VirtualKeyboardComponent({
     const bed = bedRef.current;
     if (!geometryStore || !scroll || !bed) return;
     return observeKeyboardGeometry(geometryStore, scroll, bed);
-  }, [geometryStore, attachedCascade, rangeMode, windowWidth]);
+  }, [geometryStore, attachedCascade, rangeMode, windowWidth, boundedScale]);
 
   useEffect(() => {
     if (injectedStore !== undefined) {
@@ -243,18 +296,38 @@ function VirtualKeyboardComponent({
 
   useEffect(() => {
     const scroll = scrollRef.current;
-    if (scroll === null) return;
-    const frame = requestAnimationFrame(() => {
-      const bed = scroll.querySelector<HTMLElement>("[data-testid='virtual-keyboard']");
-      if (bed === null) return;
-      const expectedMidi = store.getSummarySnapshot().expectedNotes[0];
+    const bed = bedRef.current;
+    if (scroll === null || bed === null) return;
+    let frame: number | null = null;
+    let previousWidth = 0, previousBedWidth = 0;
+    const realign = () => {
+      frame = null;
+      const viewportWidth = scroll.clientWidth, bedWidth = bed.clientWidth;
+      if (viewportWidth === previousWidth && bedWidth === previousBedWidth) return;
+      const oldCenter = previousBedWidth ? (scroll.scrollLeft + previousWidth / 2) / previousBedWidth : .46;
+      const expectedMidi = latestDisplayNotes.current === undefined ? store.getSummarySnapshot().expectedNotes[0] : latestDisplayNotes.current[0];
       const expectedKey = NPK10_PIANO_KEYS.find(key => key.midiNote === expectedMidi);
-      const targetPercent = rangeMode === "song" ? windowCenter
-        : expectedKey ? expectedKey.leftPercent + expectedKey.widthPercent / 2 : 46;
-      scroll.scrollLeft = Math.max(0, bed.offsetWidth * targetPercent / 100 - scroll.clientWidth / 2);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [rangeMode, windowCenter, windowWidth, attachedCascade, store]);
+      const initialCenter = expectedKey ? (expectedKey.leftPercent + expectedKey.widthPercent / 2) / 100 : .46;
+      const center = rangeMode === "song" ? windowCenter / 100 : previousBedWidth ? oldCenter : initialCenter;
+      scroll.scrollLeft = Math.max(0, bedWidth * center - viewportWidth / 2);
+      previousWidth = viewportWidth; previousBedWidth = bedWidth;
+      const snapshot = store.getSummarySnapshot();
+      const targets = latestDisplayNotes.current ?? snapshot.expectedNotes;
+      if (targets.length) revealExpectedNotes(scroll, targets);
+      else if (snapshot.lastActiveNote !== null &&
+          (!noteScope || noteScope.includes(snapshot.lastActiveNote)) &&
+          (snapshot.pressedNotes.includes(snapshot.lastActiveNote) ||
+            snapshot.sustainedNotes.includes(snapshot.lastActiveNote) ||
+            snapshot.incorrectNotes.includes(snapshot.lastActiveNote))) {
+        revealNoteIfNeeded(scroll, snapshot.lastActiveNote);
+      }
+    };
+    const schedule = () => { if (frame === null) frame = requestAnimationFrame(realign); };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    observer?.observe(scroll); observer?.observe(bed);
+    schedule();
+    return () => { observer?.disconnect(); if (frame !== null) cancelAnimationFrame(frame); };
+  }, [rangeMode, windowCenter, windowWidth, attachedCascade, store, boundedScale, noteScope]);
 
   function pan(direction: number) {
     const scroll = scrollRef.current;
@@ -263,16 +336,18 @@ function VirtualKeyboardComponent({
 
   return (
     <section
-      className={`${styles.keyboardPanel} ${attachedCascade ? styles.attachedCascade : ""}`}
+      className={`${styles.keyboardPanel} ${attachedCascade ? styles.attachedCascade : ""} ${compact ? styles.compact : ""}`}
+      style={{ ...(keyHeight === undefined ? {} : { "--keyboard-height": `${keyHeight}px` }), "--keyboard-min-width": `${1118 * boundedScale}px` } as CSSProperties}
       data-testid="virtual-keyboard-panel"
-      aria-labelledby="virtual-keyboard-title"
-      aria-describedby="virtual-keyboard-summary"
+      aria-labelledby={compact ? undefined : titleId}
+      aria-label={compact ? label : undefined}
+      aria-describedby={summaryId}
     >
-      <div className={styles.heading}>
-        <h2 id="virtual-keyboard-title">Teclado virtual</h2>
+      <div className={styles.heading} inert={compact} aria-hidden={compact}>
+        <h2 id={titleId}>{label}</h2>
         <div className={styles.rangeControls}>
-          <label className="sr-only" htmlFor="keyboard-range">Registro del teclado</label>
-          <select id="keyboard-range" value={rangeMode} onChange={event => setRangeMode(event.target.value as "full" | "song")}>
+          <label className="sr-only" htmlFor={rangeId}>Registro del teclado</label>
+          <select id={rangeId} value={rangeMode} onChange={event => setRangeMode(event.target.value as "full" | "song")}>
             <option value="full">88 teclas · {formatMidiNote(21, naming)}–{formatMidiNote(108, naming)}</option>
             <option value="song">Registro de la canción</option>
           </select>
@@ -312,26 +387,26 @@ function VirtualKeyboardComponent({
           </span>
         </div>
       </div>
-      <KeyboardSummary store={store} scrollRef={scrollRef} expectedNoteLabels={expectedNoteLabels} />
+      <KeyboardSummary store={store} scrollRef={scrollRef} expectedNoteLabels={expectedNoteLabels} summaryId={summaryId} noteScope={noteScope} expectedDisplayNotes={expectedDisplayNotes} />
 
       <div
         ref={scrollRef}
         className={styles.scroll}
         data-testid="virtual-keyboard-scroll"
         role="region"
-        aria-label="Teclado virtual desplazable"
+        aria-label={`${label} desplazable`}
         tabIndex={0}
       >
         <div
           ref={bedRef}
           className={styles.bed}
-          style={{ "--keyboard-width": rangeMode === "song" ? `${windowWidth}%` : "100%" } as CSSProperties}
+          style={{ "--keyboard-width": `${(rangeMode === "song" ? windowWidth : 100) * boundedScale}%` } as CSSProperties}
           data-testid="virtual-keyboard"
           role="group"
           aria-label={`Teclado virtual de 88 teclas, desde ${formatMidiNote(21, naming)} hasta ${formatMidiNote(108, naming)}`}
         >
           {NPK10_PIANO_KEYS.map((descriptor) => (
-            <PianoKey key={descriptor.midiNote} descriptor={descriptor} store={store} expectedLabel={expectedNoteLabels?.[descriptor.midiNote]} />
+            <PianoKey key={descriptor.midiNote} descriptor={descriptor} store={store} expectedLabel={expectedNoteLabels?.[descriptor.midiNote]} expectedVisible={expectedDisplayNotes === undefined || expectedDisplayNotes.includes(descriptor.midiNote)} />
           ))}
         </div>
       </div>

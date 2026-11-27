@@ -11,6 +11,7 @@ interface PianoKeyProps {
   readonly descriptor: PianoKeyDescriptor;
   readonly store: VirtualKeyboardStore;
   readonly expectedLabel?: string | undefined;
+  readonly expectedVisible?: boolean;
 }
 
 function keyPosition(descriptor: PianoKeyDescriptor): CSSProperties {
@@ -54,7 +55,7 @@ function feedbackAccessibleName(
   return `${formatFeedbackNote(expectedLabel ?? descriptor.noteName, preferences)}, nota ${evaluation}`;
 }
 
-function PianoKeyComponent({ descriptor, store, expectedLabel }: PianoKeyProps) {
+function PianoKeyComponent({ descriptor, store, expectedLabel, expectedVisible = true }: PianoKeyProps) {
   const preferences = useNotationPreferences();
   const subscribe = useCallback(
     (listener: () => void) => store.subscribeKey(descriptor.midiNote, listener),
@@ -69,6 +70,7 @@ function PianoKeyComponent({ descriptor, store, expectedLabel }: PianoKeyProps) 
     [descriptor.midiNote, store],
   );
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const isExpected = snapshot.expected && expectedVisible;
   const showRestingLabel =
     descriptor.pitchClass === "C" ||
     descriptor.midiNote === 21 ||
@@ -76,7 +78,7 @@ function PianoKeyComponent({ descriptor, store, expectedLabel }: PianoKeyProps) 
   const marker = stateMarker(
     snapshot.physical,
     snapshot.isSustained,
-    snapshot.expected,
+    isExpected,
     snapshot.feedback,
   );
   const accessibleFeedback = feedbackAccessibleName(
@@ -99,7 +101,7 @@ function PianoKeyComponent({ descriptor, store, expectedLabel }: PianoKeyProps) 
       data-pressed={String(snapshot.isPressed)}
       data-sustained={String(snapshot.isSustained)}
       data-sounding={String(snapshot.isSounding)}
-      data-expected={String(snapshot.expected)}
+      data-expected={String(isExpected)}
       data-feedback={snapshot.feedback}
       title={`${formatWrittenNote(expectedLabel ?? descriptor.noteName, preferences)} · MIDI ${descriptor.midiNote}`}
       role={accessibleFeedback === undefined ? undefined : "img"}
@@ -109,7 +111,7 @@ function PianoKeyComponent({ descriptor, store, expectedLabel }: PianoKeyProps) 
       <span className={styles.stateMarker}>{marker}</span>
       {snapshot.isSustained ? <span className={styles.pedalMarker} aria-hidden="true">S</span> : null}
       <span className={styles.noteLabel}>
-        {showRestingLabel || snapshot.physical !== "idle" || snapshot.expected || snapshot.feedback !== "none"
+        {showRestingLabel || snapshot.physical !== "idle" || isExpected || snapshot.feedback !== "none"
           ? formatWrittenNote(expectedLabel ?? descriptor.noteName, preferences) : ""}
       </span>
     </span>

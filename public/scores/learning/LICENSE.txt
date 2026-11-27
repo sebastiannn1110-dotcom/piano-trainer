@@ -1,19 +1,37 @@
-Piano Trainer — Canciones de prueba · Ruta de 10 canciones
+Piano Trainer — Canciones de prueba · Ruta de 100 canciones
 
-The original compositions, new pedagogical arrangements and MusicXML encodings
-in this directory are dedicated to the public domain under CC0 1.0 Universal:
+Esta carpeta contiene materiales con licencias distintas, indicadas por pieza.
+La licencia de una melodía histórica no determina la de una edición moderna.
+
+1. Las diez partituras preexistentes learning-01-* a learning-10-*, las
+composiciones originales identificadas como Piano Trainer y los arreglos
+nuevos basados exclusivamente en melodías/ediciones de dominio público están
+dedicados a CC0 1.0 Universal:
 https://creativecommons.org/publicdomain/zero/1.0/
 
-Original compositions: Paseo de cinco notas; Vals del jardín; El río pequeño;
-Pequeño nocturno.
+2. Las adaptaciones realizadas a partir de ediciones o transcripciones con
+CC BY-SA conservan esa licencia y la atribución. No se incluyen en la
+anterior dedicación CC0. La versión aplicable a cada MusicXML aparece en
+<identification><rights>, en el manifiesto y en la documentación:
+https://creativecommons.org/licenses/by-sa/2.5/
+https://creativecommons.org/licenses/by-sa/3.0/
+https://creativecommons.org/licenses/by-sa/4.0/
 
-Underlying historical melodies: Ludwig van Beethoven (Ode to Joy, Für Elise),
-James Lord Pierpont (Jingle Bells / The One Horse Open Sleigh), and traditional
-melodies (Ah! vous dirai-je, maman; Frère Jacques; New Britain / Amazing Grace).
-Only the historical melodies are used. All accompaniments and encodings in this
-collection were newly prepared for Piano Trainer. No commercial modern
-arrangements, publisher scans, lyrics, samples, or audio recordings are included.
+Fuentes de estas adaptaciones: Philippe Hézaine (Schumann, Mutopia 647,
+CC BY-SA 2.5); Alejandro Sierra (Mozart K.545, Mutopia 998, CC BY-SA 3.0);
+Louie van Bommel (Old Folks at Home, Mutopia 1641, CC BY-SA 3.0);
+Keith O'Hara (Dvořák, Mutopia 1793, CC BY-SA 3.0); Nikos Kouremenos
+(El Danubio azul, Mutopia 519, CC BY-SA 4.0); colaboradores de Wikipedia
+para las transcripciones identificadas individualmente como CC BY-SA 4.0.
+Cada adaptación se atribuye también a Piano Trainer; se detallan los
+cambios de tonalidad, duración, reducción y acompañamiento cuando procede.
 
-Sources, adaptations and validation scope: docs/LEARNING-REPERTOIRE.md.
-This dedication applies only to these repertoire assets and their arrangements;
-it does not change the licensing of the application or its dependencies.
+Referencia normativa por archivo:
+- src/features/learning/domain/learning-catalog.json: ID, licencia, fuente.
+- docs/catalog100-repertoire.md: las 100 piezas y atribución individual.
+- docs/catalog100-validation.md: alcance y límites de revisión.
+- docs/LEARNING-REPERTOIRE.md: documentación de las diez piezas originales.
+
+Los archivos contienen notas y arreglos; no distribuyen letras, grabaciones,
+muestreos de audio, facsímiles editoriales ni arreglos comerciales modernos.
+Esta descripción no cambia las licencias del código ni de sus dependencias.

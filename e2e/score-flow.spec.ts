@@ -1,4 +1,4 @@
-import { closePracticeOptions, navigateArea, openPracticeOptions, openTechnicalPractice, returnToPractice } from "./helpers/navigation";
+import { showPracticeSettings, closePracticeOptions, navigateArea, openPracticeOptions, openTechnicalPractice, returnToPractice } from "./helpers/navigation";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -572,11 +572,12 @@ test("opens the OSMD score, preserves manual navigation, and rejects a wrong MID
   await expect(page.getByTestId("score-position")).toContainText("evento 2 de 5");
   await expect(page.getByTestId("practice-incorrect-attempts")).toHaveText("1");
 
-  await page.getByLabel("Distribución de la partitura").selectOption("systems");
+  await showPracticeSettings(page, "Vista");
+  await page.getByRole("tabpanel", {name:"Vista",exact:true}).getByLabel("Distribución de la partitura").selectOption("systems");
   await expect(page.getByTestId("virtual-keyboard")).toBeVisible();
   await expect(renderer.locator("svg").first()).toBeVisible();
   await expect(renderer).toHaveAttribute("data-current-event-id", d4EventId ?? "");
-  await page.getByLabel("Distribución de la partitura").selectOption("horizontal");
+  await page.getByRole("tabpanel", {name:"Vista",exact:true}).getByLabel("Distribución de la partitura").selectOption("horizontal");
   await expect(page.getByTestId("virtual-keyboard")).toBeVisible();
   await expect(pianoKey(page, 62)).toHaveAttribute("data-expected", "true");
 
@@ -586,6 +587,7 @@ test("opens the OSMD score, preserves manual navigation, and rejects a wrong MID
   await page.reload();
 
   await selectBuiltInScore(page, "do-re-mi", DEFAULT_SCORE_TITLE);
+  await showPracticeSettings(page, "Vista");
   await expect(page.getByLabel("Zoom del pentagrama")).toHaveValue("120");
   await expect(page.getByTestId("virtual-keyboard")).toBeVisible();
 });
@@ -640,7 +642,8 @@ for (const theme of ["light", "dark"] as const) {
       await page.screenshot({ path: testInfo.outputPath(`released-${note}-${theme}.png`) });
       await page.clock.runFor(500);
     }
-    await page.getByLabel("Distribución de la partitura").selectOption("systems");
+    await showPracticeSettings(page, "Vista");
+    await page.getByRole("tabpanel", {name:"Vista",exact:true}).getByLabel("Distribución de la partitura").selectOption("systems");
     await page.evaluate(() => {
       const api = (window as unknown as { __scoreMidiTest: ScoreMidiTestApi }).__scoreMidiTest;
       api.emit([0x90, 62, 80]);
@@ -648,15 +651,19 @@ for (const theme of ["light", "dark"] as const) {
     });
     await page.clock.runFor(60);
     await expect(page.getByTestId("virtual-keyboard")).toBeVisible();
-    const indicator = page.getByTestId("score-incorrect-indicator");
+    // Compact practice presents one shared, visible feedback line.
+    const indicator = page.getByTestId("practice-feedback");
+    const scoreIndicator = page.getByTestId("score-incorrect-indicator");
     await expect(indicator).toBeVisible();
     await expect(indicator).toContainText("Tocaste Re (D4) · se esperaba Do (C4)");
     await indicator.scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath(`score-only-${theme}.png`) });
     await page.clock.runFor(439);
     await expect(indicator).toBeVisible();
+    await expect(indicator).toContainText("Tocaste Re (D4) · se esperaba Do (C4)");
     await page.clock.runFor(2);
-    await expect(indicator).toHaveCount(0);
+    await expect(scoreIndicator).toHaveCount(0);
+    await expect(indicator).not.toContainText("Tocaste Re (D4)");
   });
 }
 
@@ -723,12 +730,14 @@ test("evaluates wrong and correct notes, pauses safely, restarts, and completes 
     keyPhysical: "pressed",
     keyFeedback: "none",
   });
-  expect(pausedD.practiceText).toContain("Evaluación pausada");
+  expect(pausedD.practiceText).toContain("En pausa · Re (D4)");
   expect(pausedD.positionText).toContain("evento 2 de 5");
   await expect(page.getByTestId("practice-correct-attempts")).toHaveText("1");
   await expect(page.getByTestId("practice-incorrect-attempts")).toHaveText("1");
 
+  await showPracticeSettings(page, "Práctica");
   await page.getByRole("button", { name: "Reiniciar ejercicio" }).click();
+  await closePracticeOptions(page);
   await expect(expectedSummary).toContainText("Do4");
   await expect(page.getByTestId("score-position")).toContainText("evento 1 de 5");
   await expect(page.getByTestId("practice-correct-attempts")).toHaveText("0");
@@ -858,6 +867,7 @@ test("runs Rhythm from count-in to deterministic early, late and missed results"
   await selectBuiltInScore(page, "do-re-mi", DEFAULT_SCORE_TITLE);
   await connectScoreMidi(page);
 
+  await showPracticeSettings(page, "Práctica");
   await page.getByLabel("Modo de práctica", {exact:true}).selectOption("rhythm");
   await openPracticeOptions(page);
   const rhythm = page.getByTestId("rhythm-practice-status");
@@ -902,7 +912,7 @@ test("runs Rhythm from count-in to deterministic early, late and missed results"
   await expect(page.getByTestId("score-expected-summary")).toContainText("Do4");
   await expect(rhythm).toHaveAttribute("data-metronome-tick-count", "5");
 
-  await page.getByRole("button", { name: "Pausar" }).click();
+  await page.getByRole("button", { name: "Pausar ritmo", exact:true }).click();
   const pausedBeat = await rhythm.getAttribute("data-musical-beat");
   await advanceRhythmTime(page, 5_000);
   await expect(rhythm).toHaveAttribute("data-transport-state", "paused");
@@ -911,7 +921,7 @@ test("runs Rhythm from count-in to deterministic early, late and missed results"
     pausedBeat ?? "0.000",
   );
   await expect(page.getByTestId("rhythm-missed-notes")).toHaveText("0");
-  await page.getByRole("button", { name: "Reanudar" }).click();
+  await page.getByRole("button", { name: "Reanudar ritmo", exact:true }).click();
 
   await emitScoreMidi(page, [0x90, 60, 90]);
   await expect(page.getByTestId("rhythm-feedback")).toContainText(
@@ -951,6 +961,7 @@ test("runs Rhythm from count-in to deterministic early, late and missed results"
 
   await advanceRhythmTime(page, 5_649);
   await expect(rhythm).toHaveAttribute("data-transport-state", "completed");
+  await page.getByText("Ver resultados de esta pasada", { exact: true }).click();
   await expect(page.getByTestId("rhythm-session-summary")).toBeVisible();
   await expect(page.getByTestId("rhythm-note-score")).toHaveText("80%");
   await expect(page.getByTestId("rhythm-timing-score")).toHaveText("60%");
@@ -969,6 +980,7 @@ test("runs Rhythm from count-in to deterministic early, late and missed results"
   await navigateArea(page, "Crear partitura");
   await page.getByLabel("Ejercicio MusicXML").selectOption("do-re-mi");
   await returnToPractice(page);
+  await showPracticeSettings(page, "Práctica");
   await expect(page.getByLabel("Modo de práctica", {exact:true})).toHaveValue("rhythm");
   await openPracticeOptions(page);
   await expect(page.getByRole("slider", { name: "Velocidad de práctica" })).toHaveValue("50");

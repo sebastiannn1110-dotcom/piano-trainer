@@ -1,0 +1,186 @@
+[
+  {
+    "area": "Aprender",
+    "width": 1304,
+    "initialCards": 20,
+    "catalog": 100,
+    "uniqueIdSearch": true,
+    "documentWidth": 1304,
+    "controls": [
+      {
+        "label": "Buscar canción",
+        "left": 86,
+        "right": 506,
+        "width": 420
+      },
+      {
+        "label": "Nivel del recorridoTodos los nivelesBloque 1 · niv",
+        "left": 86,
+        "right": 360,
+        "width": 274
+      },
+      {
+        "label": "TécnicaTodas las técnicas6/8 y alteraciones en una",
+        "left": 372,
+        "right": 646,
+        "width": 274
+      },
+      {
+        "label": "Mano para practicarCualquier manoDerechaIzquierdaA",
+        "left": 658,
+        "right": 932,
+        "width": 274
+      },
+      {
+        "label": "AvanceCualquier progresoPor empezarEn prácticaCon ",
+        "left": 944,
+        "right": 1218,
+        "width": 274
+      },
+      {
+        "label": "Solo favoritas",
+        "left": 90,
+        "right": 110,
+        "width": 20
+      }
+    ]
+  },
+  {
+    "area": "Biblioteca",
+    "width": 1304,
+    "initialCards": 20,
+    "catalog": 100,
+    "uniqueIdSearch": true,
+    "documentWidth": 1304,
+    "controls": [
+      {
+        "label": "Buscar canción",
+        "left": 86,
+        "right": 506,
+        "width": 420
+      },
+      {
+        "label": "Nivel del recorridoTodos los nivelesBloque 1 · niv",
+        "left": 86,
+        "right": 360,
+        "width": 274
+      },
+      {
+        "label": "TécnicaTodas las técnicas6/8 y alteraciones en una",
+        "left": 372,
+        "right": 646,
+        "width": 274
+      },
+      {
+        "label": "Mano para practicarCualquier manoDerechaIzquierdaA",
+        "left": 658,
+        "right": 932,
+        "width": 274
+      },
+      {
+        "label": "AvanceCualquier progresoPor empezarEn prácticaCon ",
+        "left": 944,
+        "right": 1218,
+        "width": 274
+      },
+      {
+        "label": "Solo favoritas",
+        "left": 90,
+        "right": 110,
+        "width": 20
+      }
+    ]
+  },
+  {
+    "area": "Aprender",
+    "width": 390,
+    "initialCards": 20,
+    "catalog": 100,
+    "uniqueIdSearch": true,
+    "documentWidth": 390,
+    "controls": [
+      {
+        "label": "Buscar canción",
+        "left": 24,
+        "right": 366,
+        "width": 342
+      },
+      {
+        "label": "Nivel del recorridoTodos los nivelesBloque 1 · niv",
+        "left": 24,
+        "right": 189,
+        "width": 165
+      },
+      {
+        "label": "TécnicaTodas las técnicas6/8 y alteraciones en una",
+        "left": 201,
+        "right": 366,
+        "width": 165
+      },
+      {
+        "label": "Mano para practicarCualquier manoDerechaIzquierdaA",
+        "left": 24,
+        "right": 189,
+        "width": 165
+      },
+      {
+        "label": "AvanceCualquier progresoPor empezarEn prácticaCon ",
+        "left": 201,
+        "right": 366,
+        "width": 165
+      },
+      {
+        "label": "Solo favoritas",
+        "left": 28,
+        "right": 48,
+        "width": 20
+      }
+    ]
+  },
+  {
+    "area": "Biblioteca",
+    "width": 390,
+    "initialCards": 20,
+    "catalog": 100,
+    "uniqueIdSearch": true,
+    "documentWidth": 390,
+    "controls": [
+      {
+        "label": "Buscar canción",
+        "left": 24,
+        "right": 366,
+        "width": 342
+      },
+      {
+        "label": "Nivel del recorridoTodos los nivelesBloque 1 · niv",
+        "left": 24,
+        "right": 189,
+        "width": 165
+      },
+      {
+        "label": "TécnicaTodas las técnicas6/8 y alteraciones en una",
+        "left": 201,
+        "right": 366,
+        "width": 165
+      },
+      {
+        "label": "Mano para practicarCualquier manoDerechaIzquierdaA",
+        "left": 24,
+        "right": 189,
+        "width": 165
+      },
+      {
+        "label": "AvanceCualquier progresoPor empezarEn prácticaCon ",
+        "left": 201,
+        "right": 366,
+        "width": 165
+      },
+      {
+        "label": "Solo favoritas",
+        "left": 28,
+        "right": 48,
+        "width": 20
+      }
+    ]
+  }
+]

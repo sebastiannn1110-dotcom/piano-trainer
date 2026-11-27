@@ -41,7 +41,16 @@ def normalize_url(raw):
         else:
             seconds = 0
         return {"kind": "youtube", "url": f"https://www.youtube.com/watch?v={video}", "suggestedStart": seconds}
-    return {"kind": "direct", "url": urlunsplit((u.scheme, u.netloc.lower(), u.path or "/", u.query, ""))}
+    canonical = urlunsplit((u.scheme, u.netloc.lower(), u.path or "/", u.query, ""))
+    if host in {"vimeo.com", "www.vimeo.com", "player.vimeo.com"}:
+        if not re.fullmatch(r"/(?:video/)?[0-9]+/?", u.path):
+            raise ValueError("Selecciona un vídeo público individual de Vimeo, sin álbum ni acceso privado.")
+        return {"kind": "platform", "platform": "vimeo", "url": canonical}
+    if host in {"soundcloud.com", "www.soundcloud.com"}:
+        if not re.fullmatch(r"/[^/]+/[^/]+/?", u.path) or u.path.strip("/").split("/")[1] in {"sets", "tracks", "albums", "likes"}:
+            raise ValueError("Selecciona una pista pública individual de SoundCloud, no una lista.")
+        return {"kind": "platform", "platform": "soundcloud", "url": canonical}
+    return {"kind": "direct", "url": canonical}
 
 
 def public_addresses(host, port):

@@ -7,6 +7,7 @@ test("authorized public URL → actual download → fragment → CPU inference �
   const url = "https://upload.wikimedia.org/wikipedia/commons/9/97/Beethoven_Sonate_n14_1er_mvt.wav";
   await page.goto("/");
   await page.getByRole("button", { name: "Crear partitura", exact: true }).click();
+  await page.getByRole("button", { name: "URL directa de audio o vídeo", exact: true }).click();
   await page.getByLabel("Enlace de la canción", { exact: true }).fill(url);
   await page.getByRole("button", { name: "Obtener audio del enlace" }).click();
   await expect(page.getByText("Audio disponible", { exact: true })).toBeVisible({ timeout: 100_000 });

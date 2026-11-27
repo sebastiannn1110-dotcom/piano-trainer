@@ -295,3 +295,9 @@
   .readingActions { margin-left: auto; }
   .readingBar p { font-size: 0.8125rem; }
 }
+
+.compact {gap:3px;}
+.compact .musicalContext {min-height:24px;position:relative;padding:0 6px;}
+.compact .figure {border-radius:10px 10px 0 0;scrollbar-gutter:auto;touch-action:pan-x pan-y pinch-zoom;}
+.compact .canvasHost {padding:0;}
+.followButton {position:static;flex:none;min-height:44px;padding:6px 10px;border:1px solid var(--accent);border-radius:8px;background:var(--surface-solid);color:var(--accent-strong);font-size:.8125rem;cursor:pointer;}

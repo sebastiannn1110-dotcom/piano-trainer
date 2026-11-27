@@ -79,7 +79,7 @@ def classify(detail, **context):
         (("members-only", "members only"), "membership", "El vídeo requiere una membresía."),
         (("age-restricted", "confirm your age"), "age", "YouTube exige verificar la edad."),
         (("not available in your country", "not made this video available in your country", "geo-restricted"), "region", "La fuente informa de una restricción regional."),
-        (("sign in", "login required", "log in"), "authentication", "La fuente exige iniciar sesión."),
+        (("sign in", "login required", "log in", "logged-in", "logged in"), "authentication", "La fuente exige iniciar sesión."),
     )
     for words, reason, message in restrictions:
         if any(word in value for word in words):
@@ -92,6 +92,10 @@ def classify(detail, **context):
         return issue("PROVIDER_INCOMPATIBLE", "El proveedor no pudo resolver un formato compatible. Consulta el error de formato o de JavaScript en el diagnóstico.")
     if any(word in value for word in ("video unavailable", "video is unavailable", "video has been removed", "video has been deleted", "video does not exist")):
         return issue("SOURCE_UNAVAILABLE", "La fuente informa de que el vídeo no está disponible o fue eliminado.")
+    if "not on whitelist" in value:
+        return issue("UNSUPPORTED_FORMAT", "El archivo usa un contenedor o manifiesto no admitido de forma segura. Exporta audio WAV, FLAC o AAC; no se abrirán subrecursos.")
+    if any(word in value for word in ("unknown decoder", "decoder not found", "decoding requested, but no decoder found")):
+        return issue("UNSUPPORTED_CODEC", "El contenedor se reconoce, pero esta instalación no puede decodificar su códec de audio. Exporta WAV, FLAC o AAC.")
     if any(word in value for word in ("invalid data found", "moov atom not found", "invalid audio", "matches no streams")):
         return issue("INVALID_AUDIO", "FFmpeg no pudo leer una pista de audio válida. Consulta el detalle del formato.")
     return issue("PROVIDER_FAILED", "El proveedor no pudo obtener el audio. Consulta la causa original en el diagnóstico.", True)

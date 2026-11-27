@@ -1,0 +1,1489 @@
+[
+  {
+    "order": 1,
+    "id": "learning-01-five-notes",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · 8 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "142d2b03627b7bc19ebdfbd6b8f10551cbad9f1344b9e6b46437353f2153c95a"
+  },
+  {
+    "order": 2,
+    "id": "learning-002-hot-cross-buns",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 8 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Hot_Cross_Buns_(song)"
+      }
+    ],
+    "scoreSha256": "a1a1aa7c6943488271a5abaa2bc1431707e743bce61fdab319f67221f3931fe4"
+  },
+  {
+    "order": 3,
+    "id": "learning-003-mary-lamb",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 8 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Mary_Had_a_Little_Lamb"
+      }
+    ],
+    "scoreSha256": "cf1458f42b1bec9bb014fc24c72069b00b8adecdae9f1e37ac2d71440aef5ccf"
+  },
+  {
+    "order": 4,
+    "id": "learning-004-au-clair",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Au_clair_de_la_lune"
+      }
+    ],
+    "scoreSha256": "7ac5783f77b4495f43397411c338a0eb6da172de19491c3105ef44183ad404c2"
+  },
+  {
+    "order": 5,
+    "id": "learning-005-lightly-row",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Hänschen_klein"
+      }
+    ],
+    "scoreSha256": "caca171985ca1e52cbda8caeec50d57a41653b67dd212fe4022815fde3294a03"
+  },
+  {
+    "order": 6,
+    "id": "learning-006-rain-rain",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 8 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Rain_Rain_Go_Away"
+      }
+    ],
+    "scoreSha256": "5de1dbdae7efa7f685b519ab283c21c0497e78d262c00618379be56a588ebdb6"
+  },
+  {
+    "order": 7,
+    "id": "learning-007-cuckoo",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía superior trasladada a Do, distribuida por respuestas entre las manos; sin la segunda voz de la referencia · 12 compases",
+    "license": "CC BY-SA 4.0 · referencia de la voz superior: colaboradores de Wikipedia, Kuckuck, Kuckuck, ruft’s aus dem Wald; melodía de tradición austriaca documentada en 1817 y publicada con este texto en 1842",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · referencia de la voz superior: colaboradores de Wikipedia, Kuckuck, Kuckuck, ruft’s aus dem Wald; melodía de tradición austriaca documentada en 1817 y publicada con este texto en 1842",
+        "url": "https://de.wikipedia.org/wiki/Kuckuck,_Kuckuck,_ruft%E2%80%99s_aus_dem_Wald"
+      }
+    ],
+    "scoreSha256": "fa033d48cad75f3f048116db653472b8ed7518956a5a46d670a25fff6f126746"
+  },
+  {
+    "order": 8,
+    "id": "learning-008-hill-path",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Motivo, desarrollo y cierre propios · 16 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "58f48cc7afce7ff0a2c0e0d0347f389d26db437ef41dd83880489342baeee3e8"
+  },
+  {
+    "order": 9,
+    "id": "learning-009-old-macdonald",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Old_MacDonald_Had_a_Farm"
+      }
+    ],
+    "scoreSha256": "4ea6c976b0d8bc603d21ca78610b66134acadeac1f908a7e457fb075ab869e48"
+  },
+  {
+    "order": 10,
+    "id": "learning-010-bridge-morning",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Motivo, desarrollo y cierre propios · 8 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "6896b4c34da2ffcf90f3244ec7ea1b425187239ce5279ca0c172e5803f5474db"
+  },
+  {
+    "order": 11,
+    "id": "learning-02-ode",
+    "original": false,
+    "sourceReview": "Archivo conservado sin cambios; procedencia y revisión previa en LEARNING-REPERTOIRE.md.",
+    "editorialDecision": "Tema principal adaptado · dos pasadas escritas · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios de Piano Trainer: CC0 1.0. No se distribuyen grabaciones ni ediciones comerciales.",
+    "provenance": [
+      {
+        "label": "Mutopia · melodía de Oda a la alegría, dominio público",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=528"
+      }
+    ],
+    "scoreSha256": "7b2ef720075928ea4f801663d781a76fc1650f06b2a3c29a514f2ff9fbc0834f"
+  },
+  {
+    "order": 12,
+    "id": "learning-03-star",
+    "original": false,
+    "sourceReview": "Archivo conservado sin cambios; procedencia y revisión previa en LEARNING-REPERTOIRE.md.",
+    "editorialDecision": "Arreglo propio de Ah! vous dirai-je, maman · 12 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios de Piano Trainer: CC0 1.0. No se distribuyen grabaciones ni ediciones comerciales.",
+    "provenance": [
+      {
+        "label": "Johns Hopkins · Levy Collection, melodía histórica Ah, Vous Dirai Je Maman",
+        "url": "https://levysheetmusic.mse.jhu.edu/collection/108/013"
+      }
+    ],
+    "scoreSha256": "05556f7fdfe0273e07d5a858ae38cb669a3e61704b8cd63cbce512602d7d1dcd"
+  },
+  {
+    "order": 13,
+    "id": "learning-013-london-bridge",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 8 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/London_Bridge_Is_Falling_Down"
+      }
+    ],
+    "scoreSha256": "459d7ea48a7924d41b1e942055b09adaa9f7088254415ffdbea7897f74f1eaf0"
+  },
+  {
+    "order": 14,
+    "id": "learning-014-alle-entchen",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía completa con valores duplicados para comenzar con negras y blancas, acompañamiento propio · 10 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Melodía tradicional documentada en Deutsches Kinderlied und Kinderspiel, Franz Magnus Böhme, 1897; referencia de origen y notación: Wikipedia en alemán",
+        "url": "https://de.wikipedia.org/wiki/Alle_meine_Entchen"
+      }
+    ],
+    "scoreSha256": "3802eb2bf8e04a8152695e676991659b73879fed2204a8a5feae4855dc1ccbb4"
+  },
+  {
+    "order": 15,
+    "id": "learning-015-seeds-wind",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Composición original: pregunta y respuesta, repetición de la primera frase con cierre · 16 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "e0f1f33e848b0b0dc1f17a11d2b3fdc0f6b3eb01cba4a9cabc65278d172da197"
+  },
+  {
+    "order": 16,
+    "id": "learning-016-saints",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/When_the_Saints_Go_Marching_In"
+      }
+    ],
+    "scoreSha256": "2bea32308ff07e0193c702bc2a8b865f54f18c1b7de48be5c8ccedf33ebf71d9"
+  },
+  {
+    "order": 17,
+    "id": "learning-017-aunt-rhody",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 8 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Go_Tell_Aunt_Rhody"
+      }
+    ],
+    "scoreSha256": "310413ae5b389ae8133ca8cfd85326215daa4df3fef81ccf796a559e685ca9bd"
+  },
+  {
+    "order": 18,
+    "id": "learning-018-this-old-man",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 8 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/This_Old_Man"
+      }
+    ],
+    "scoreSha256": "d475a2b87a5ac69113c17b69587339839141d8620bbe78b3a8b6e8d184f1fe26"
+  },
+  {
+    "order": 19,
+    "id": "learning-019-michael-row",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 8 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Michael,_Row_the_Boat_Ashore"
+      }
+    ],
+    "scoreSha256": "321d6416f9faf642db4b456b94d8f4076611f4ecfff889ff899171b19e87cfea"
+  },
+  {
+    "order": 20,
+    "id": "learning-020-skip-lou",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Skip_to_My_Lou"
+      }
+    ],
+    "scoreSha256": "ea7fdddfd9b6acf47c528e70c98bae2e4434b6a8df5186e7a0388eaeb038236b"
+  },
+  {
+    "order": 21,
+    "id": "learning-04-jacques",
+    "original": false,
+    "sourceReview": "Archivo conservado sin cambios; procedencia y revisión previa en LEARNING-REPERTOIRE.md.",
+    "editorialDecision": "Arreglo propio sin canon · dos pasadas escritas · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios de Piano Trainer: CC0 1.0. No se distribuyen grabaciones ni ediciones comerciales.",
+    "provenance": [
+      {
+        "label": "The Morgan Library · La clé du caveau, 1811, n.º 726",
+        "url": "https://www.themorgan.org/music-manuscripts-and-printed-music/130800"
+      }
+    ],
+    "scoreSha256": "6db6ca5c56277eb80e284a9306eb6db3297b66de540d46fcd99b008082105968"
+  },
+  {
+    "order": 22,
+    "id": "learning-022-bingo",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 12 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Bingo_(folk_song)"
+      }
+    ],
+    "scoreSha256": "e245757bc438795a52a18102c53027e0b7bba7e06f588e45773ea7f0ce0b82e6"
+  },
+  {
+    "order": 23,
+    "id": "learning-023-yankee-doodle",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Yankee_Doodle"
+      }
+    ],
+    "scoreSha256": "5ada3239e082ed0f0c96f6754438f0f4f88226f86591e70f9b99bd4916e05fe8"
+  },
+  {
+    "order": 24,
+    "id": "learning-024-lavenders-blue",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía tradicional en dos estrofas escritas; valores duplicados y tonalidad de Do · 16 compases",
+    "license": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Lavender’s Blue; melodía histórica, acompañamiento nuevo",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Lavender’s Blue; melodía histórica, acompañamiento nuevo",
+        "url": "https://en.wikipedia.org/wiki/Lavender%27s_Blue"
+      }
+    ],
+    "scoreSha256": "1c9b6ba70ef61f4b3fc3ba31f2bee0a677af89d75680e1558139b03b242a4da9"
+  },
+  {
+    "order": 25,
+    "id": "learning-025-mulberry-bush",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía completa en 6/8, transpuesta de Sol a Do; acompañamiento nuevo · 8 compases",
+    "license": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Here We Go Round the Mulberry Bush; melodía tradicional",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Here We Go Round the Mulberry Bush; melodía tradicional",
+        "url": "https://en.wikipedia.org/wiki/Here_We_Go_Round_the_Mulberry_Bush"
+      }
+    ],
+    "scoreSha256": "6d62d727fc666b3579333246e43778d0cf7ffb6564b1166bc303c9ce663e30b7"
+  },
+  {
+    "order": 26,
+    "id": "learning-026-ding-dong",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 8 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Ding_Dong_Bell"
+      }
+    ],
+    "scoreSha256": "d54fcb528961c44bd58803530552cc59b41de1a1c908df0128ffd4c52588cd01"
+  },
+  {
+    "order": 27,
+    "id": "learning-027-oranges-lemons",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Estrofas de las campanas y retorno; traslado a Do y cierre propio, sin la coda del juego · 24 compases",
+    "license": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Oranges and Lemons; melodía tradicional",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Oranges and Lemons; melodía tradicional",
+        "url": "https://en.wikipedia.org/wiki/Oranges_and_Lemons"
+      }
+    ],
+    "scoreSha256": "2680bbb61c3c6c42730193dec5cc56e08916341be62aa73cb97bc87fe79270b9"
+  },
+  {
+    "order": 28,
+    "id": "learning-028-royal-carriage",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Composición original en tres frases: marcha, ascenso y regreso a Do · 12 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "3005d28074ef38afc410633dd0c52ff10079ad4a0261b9c1873786fc32721037"
+  },
+  {
+    "order": 29,
+    "id": "learning-029-hickory-dock",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía completa en 6/8, trasladada de Re a Do; ligaduras escritas sin ataques adicionales · 8 compases",
+    "license": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Hickory Dickory Dock; melodía tradicional",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Hickory Dickory Dock; melodía tradicional",
+        "url": "https://en.wikipedia.org/wiki/Hickory_Dickory_Dock"
+      }
+    ],
+    "scoreSha256": "30466c345b3344de45cc0f6efe3967db0997763cfddceb94afa4a0f843db588e"
+  },
+  {
+    "order": 30,
+    "id": "learning-030-long-long-ago",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía transpuesta a Do; acompañamiento nuevo y respiraciones escritas · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Primera edición, Londres, 1839; Thomas Haynes Bayly (1797–1839); obra histórica de dominio público",
+        "url": "https://commons.wikimedia.org/wiki/File:Thomas_Haynes_Bayly_-_Long,_Long_Ago!_A_Ballad,_Cramer,_Addison_%26_Beale,_London,_n._d._(1839)_(IA_BaylyLongLongAgo1839Sheetmusic).pdf"
+      }
+    ],
+    "scoreSha256": "7c65795bee4a23aab802b0d25aaa9b07459aa1753f4b2f604a1439e71a47e437"
+  },
+  {
+    "order": 31,
+    "id": "learning-07-jingle",
+    "original": false,
+    "sourceReview": "Archivo conservado sin cambios; procedencia y revisión previa en LEARNING-REPERTOIRE.md.",
+    "editorialDecision": "Estribillo · arreglo propio en Sol mayor · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios de Piano Trainer: CC0 1.0. No se distribuyen grabaciones ni ediciones comerciales.",
+    "provenance": [
+      {
+        "label": "Johns Hopkins · The One Horse Open Sleigh, 1857",
+        "url": "https://levysheetmusic.mse.jhu.edu/collection/062/044"
+      }
+    ],
+    "scoreSha256": "7ff631d9aaec942358a149904c772e35303229d774d48892340494a2fbb61859"
+  },
+  {
+    "order": 32,
+    "id": "learning-032-oh-susanna",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Oh!_Susanna"
+      }
+    ],
+    "scoreSha256": "5bb5b2c8e2beebea036fc4d33b99fc51f71d8082db427626f76a7bfbe1a5fc19"
+  },
+  {
+    "order": 33,
+    "id": "learning-033-camptown",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Camptown_Races"
+      }
+    ],
+    "scoreSha256": "e4d56c8b6a244efa52c1796fdd12429a4eb85e34d7d13421592175a9db0d4da1"
+  },
+  {
+    "order": 34,
+    "id": "learning-034-molly-malone",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 17 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Molly_Malone"
+      }
+    ],
+    "scoreSha256": "a79c0c89283b9662d46b69804f4af792070674b89b6ff3af18b0413356e654ac"
+  },
+  {
+    "order": 35,
+    "id": "learning-035-scarborough",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Variante recogida por Cecil J. Sharp (1916), n.º74; melodía con acompañamiento nuevo, dos medios compases finales unidos. No es el arreglo de Simon & Garfunkel · 10 compases",
+    "license": "CC BY-SA 4.0 · referencia digital: colaboradores de Wikipedia, Scarborough Fair, notación de One Hundred English Folk Songs (Cecil J. Sharp, 1916), n.º74, pp.167–169",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · referencia digital: colaboradores de Wikipedia, Scarborough Fair, notación de One Hundred English Folk Songs (Cecil J. Sharp, 1916), n.º74, pp.167–169",
+        "url": "https://en.wikipedia.org/wiki/Scarborough_Fair_(ballad)"
+      }
+    ],
+    "scoreSha256": "760f957c3bc60b352f659a3cae6c462647d4a0c8053c27423403d95a8243fab0"
+  },
+  {
+    "order": 36,
+    "id": "learning-036-mountain-bells",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Composición original: motivo de tercera, respuesta descendente y cadencia en Re · 16 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "a4dd5c8b0f62f98a8c3fdaf8076a0f58731c48dc90ef1d1d0909254c7aa6f942"
+  },
+  {
+    "order": 37,
+    "id": "learning-037-ash-grove",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 17 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/The_Ash_Grove"
+      }
+    ],
+    "scoreSha256": "6a6278a34dec41daba61843ecc6ea2ae268178992a778f7ad19493cee722db6d"
+  },
+  {
+    "order": 38,
+    "id": "learning-038-comin-rye",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 8 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Comin%27_Thro%27_the_Rye"
+      }
+    ],
+    "scoreSha256": "1c8e9058f544286188fcf820e9187199ec6180eeb8b4c1a9c3d10a1a670b6b33"
+  },
+  {
+    "order": 39,
+    "id": "learning-039-londons-burning",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/London%27s_Burning"
+      }
+    ],
+    "scoreSha256": "f3a05f8ce8bc7fd7fcfb28e6653aa3c1e9776d116d055179761220067a91e9f8"
+  },
+  {
+    "order": 40,
+    "id": "learning-040-row-row",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía completa en 6/8, sin canon obligatorio; acompañamiento nuevo · 8 compases",
+    "license": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Row, Row, Row Your Boat; melodía tradicional",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Row, Row, Row Your Boat; melodía tradicional",
+        "url": "https://en.wikipedia.org/wiki/Row,_Row,_Row_Your_Boat"
+      }
+    ],
+    "scoreSha256": "0746683a70d0216830903ecef762671d0566c76e9bc5e641546aded3c2592c25"
+  },
+  {
+    "order": 41,
+    "id": "learning-05-waltz",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · 16 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "c92df4f9be0a7c975ecab7bb2a6ad6a2d62526f6cd9138c32f34de5a737f9021"
+  },
+  {
+    "order": 42,
+    "id": "learning-042-brahms-lullaby",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía trasladada de Mi bemol a Fa, sin notas ornamentales; acompañamiento nuevo · 17 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Primera edición de op. 49 (1868), archivo del Brahms-Institut; composición histórica de dominio público",
+        "url": "https://brahmsinstitut.de/Archiv/web/bihl_digital/jb_erstdrucke/op_049_s_011.html"
+      }
+    ],
+    "scoreSha256": "08864546f0c86f2498da21e9901d35adebe353c0d9f9acf7ef765a739875b540"
+  },
+  {
+    "order": 43,
+    "id": "learning-043-schubert-lullaby",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía de ocho compases con segunda estrofa escrita, transpuesta de La bemol a Do, sin adorno; acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Public Domain · edición de Shogo Mori, Mutopia-2007/10/03-1040; composición Schubert D.498 (1816)",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1040"
+      }
+    ],
+    "scoreSha256": "23f1823d2e59941343e7a90fe16b51bed9edeec0a56bde70d61a422b99c009f4"
+  },
+  {
+    "order": 44,
+    "id": "learning-044-silent-night",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 24 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Silent_Night"
+      }
+    ],
+    "scoreSha256": "2d881989b3c2458024f672c34779ae76f0d6553374b0b50948e6de8cad3a23ed"
+  },
+  {
+    "order": 45,
+    "id": "learning-045-first-noel",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 17 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/The_First_Noel"
+      }
+    ],
+    "scoreSha256": "6b96d54003d5c730572ada13f1ff63cc80204881b65e913a48345dd521046b7e"
+  },
+  {
+    "order": 46,
+    "id": "learning-046-christmas-tree",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Estribillo, estrofa y estribillo escritos; traslado de Sol a Fa y acompañamiento propio · 13 compases",
+    "license": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, O Tannenbaum; melodía tradicional",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, O Tannenbaum; melodía tradicional",
+        "url": "https://en.wikipedia.org/wiki/O_Tannenbaum"
+      }
+    ],
+    "scoreSha256": "f9148bb3c9322008709ecbd0a9b94d2611b560350b222a555fe84010f21eca0b"
+  },
+  {
+    "order": 47,
+    "id": "learning-047-away-manger",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 17 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Away_in_a_Manger"
+      }
+    ],
+    "scoreSha256": "9de7b975acabe5b67d22a421aa2b36ac602ef7b353f9e3be1e440264c6613f5a"
+  },
+  {
+    "order": 48,
+    "id": "learning-048-all-through-night",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Ar_Hyd_y_Nos"
+      }
+    ],
+    "scoreSha256": "f4c4094598e412ef65bc0b06038cb1ab71b4181e9c8ff3c0fa32496c30363247"
+  },
+  {
+    "order": 49,
+    "id": "learning-049-skye-boat",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía completa en 6/8; conserva corcheas con puntillo y silencios; acompañamiento nuevo · 16 compases",
+    "license": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, The Skye Boat Song; melodía tradicional",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, The Skye Boat Song; melodía tradicional",
+        "url": "https://en.wikipedia.org/wiki/The_Skye_Boat_Song"
+      }
+    ],
+    "scoreSha256": "87a3021b61e465d8c55d58249301cca983e3971a332a4162bb38728064637dd2"
+  },
+  {
+    "order": 50,
+    "id": "learning-050-waltz-lanterns",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Motivo, desarrollo y cierre propios · 24 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "934c7c7cc962ae68d76345ed7cdf578ae3f0e30d2c881ab0d1347e723a69e5e3"
+  },
+  {
+    "order": 51,
+    "id": "learning-06-river",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · 16 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "5f7ef94c550168d0f7e7f8a6aab0f80b262be72bcfa374c5a76ed07471321d38"
+  },
+  {
+    "order": 52,
+    "id": "learning-08-grace",
+    "original": false,
+    "sourceReview": "Archivo conservado sin cambios; procedencia y revisión previa en LEARNING-REPERTOIRE.md.",
+    "editorialDecision": "Arreglo propio · anacrusa y 16 compases, último abreviado",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios de Piano Trainer: CC0 1.0. No se distribuyen grabaciones ni ediciones comerciales.",
+    "provenance": [
+      {
+        "label": "Library of Congress · New Britain y Southern Harmony, 1835",
+        "url": "https://www.loc.gov/collections/amazing-grace/articles-and-essays/timeline/"
+      }
+    ],
+    "scoreSha256": "d768386551963b83df93ff897b6b4fe3e02f96f8e2fa1fc969da01f71d4d9d5c"
+  },
+  {
+    "order": 53,
+    "id": "learning-053-greensleeves",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 33 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Greensleeves"
+      }
+    ],
+    "scoreSha256": "00b5eb9bbf886ddd0f1659033f08233f837fa2a71dc10eccfe35b0dc57416044"
+  },
+  {
+    "order": 54,
+    "id": "learning-054-god-rest",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/God_Rest_You_Merry,_Gentlemen"
+      }
+    ],
+    "scoreSha256": "e5333f655031b881773bde077c009f68702adf81609ad73f3cc8992016939010"
+  },
+  {
+    "order": 55,
+    "id": "learning-055-three-kings",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Estrofa y estribillo completos; valores duplicados respecto a la notación en 3/8 y acompañamiento nuevo · 32 compases",
+    "license": "CC BY-SA 4.0 · referencia digital: colaboradores de Wikipedia, We Three Kings; composición de John Henry Hopkins Jr., 1857",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · referencia digital: colaboradores de Wikipedia, We Three Kings; composición de John Henry Hopkins Jr., 1857",
+        "url": "https://en.wikipedia.org/wiki/We_Three_Kings"
+      }
+    ],
+    "scoreSha256": "4b5250cb34c119e70ebc5b2c29d439e5755dc541e66715a107e6d0f71dafa095"
+  },
+  {
+    "order": 56,
+    "id": "learning-056-shady-grove",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Variante tradicional modal trasladada de La a Re; valores duplicados para leer en 4/4 y retorno escrito · 16 compases",
+    "license": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Shady Grove; melodía tradicional",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Shady Grove; melodía tradicional",
+        "url": "https://en.wikipedia.org/wiki/Shady_Grove_(song)"
+      }
+    ],
+    "scoreSha256": "d65114b1f45065b9310a475f20fce726aee2f0af2066c43deca267bb0e9abcd9"
+  },
+  {
+    "order": 57,
+    "id": "learning-057-down-riverside",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Down_by_the_Riverside"
+      }
+    ],
+    "scoreSha256": "6bbab3a6037c5a2074dd82910ce7ba68eb14d398e7d0cb1f086412e842223a6c"
+  },
+  {
+    "order": 58,
+    "id": "learning-058-go-down-moses",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Go_Down_Moses"
+      }
+    ],
+    "scoreSha256": "14c819b10a7902f7ebe185e2c55a31235ab2f84926dd9b08237de7752877026e"
+  },
+  {
+    "order": 59,
+    "id": "learning-059-joshua",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Joshua_Fit_the_Battle_of_Jericho"
+      }
+    ],
+    "scoreSha256": "0bfc329ce01a421c7341f09b17531bac5acf5579325e78425020ce86791736b2"
+  },
+  {
+    "order": 60,
+    "id": "learning-060-harbour-dusk",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Motivo, desarrollo y cierre propios · 24 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "9a937bee57f23f40a16dade8a55a9f11e32059dd2b517f70a7f2ec0a6232b2d0"
+  },
+  {
+    "order": 61,
+    "id": "learning-09-nocturne",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · 24 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "59fae4896ae49437206c73bdec9154b516a87cadc8409d1e6b06702ec4d42673"
+  },
+  {
+    "order": 62,
+    "id": "learning-062-auld-lang-syne",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía tradicional completa en Fa con anacrusa y último compás complementario · 17 compases",
+    "license": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Auld Lang Syne; melodía tradicional",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Auld Lang Syne; melodía tradicional",
+        "url": "https://en.wikipedia.org/wiki/Auld_Lang_Syne"
+      }
+    ],
+    "scoreSha256": "dc58aa499791d2985f69728577f8d78d1c949cd65b2387a6ae4ece88ada66949"
+  },
+  {
+    "order": 63,
+    "id": "learning-063-aura-lee",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Estrofa completa; valores duplicados y traslado a Do; acompañamiento nuevo, sin utilizar una adaptación pop posterior · 8 compases",
+    "license": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Aura Lea; melodía de George R. Poulton, 1861",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · referencia de notación: colaboradores de Wikipedia, Aura Lea; melodía de George R. Poulton, 1861",
+        "url": "https://en.wikipedia.org/wiki/Aura_Lea"
+      }
+    ],
+    "scoreSha256": "1a880f60299e31575b65e08e27e370f3ba3bf8d4d955b4c577ef0069b0980d66"
+  },
+  {
+    "order": 64,
+    "id": "learning-064-shenandoah",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 17 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Shenandoah_(song)"
+      }
+    ],
+    "scoreSha256": "eb46a0d9f4ef2428a08c723e0fad4ae48f83d64826c833a9323dc6ae6cd6b89a"
+  },
+  {
+    "order": 65,
+    "id": "learning-065-water-wide",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 17 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/The_Water_Is_Wide_(song)"
+      }
+    ],
+    "scoreSha256": "ae3acf807d95ed5c1c2ff5909d6070b14688ab2c74a9a3be647c97d5cfd43739"
+  },
+  {
+    "order": 66,
+    "id": "learning-066-loch-lomond",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 17 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/The_Bonnie_Banks_o%27_Loch_Lomond"
+      }
+    ],
+    "scoreSha256": "46d94ed4e7b8e36c47e8f0a866a0f28273a8bef112ac0059eb73dbe6736c3c7c"
+  },
+  {
+    "order": 67,
+    "id": "learning-067-home-range",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 33 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Home_on_the_Range"
+      }
+    ],
+    "scoreSha256": "46777f654eac22e8569a7ca6c2ceec473d994ae7b50aa9a39186e817aa20353d"
+  },
+  {
+    "order": 68,
+    "id": "learning-068-home-sweet-home",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 17 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Home!_Sweet_Home!"
+      }
+    ],
+    "scoreSha256": "fd2d327c4f25657c6206c5bbc2814b5b6d5cd4f4f8151597184a1f2787b94246"
+  },
+  {
+    "order": 69,
+    "id": "learning-069-moonlit-water",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Composición original de 32 compases y anacrusa: motivo de descenso, sección central más alta y retorno; melodía y armonización propias · 33 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "10d0ad6685942615171266a2f0b019f11e715e7c3cdd52c24118aa39f10f6dc6"
+  },
+  {
+    "order": 70,
+    "id": "learning-070-jeanie",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía histórica adaptada con acompañamiento nuevo · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Jeanie_with_the_Light_Brown_Hair"
+      }
+    ],
+    "scoreSha256": "0a0fd219b32dc12aa635a30a86db4512e77c6796f64b8a51687c516ca980783d"
+  },
+  {
+    "order": 71,
+    "id": "learning-10-elise",
+    "original": false,
+    "sourceReview": "Archivo conservado sin cambios; procedencia y revisión previa en LEARNING-REPERTOIRE.md.",
+    "editorialDecision": "Fragmento inicial simplificado · 12 compases · sin secciones rápidas",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios de Piano Trainer: CC0 1.0. No se distribuyen grabaciones ni ediciones comerciales.",
+    "provenance": [
+      {
+        "label": "Beethoven-Haus · manuscrito de Für Elise, WoO 59",
+        "url": "https://www.beethoven.de/en/media/view/5010945952710656"
+      }
+    ],
+    "scoreSha256": "0848f8ace1b9cc7cd56a3b5c23bfa813de8db87e387a7a1584ba1d724cafef8f"
+  },
+  {
+    "order": 72,
+    "id": "learning-072-minuet-g",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía de las dos secciones de 32compases, sin repeticiones ni adornos; acompañamiento propio reducido · 32 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Public Domain · edición de Allen Garvin, Mutopia-2017/01/19-75; atribución histórica a Christian Petzold.",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=75"
+      }
+    ],
+    "scoreSha256": "0dd21805453bccaa650a7d0b69e3096becf71ef32bc345e7c24ba7f576a089d9"
+  },
+  {
+    "order": 73,
+    "id": "learning-073-minuet-g-minor",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Dos secciones completas de la melodía de BWV Anh.115, sin repetir secciones ni realizar los adornos; acompañamiento reducido propio · 32 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Public Domain · edición de Allen Garvin, Mutopia-2015/08/21-76; atribución histórica a Christian Petzold.",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=76"
+      }
+    ],
+    "scoreSha256": "1283190a0309bc4dc141f1cf24b71381b48603aeaa55fe4064f8464231ab6f46"
+  },
+  {
+    "order": 74,
+    "id": "learning-074-handel-sarabande",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Tema de 16 compases de la Sarabande HWV 437, sin variaciones ni repeticiones. Voz superior de Händel en 3/4 (valores del 3/2 original reducidos a la mitad); acompañamiento propio de bajos largos, sin acordes completos ni ornamentos. Alturas contrastadas con la transcripción de M. R. Mayoral y F. Vila en https://lilypond.es/sarabande.ly; no se incorpora su arreglo de cuerdas/teclado. La edición histórica identificada es John Walsh, ca.1732, IMSLP110998; el facsímil no pudo descargarse automáticamente. · 16 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Melodía de Händel (1685–1759), dominio público; primera edición John Walsh ca.1732, IMSLP110998, marcada Public Domain. Se adapta exclusivamente la melodía histórica, con bajos nuevos del proyecto; no se reutiliza el arreglo moderno de Mayoral/Vila.",
+        "url": "https://imslp.org/wiki/Suite_in_D_minor,_HWV_437_(Handel,_George_Frideric)"
+      }
+    ],
+    "scoreSha256": "e6ac06146f4504b060f961c67a61731e36fe3f38c5546114a9570ea845391711"
+  },
+  {
+    "order": 75,
+    "id": "learning-075-evening-song",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Composición original de 32 compases con notas largas, sección central y retorno · 32 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "5304da10f5b31f7635aa617131cfb76f4c96a208acd07b5df8bd221001aa0d63"
+  },
+  {
+    "order": 76,
+    "id": "learning-076-pachelbel-canon",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Dos primeros motivos del violín con duraciones duplicadas y bajo alineado a sus cambios cada dos tiempos; variaciones melódicas y cierre posteriores propios. No reproduce las tres voces del canon completo · 32 compases",
+    "license": "CC BY-SA 4.0 · melodía contrastada con la transcripción LilyPond de los colaboradores de Wikipedia, Pachelbel's Canon. Acompañamiento y adaptación de Piano Trainer bajo la misma licencia: https://creativecommons.org/licenses/by-sa/4.0/ .",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · melodía contrastada con la transcripción LilyPond de los colaboradores de Wikipedia, Pachelbel's Canon. Acompañamiento y adaptación de Piano Trainer bajo la misma licencia: https://creativecommons.org/licenses/by-sa/4.0/ .",
+        "url": "https://en.wikipedia.org/wiki/Pachelbel%27s_Canon"
+      }
+    ],
+    "scoreSha256": "34765c7523f13683ebf0eb5b80182f3950eef1941603618fcecb0e87ba08b7e7"
+  },
+  {
+    "order": 77,
+    "id": "learning-077-tramway-walk",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Composición original de 16 compases: llamada de arpegio, respuesta con puntillo, excursión aguda y regreso; bajo alternante propio · 16 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "3608b084aa29eecfc5df958f042db5a7dbe33f2367a0d4ed33053a027a02c8dd"
+  },
+  {
+    "order": 78,
+    "id": "learning-078-old-folks-home",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Tema de 24 compases: voz superior de Hayden, trasladada de La a Do y al registro del piano; acordes de la voz superior reducidos a una nota, izquierda nueva; no incluye sus variaciones · 24 compases",
+    "license": "CC BY-SA 3.0 · referencia de Louie van Bommel, Mutopia-2009/03/09-1641, a partir del arreglo para guitarra de W. L. Hayden, Gems of the Season (1881). Adaptación de Piano Trainer bajo https://creativecommons.org/licenses/by-sa/3.0/",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      {
+        "label": "CC BY-SA 3.0 · referencia de Louie van Bommel, Mutopia-2009/03/09-1641, a partir del arreglo para guitarra de W. L. Hayden, Gems of the Season (1881). Adaptación de Piano Trainer bajo https://creativecommons.org/licenses/by-sa/3.0/",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1641"
+      }
+    ],
+    "scoreSha256": "524ba7d9bc2b204d31f5996ddfc1bed5f4c177171c5c485eb23f1ec669f8fcc3"
+  },
+  {
+    "order": 79,
+    "id": "learning-079-roadside-home",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Composición original con anacrusa, dos frases que regresan y una respuesta en registro alto · 17 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "8748fe9bb7482f138deeceeefd5fe15072bd0e23b79570053cb2cf7ee23cce1b"
+  },
+  {
+    "order": 80,
+    "id": "learning-080-hard-times",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Estrofa y estribillo completos de la voz cantada, transpuestos de Mi bemol a Fa; sin introducción instrumental ni letra, izquierda nueva · 17 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Public Domain · edición de Stan Sanderson, Mutopia-2014/03/24-371, según Foster’s Melodies, Horace Waters, 1854",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=371"
+      }
+    ],
+    "scoreSha256": "558dcbcec3516cea9a7e733aeb00da93d81a705933f92d33ce60ee12a35a9218"
+  },
+  {
+    "order": 81,
+    "id": "learning-081-haydn-surprise",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Primeros 8compases del Andante con duraciones duplicadas de 2/4a 4/4; variación y cierre pedagógicos propios, no es la sinfonía completa · 24 compases",
+    "license": "CC BY-SA 4.0 · melodía contrastada con la transcripción LilyPond de los colaboradores de Wikipedia, Symphony No.94 (Haydn). Acompañamiento y adaptación de Piano Trainer bajo la misma licencia: https://creativecommons.org/licenses/by-sa/4.0/ .",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · melodía contrastada con la transcripción LilyPond de los colaboradores de Wikipedia, Symphony No.94 (Haydn). Acompañamiento y adaptación de Piano Trainer bajo la misma licencia: https://creativecommons.org/licenses/by-sa/4.0/ .",
+        "url": "https://en.wikipedia.org/wiki/Symphony_No._94_(Haydn)"
+      }
+    ],
+    "scoreSha256": "ff3ed182e92affa74203b5eed2d7ae769352e7ab3ef2ef2ce46508c737fb8178"
+  },
+  {
+    "order": 82,
+    "id": "learning-082-haydn-emperor",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía del himno con sus retornos escritos y anacrusa de dos tiempos; sin nota de adorno, acompañamiento reducido propio · 21 compases",
+    "license": "CC BY-SA 4.0 · melodía contrastada con la transcripción LilyPond de los colaboradores de Wikipedia, Gott erhalte Franz den Kaiser. Acompañamiento y adaptación de Piano Trainer bajo la misma licencia: https://creativecommons.org/licenses/by-sa/4.0/ .",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · melodía contrastada con la transcripción LilyPond de los colaboradores de Wikipedia, Gott erhalte Franz den Kaiser. Acompañamiento y adaptación de Piano Trainer bajo la misma licencia: https://creativecommons.org/licenses/by-sa/4.0/ .",
+        "url": "https://en.wikipedia.org/wiki/Gott_erhalte_Franz_den_Kaiser"
+      }
+    ],
+    "scoreSha256": "1aecd26858179f4c603375089c9a131d4a6645ec3e191e927ba027b70b2236bb"
+  },
+  {
+    "order": 83,
+    "id": "learning-083-eine-kleine",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Motivo inicial de 4compases en registro reducido, desarrollo y cierre pedagógicos propios y retorno escrito. No reproduce el movimiento completo · 24 compases",
+    "license": "CC BY-SA 4.0 · melodía contrastada con la transcripción LilyPond de los colaboradores de Wikipedia, Eine kleine Nachtmusik. Acompañamiento y adaptación de Piano Trainer bajo la misma licencia: https://creativecommons.org/licenses/by-sa/4.0/ .",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · melodía contrastada con la transcripción LilyPond de los colaboradores de Wikipedia, Eine kleine Nachtmusik. Acompañamiento y adaptación de Piano Trainer bajo la misma licencia: https://creativecommons.org/licenses/by-sa/4.0/ .",
+        "url": "https://en.wikipedia.org/wiki/Eine_kleine_Nachtmusik"
+      }
+    ],
+    "scoreSha256": "847d8a47ccbfb3d6ea3dc5b67f58d2f379b94f48626f8711dbb94fde2dac6511"
+  },
+  {
+    "order": 84,
+    "id": "learning-084-mozart-k545",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Primeros 12compases con semicorcheas escritas, sin realizar trinos; cierre pedagógico propio de 2compases y bajo Alberti reducido · 14 compases",
+    "license": "CC BY-SA 3.0 · derivado de la edición de Alejandro Sierra, Mutopia-2013/09/01-998. Melodía inicial de Mozart; acompañamiento reducido y cadencia final propios de Piano Trainer bajo la misma licencia: https://creativecommons.org/licenses/by-sa/3.0/ .",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      {
+        "label": "CC BY-SA 3.0 · derivado de la edición de Alejandro Sierra, Mutopia-2013/09/01-998. Melodía inicial de Mozart; acompañamiento reducido y cadencia final propios de Piano Trainer bajo la misma licencia: https://creativecommons.org/licenses/by-sa/3.0/ .",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=998"
+      }
+    ],
+    "scoreSha256": "950651196790fdd7103162bd397407225d53550f4bd5df8596d07a4ea2240fd4"
+  },
+  {
+    "order": 85,
+    "id": "learning-085-turkish-march",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Primer tema y retorno variante con final en La menor; duraciones duplicadas de 2/4a 4/4, sin notas de gracia ni trino; acompañamiento propio reducido · 17 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Public Domain · edición de Rune Zedeler y Chris Sawer para Mutopia, KV331_3_RondoAllaTurca.",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108"
+      }
+    ],
+    "scoreSha256": "b88a1b3643ad7439689fb15c71b7fc515cfd36878667e99ca9e313481fc74ea8"
+  },
+  {
+    "order": 86,
+    "id": "learning-086-beethoven-fifth",
+    "original": false,
+    "sourceReview": "Referencia consultada para identidad y origen histórico; motivo y forma revisados como arreglo pedagógico propio. No se certifica una transcripción crítica nota por nota de una edición completa.",
+    "editorialDecision": "Arreglo pedagógico propio · Adaptación del motivo inicial con respuesta y cierre propios; no es la sinfonía completa · 24 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios",
+        "url": "https://en.wikipedia.org/wiki/Symphony_No._5_(Beethoven)"
+      }
+    ],
+    "scoreSha256": "dd69515524f6dcac8f8beba2f0a6763eee5ea9d9a8dac8134ecb7b1c4926c2b2"
+  },
+  {
+    "order": 87,
+    "id": "learning-087-new-world-largo",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Primer solo de corno inglés del Largo: 12 compases originales ampliados a 24, traslado de Re bemol a Fa y acompañamiento nuevo. No incluye la sinfonía completa · 24 compases",
+    "license": "CC BY-SA 3.0 · fuente de Keith OHara, Mutopia-2011/10/03-1793, según N. Simrock (1894). Adaptación bajo https://creativecommons.org/licenses/by-sa/3.0/",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      {
+        "label": "CC BY-SA 3.0 · fuente de Keith OHara, Mutopia-2011/10/03-1793, según N. Simrock (1894). Adaptación bajo https://creativecommons.org/licenses/by-sa/3.0/",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1793"
+      }
+    ],
+    "scoreSha256": "ba49048ed2e70fc3bd8cd9b7f2f498262d4934a5c2dc1fc7b004a83e9150dbbc"
+  },
+  {
+    "order": 88,
+    "id": "learning-088-morning-breeze",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Composición original: frase de arpegios en 6/8, centro de notas largas y regreso con cadencia · 24 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "f0468cb1fd1e6778b4e09780c85a0ffaf1897c060ce0acf0295dc2ae9a648ce5"
+  },
+  {
+    "order": 89,
+    "id": "learning-089-habanera",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Motivo vocal inicial de 4compases ampliado a 4/4, con grupos ternarios regularizados; respuesta y cadencia pedagógicas propias, dos pasadas escritas. No reproduce el aria completa. · 16 compases",
+    "license": "CC BY-SA 4.0 · motivo de la Habanera de Bizet según la transcripción LilyPond de los colaboradores de Wikipedia, Habanera (aria). Duraciones ampliadas, grupos ternarios regularizados, respuesta y acompañamiento de Piano Trainer. Adaptación bajo https://creativecommons.org/licenses/by-sa/4.0/; atribución e historial: https://en.wikipedia.org/w/index.php?title=Habanera_(aria)&action=history .",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · motivo de la Habanera de Bizet según la transcripción LilyPond de los colaboradores de Wikipedia, Habanera (aria). Duraciones ampliadas, grupos ternarios regularizados, respuesta y acompañamiento de Piano Trainer. Adaptación bajo https://creativecommons.org/licenses/by-sa/4.0/; atribución e historial: https://en.wikipedia.org/w/index.php?title=Habanera_(aria)&action=history .",
+        "url": "https://en.wikipedia.org/wiki/Habanera_(aria)"
+      }
+    ],
+    "scoreSha256": "64219f9423108e9ec075ee015cfadc9c597633e698447069ecb5527fff530c8e"
+  },
+  {
+    "order": 90,
+    "id": "learning-090-square-festival",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Composición original: motivo de corcheas, sección de arpegios y regreso con cierre · 24 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "93d676566f5389f2080bd09a3b144cfa7e63de6a6ac2f05e8e97c96fcd4a2255"
+  },
+  {
+    "order": 91,
+    "id": "learning-091-swan-lake",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Tema y respuesta de los primeros 25 compases de la escena, trasladados de Si menor a La menor; acompañamiento y cadencia final de 7 compases propios, sin secciones posteriores del ballet · 32 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Public Domain · transcripción LilyPond de Cdang del tema del oboe, acto II n.º10 (Chaikovski, 1876); ficha Commons marcada PD-old",
+        "url": "https://commons.wikimedia.org/wiki/File:Theme_lac_des_cygnes_hautbois.svg"
+      }
+    ],
+    "scoreSha256": "11f6dd5ddbe4ef2bc3c6625b8df95bb13f6bf5645b2742af9ec36e3478a05f6e"
+  },
+  {
+    "order": 92,
+    "id": "learning-092-blue-danube",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Tema completo de 34 medidas incluida anacrusa; voz superior reducida a una nota y acompañamiento propio. Se conservan las ligaduras de prolongación · 34 compases",
+    "license": "CC BY-SA 4.0 · a partir de la edición de Nikos Kouremenos, Mutopia-2014/03/24-519, basada en Christian Mondrup (Werner Icking Music Archive). Adaptación bajo https://creativecommons.org/licenses/by-sa/4.0/",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      {
+        "label": "CC BY-SA 4.0 · a partir de la edición de Nikos Kouremenos, Mutopia-2014/03/24-519, basada en Christian Mondrup (Werner Icking Music Archive). Adaptación bajo https://creativecommons.org/licenses/by-sa/4.0/",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=519"
+      }
+    ],
+    "scoreSha256": "575a78d178df2fcafe563b5ba5d73aa1900b08b0da0332b88dc08c5343fd74e5"
+  },
+  {
+    "order": 93,
+    "id": "learning-093-lantern-waltz",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Composición original en forma A–A variada–B–A, con sección central en Mi menor y cadencia de vals · 32 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "bbeb481aa97550935d489df1c9a50a06a24c0c3ecb38b4eb1a280e1b15e0dd79"
+  },
+  {
+    "order": 94,
+    "id": "learning-094-brook-invention",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Composición original con motivo de vecindad y arpegio, centro en registro agudo, retorno y coda de notas largas · 32 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "8e713b86565f67a1a237563fc235c084642cc1156f7e78d5b03679c0497492ab"
+  },
+  {
+    "order": 95,
+    "id": "learning-095-bach-prelude-c",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Reducción de 35 compases: notas de base sostenidas y figuración en corcheas; no reproduce la distribución original de semicorcheas · 35 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Public Domain · edición de Tobias Erbsland (Mutopia, 2011)",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5"
+      }
+    ],
+    "scoreSha256": "30d842ffc414a45c26f5d0cf582f2c7d5cf5d5f0c3d9a5ca24a63e1e126f9b98"
+  },
+  {
+    "order": 96,
+    "id": "learning-096-schumann-melody",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía superior completa con la repetición inicial escrita; acompañamiento reducido propio, sin digitaciones ni voces internas editoriales · 24 compases",
+    "license": "CC BY-SA 2.5 · derivado de la edición de Philippe Hézaine, Mutopia-2007/02/11-647, basada en Peters. Adaptación y MusicXML de Piano Trainer bajo la misma licencia: https://creativecommons.org/licenses/by-sa/2.5/ .",
+    "provenance": [
+      {
+        "label": "Condiciones de la licencia de la edición y adaptación",
+        "url": "https://creativecommons.org/licenses/by-sa/2.5/"
+      },
+      {
+        "label": "CC BY-SA 2.5 · derivado de la edición de Philippe Hézaine, Mutopia-2007/02/11-647, basada en Peters. Adaptación y MusicXML de Piano Trainer bajo la misma licencia: https://creativecommons.org/licenses/by-sa/2.5/ .",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=647"
+      }
+    ],
+    "scoreSha256": "822c8ee0b985db04671bfc15d4e5586e0130ab6413a3b71a1a25b4bf73463175"
+  },
+  {
+    "order": 97,
+    "id": "learning-097-chopin-prelude-a",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Melodía superior de los 16compases y anacrusa, con semicorcheas originales; acordes de alcance reducido y sin nota de adorno · 17 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Public Domain · edición de Magnus Lewis-Smith, Mutopia-2015/01/17-470.",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=470"
+      }
+    ],
+    "scoreSha256": "da6d04c555b4deb861ddb60724918586fa80bb7034ca3402c7afde382d4a094a"
+  },
+  {
+    "order": 98,
+    "id": "learning-098-gymnopedie",
+    "original": false,
+    "sourceReview": "Contraste de la línea melódica o del fragmento indicado con notación de la fuente citada; reducción y acompañamiento según las decisiones editoriales siguientes.",
+    "editorialDecision": "Arreglo pedagógico propio · Primera sección de 39compases con introducción y ligaduras completas; acordes originales reducidos y trasladados a la izquierda, sin la segunda sección · 39 compases",
+    "license": "Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.",
+    "provenance": [
+      {
+        "label": "Public Domain · edición de Evin Robertson, Mutopia-2014/12/14-37; reproducción de la obra original sin traducciones editoriales.",
+        "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37"
+      }
+    ],
+    "scoreSha256": "6fc58600f5ce9411e029e08e530b8f542623d37b173a5c10a1a643d6ca14d67d"
+  },
+  {
+    "order": 99,
+    "id": "learning-099-far-bridges",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Motivo, desarrollo y cierre propios · 32 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "2d35d5f670b7b373ae10c460a1b925a6675b98147f79d3ee48eba2338e22d0ab"
+  },
+  {
+    "order": 100,
+    "id": "learning-100-horizon-finale",
+    "original": true,
+    "sourceReview": "Composición original del proyecto: motivo, frases, acompañamiento y cierre escritos explícitamente.",
+    "editorialDecision": "Composición original · Motivo, desarrollo y cierre propios · 48 compases",
+    "license": "Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.",
+    "provenance": [],
+    "scoreSha256": "ef3fdc5f3cd041c794eac45e0917a0e2258eeff8a5970d8fe195f92dc45fd209"
+  }
+]

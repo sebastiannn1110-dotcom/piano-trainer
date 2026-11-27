@@ -5,19 +5,19 @@
 .header p:last-child { margin: 12px 0 0; color: var(--muted); font-size: 1rem; line-height: 1.5; }
 .collectionCount { flex-shrink: 0; color: var(--muted); font-size: .875rem; }
 .hub button, .hub select, .hub input { border: 1px solid var(--border); border-radius: 9px; color: var(--text); background: var(--surface-solid); font: inherit; }
-.hub button { min-height: 36px; padding: 8px 12px; font-size: .875rem; font-weight: 650; cursor: pointer; }
+.hub button { min-height: 44px; padding: 8px 12px; font-size: .875rem; font-weight: 650; cursor: pointer; }
 .hub button:hover { background: var(--purple-soft); }
 .hub button.primary { border-color: transparent; background: var(--accent); color: var(--background); }
 .hub button.primary:hover { background: var(--accent-strong); }
 .hub a { color: var(--accent-strong); text-underline-offset: 3px; }
 .continueCard { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr); gap: 36px; padding: 28px 30px; border-radius: 18px; background: var(--purple-soft); }
 .continueCard h2 { margin: 0; font-size: 1.6rem; letter-spacing: -.035em; }
-.continueCard p:not(.eyebrow) { color: var(--muted); font-size: .9375rem; line-height: 1.6; }
+.continueCard p:not(.eyebrow) { color: color-mix(in srgb, var(--muted) 90%, var(--text)); font-size: .9375rem; line-height: 1.6; }
 .continueCard button { margin-top: 5px; }
 .sessionPlan { border-left: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); padding-left: 30px; }
 .sessionPlan label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .875rem; font-weight: 700; }
 .sessionPlan select { padding: 7px; font-size: .875rem; }
-.sessionPlan small { color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.sessionPlan small { color: color-mix(in srgb, var(--muted) 90%, var(--text)); font-size: .8125rem; line-height: 1.5; }
 .recommendation { margin: 18px 2px 32px; font-size: .9375rem; line-height: 1.65; color: var(--muted); }
 .recommendation strong { color: var(--text); }
 .collectionHeading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -28,7 +28,7 @@
 .cardTop { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .level { color: var(--accent-strong); font-size: .8125rem; font-weight: 750; }
 .duration { color: var(--muted); font-size: .8125rem; }
-.hub .favorite { margin-left: auto; min-height: 30px; width: 32px; padding: 0; border: none; background: transparent; color: var(--accent-strong); font-size: 1.3rem; }
+.hub .favorite { margin-left: auto; min-height: 44px; width: 44px; padding: 0; border: none; background: transparent; color: var(--accent-strong); font-size: 1.3rem; }
 .songCard h3 { margin: 0 0 7px; font-size: 1.125rem; letter-spacing: -.025em; line-height: 1.35; }
 .composer { margin: 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
 .objective { min-height: 3.1em; margin: 15px 0 19px; color: var(--text); font-size: .9375rem; line-height: 1.55; }
@@ -41,7 +41,7 @@
 .cardActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cardActions > span { margin-left: auto; color: var(--muted); font-size: .75rem; }
 .plan { margin-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: .875rem; line-height: 1.55; }
-.plan summary { padding: 12px 0 2px; cursor: pointer; color: var(--text); font-size: .8125rem; font-weight: 650; }
+.plan summary { padding: 12px 0; cursor: pointer; color: var(--text); font-size: .8125rem; font-weight: 650; }
 .plan p { margin: 12px 0; }
 .songFacts { display: grid; gap: 9px; }
 .songFacts dt { color: var(--text); font-size: .8125rem; font-weight: 700; }
@@ -49,7 +49,7 @@
 .planHint { font-size: .8125rem; }
 .steps { padding-left: 20px; }
 .steps li { margin: 6px 0; padding-left: 3px; }
-.hub .steps button { text-align: left; min-height: 34px; width: 100%; padding: 6px 8px; border: none; background: var(--surface-subtle); font-size: .8125rem; font-weight: 550; }
+.hub .steps button { text-align: left; min-height: 44px; width: 100%; padding: 6px 8px; border: none; background: var(--surface-subtle); font-size: .8125rem; font-weight: 550; }
 .hub .steps button:hover { background: var(--purple-soft); }
 .provenance, .sources { color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
 .sources { padding-left: 18px; }
@@ -90,3 +90,25 @@
   .objective { min-height: 0; }
   .history li { align-items: start; flex-direction: column; gap: 9px; }
 }
+
+.technique { margin: -8px 0 17px; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.recommendation p { margin: 0 0 10px; }
+.nextSong { display: flex; gap: 24px; align-items: center; justify-content: space-between; padding: 20px 0; margin-bottom: 22px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.nextSong h2 { margin: 0; font-size: 1.125rem; }
+.nextSong p:last-child { color: var(--muted); font-size: .875rem; line-height: 1.5; margin: 8px 0 0; }
+.nextSong > button { flex-shrink: 0; }
+.catalogFilters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.catalogFilters label { display: grid; gap: 7px; font-size: .8125rem; font-weight: 650; min-width: 0; }
+.catalogFilters select { min-width: 0; width: 100%; min-height: 44px; padding: 8px; font-size: .875rem; }
+.filterFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; font-size: .8125rem; color: var(--muted); }
+.filterFoot label { display: flex; align-items: center; min-height: 44px; gap: 8px; color: var(--text); }
+.filterFoot input { width: 20px; height: 20px; accent-color: var(--accent); }
+.filterFoot button { margin-left: auto; }
+.filterHelp { margin: -10px 0 0; font-size: .8125rem; color: var(--muted); line-height: 1.5; }
+.hub :is(button, input, select, summary, a):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 760px) { .catalogFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nextSong { align-items: flex-start; flex-direction: column; gap: 15px; } }
+@media (max-width: 380px) { .catalogFilters { grid-template-columns: minmax(0, 1fr); } .filterFoot button { margin-left: 0; } }
+
+.pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 20px; color: var(--muted); font-size: .8125rem; }
+.pagination span { text-align: center; }
+.hub button:disabled { opacity: .5; cursor: default; }

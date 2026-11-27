@@ -15,6 +15,7 @@ import {
   type EvaluationTarget,
   type PerformanceClock,
   type PerformanceEvent,
+  type ExpiredChordProgress,
 } from "@/features/practice/domain";
 
 export interface PracticeFeedbackPolicy {
@@ -75,6 +76,10 @@ export interface CompletedPracticeRun {
 }
 
 type StoreListener = () => void;
+type PendingChordExpiration = Pick<
+  Extract<EvaluationResult, { readonly type: "partial" }>,
+  "expectedEventId" | "generation" | "fingerprint" | "windowExpiresAt"
+>;
 type PracticeMidiSource = Pick<
   MidiController,
   "getSnapshot" | "subscribe" | "subscribeToEvents"
@@ -255,6 +260,8 @@ export class PracticeController {
     readonly fingerprint: string;
   } | null = null;
   private cancelChordTimer: (() => void) | null = null;
+  private pendingChordExpiration: PendingChordExpiration | null = null;
+  private chordTimerRevision = 0;
   private readonly incorrectTimers = new Map<number, () => void>();
   private unsubscribeMidiEvents: (() => void) | null = null;
   private unsubscribeMidiSnapshot: (() => void) | null = null;
@@ -347,6 +354,20 @@ export class PracticeController {
       return;
     }
     this.paused = paused;
+    if (paused) {
+      this.cancelChordExpirationTimer();
+      const expiration = this.evaluator.suspendChordWindow();
+      if (expiration !== null) this.applyChordExpiration(expiration);
+    } else {
+      const windowExpiresAt = this.evaluator.resumeChordWindow();
+      if (windowExpiresAt !== null && this.pendingChordExpiration !== null) {
+        this.scheduleChordExpiration({ ...this.pendingChordExpiration, windowExpiresAt });
+        if (this.lastResult !== null && this.lastResult.type !== "correct" &&
+            this.lastResult.windowExpiresAt !== null) {
+          this.lastResult = Object.freeze({ ...this.lastResult, windowExpiresAt });
+        }
+      }
+    }
     if (!paused && this.cancelCorrectTimer === null) {
       const pending = this.pendingCorrectAdvance;
       if (pending !== null) {
@@ -534,8 +555,8 @@ export class PracticeController {
         this.completedExpectedEventIds.add(result.expectedEventId);
         this.completedEvents = this.completedExpectedEventIds.size;
       }
-      this.cancelChordTimer?.();
-      this.cancelChordTimer = null;
+      this.cancelChordExpirationTimer();
+      this.pendingChordExpiration = null;
       this.scheduleCorrectAdvance(result);
     }
     this.publish();
@@ -554,7 +575,7 @@ export class PracticeController {
         return;
       }
       this.incorrectMidiNumbers.delete(midiNumber);
-      if (this.lastResult === result && this.incorrectMidiNumbers.size === 0) {
+      if (this.lastResult?.performanceEvent.id === result.performanceEvent.id && this.incorrectMidiNumbers.size === 0) {
         this.lastResult = null;
       }
       this.publish();
@@ -563,12 +584,15 @@ export class PracticeController {
   }
 
   private scheduleChordExpiration(
-    result: Extract<EvaluationResult, { readonly type: "partial" }>,
+    result: PendingChordExpiration,
   ): void {
-    this.cancelChordTimer?.();
+    this.cancelChordExpirationTimer();
+    this.pendingChordExpiration = result;
+    const revision = this.chordTimerRevision;
     const delay = Math.max(0, result.windowExpiresAt - this.clock.now() + 1);
     const { generation, fingerprint, expectedEventId } = result;
     this.cancelChordTimer = this.scheduler.schedule(() => {
+      if (revision !== this.chordTimerRevision) return;
       this.cancelChordTimer = null;
       const expiration = this.evaluator.expireChordWindow(
         expectedEventId,
@@ -576,18 +600,25 @@ export class PracticeController {
         fingerprint,
         this.clock.now(),
       );
-      if (expiration === null || !this.isCurrentTarget(
-        expectedEventId,
-        generation,
-        fingerprint,
-      )) {
-        return;
+      if (expiration !== null) {
+        this.applyChordExpiration(expiration);
+        this.publish();
       }
-      this.correctMidiNumbers.clear();
-      this.correctNoteIds.clear();
-      this.lastResult = null;
-      this.publish();
     }, delay);
+  }
+
+  private cancelChordExpirationTimer(): void {
+    this.chordTimerRevision += 1;
+    this.cancelChordTimer?.();
+    this.cancelChordTimer = null;
+  }
+
+  private applyChordExpiration(expiration: ExpiredChordProgress): void {
+    if (!this.isCurrentTarget(expiration.expectedEventId, expiration.generation, expiration.fingerprint)) return;
+    this.pendingChordExpiration = null;
+    this.correctMidiNumbers.clear();
+    this.correctNoteIds.clear();
+    this.lastResult = null;
   }
 
   private scheduleCorrectAdvance(
@@ -692,8 +723,8 @@ export class PracticeController {
     this.cancelCorrectTimer?.();
     this.cancelCorrectTimer = null;
     this.pendingCorrectAdvance = null;
-    this.cancelChordTimer?.();
-    this.cancelChordTimer = null;
+    this.cancelChordExpirationTimer();
+    this.pendingChordExpiration = null;
     for (const cancel of this.incorrectTimers.values()) {
       cancel();
     }

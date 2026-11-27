@@ -1,0 +1,915 @@
+{
+  "measurements": [
+    {
+      "width": 1304,
+      "height": 590,
+      "view": "score",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 1284,
+          "height": 44,
+          "top": 55,
+          "right": 1294,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "score",
+          "x": 10,
+          "y": 154.1875,
+          "width": 1284,
+          "height": 286.8125,
+          "top": 154.1875,
+          "right": 1294,
+          "bottom": 441,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -1096,
+          "y": 442,
+          "width": 4131.671875,
+          "height": 140,
+          "top": 442,
+          "right": 3035.671875,
+          "bottom": 582,
+          "left": -1096
+        }
+      ]
+    },
+    {
+      "width": 1304,
+      "height": 590,
+      "view": "classic",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 1284,
+          "height": 44,
+          "top": 55,
+          "right": 1294,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 10,
+          "y": 127.1875,
+          "width": 1284,
+          "height": 314.8125,
+          "top": 127.1875,
+          "right": 1294,
+          "bottom": 442,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -803,
+          "y": 442,
+          "width": 4131.671875,
+          "height": 140,
+          "top": 442,
+          "right": 3328.671875,
+          "bottom": 582,
+          "left": -803
+        }
+      ]
+    },
+    {
+      "width": 1304,
+      "height": 590,
+      "view": "perspective",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 1284,
+          "height": 44,
+          "top": 55,
+          "right": 1294,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 10,
+          "y": 127.1875,
+          "width": 1284,
+          "height": 314.8125,
+          "top": 127.1875,
+          "right": 1294,
+          "bottom": 442,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -803,
+          "y": 442,
+          "width": 4131.671875,
+          "height": 140,
+          "top": 442,
+          "right": 3328.671875,
+          "bottom": 582,
+          "left": -803
+        }
+      ]
+    },
+    {
+      "width": 1304,
+      "height": 590,
+      "view": "hands",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 1284,
+          "height": 44,
+          "top": 55,
+          "right": 1294,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 10,
+          "y": 127.1875,
+          "width": 637,
+          "height": 314.8125,
+          "top": 127.1875,
+          "right": 647,
+          "bottom": 442,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -700,
+          "y": 442,
+          "width": 3616.15625,
+          "height": 140,
+          "top": 442,
+          "right": 2916.15625,
+          "bottom": 582,
+          "left": -700
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 657,
+          "y": 127.1875,
+          "width": 637,
+          "height": 314.8125,
+          "top": 127.1875,
+          "right": 1294,
+          "bottom": 442,
+          "left": 657
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -410,
+          "y": 442,
+          "width": 3616.15625,
+          "height": 140,
+          "top": 442,
+          "right": 3206.15625,
+          "bottom": 582,
+          "left": -410
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "view": "score",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 1346,
+          "height": 44,
+          "top": 55,
+          "right": 1356,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "score",
+          "x": 10,
+          "y": 154.1875,
+          "width": 1346,
+          "height": 464.8125,
+          "top": 154.1875,
+          "right": 1356,
+          "bottom": 619,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -1149,
+          "y": 620,
+          "width": 4331.1875,
+          "height": 140,
+          "top": 620,
+          "right": 3182.1875,
+          "bottom": 760,
+          "left": -1149
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "view": "classic",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 1346,
+          "height": 44,
+          "top": 55,
+          "right": 1356,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 10,
+          "y": 127.1875,
+          "width": 1346,
+          "height": 492.8125,
+          "top": 127.1875,
+          "right": 1356,
+          "bottom": 620,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -857,
+          "y": 620,
+          "width": 4331.1875,
+          "height": 140,
+          "top": 620,
+          "right": 3474.1875,
+          "bottom": 760,
+          "left": -857
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "view": "perspective",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 1346,
+          "height": 44,
+          "top": 55,
+          "right": 1356,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 10,
+          "y": 127.1875,
+          "width": 1346,
+          "height": 492.8125,
+          "top": 127.1875,
+          "right": 1356,
+          "bottom": 620,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -857,
+          "y": 620,
+          "width": 4331.1875,
+          "height": 140,
+          "top": 620,
+          "right": 3474.1875,
+          "bottom": 760,
+          "left": -857
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "view": "hands",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 1346,
+          "height": 44,
+          "top": 55,
+          "right": 1356,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 10,
+          "y": 127.1875,
+          "width": 668,
+          "height": 492.8125,
+          "top": 127.1875,
+          "right": 678,
+          "bottom": 620,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -747,
+          "y": 620,
+          "width": 3792.125,
+          "height": 140,
+          "top": 620,
+          "right": 3045.125,
+          "bottom": 760,
+          "left": -747
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 688,
+          "y": 127.1875,
+          "width": 668,
+          "height": 492.8125,
+          "top": 127.1875,
+          "right": 1356,
+          "bottom": 620,
+          "left": 688
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -449,
+          "y": 620,
+          "width": 3792.125,
+          "height": 140,
+          "top": 620,
+          "right": 3343.125,
+          "bottom": 760,
+          "left": -449
+        }
+      ]
+    },
+    {
+      "width": 820,
+      "height": 1180,
+      "view": "score",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 800,
+          "height": 44,
+          "top": 55,
+          "right": 810,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "score",
+          "x": 10,
+          "y": 154.1875,
+          "width": 800,
+          "height": 876.8125,
+          "top": 154.1875,
+          "right": 810,
+          "bottom": 1031,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -679,
+          "y": 1032,
+          "width": 2574.25,
+          "height": 140,
+          "top": 1032,
+          "right": 1895.25,
+          "bottom": 1172,
+          "left": -679
+        }
+      ]
+    },
+    {
+      "width": 820,
+      "height": 1180,
+      "view": "classic",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 800,
+          "height": 44,
+          "top": 55,
+          "right": 810,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 10,
+          "y": 127.1875,
+          "width": 800,
+          "height": 904.8125,
+          "top": 127.1875,
+          "right": 810,
+          "bottom": 1032,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -679,
+          "y": 1032,
+          "width": 2574.25,
+          "height": 140,
+          "top": 1032,
+          "right": 1895.25,
+          "bottom": 1172,
+          "left": -679
+        }
+      ]
+    },
+    {
+      "width": 820,
+      "height": 1180,
+      "view": "perspective",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 800,
+          "height": 44,
+          "top": 55,
+          "right": 810,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 10,
+          "y": 127.1875,
+          "width": 800,
+          "height": 904.8125,
+          "top": 127.1875,
+          "right": 810,
+          "bottom": 1032,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -679,
+          "y": 1032,
+          "width": 2574.25,
+          "height": 140,
+          "top": 1032,
+          "right": 1895.25,
+          "bottom": 1172,
+          "left": -679
+        }
+      ]
+    },
+    {
+      "width": 820,
+      "height": 1180,
+      "view": "hands",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 800,
+          "height": 44,
+          "top": 55,
+          "right": 810,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 10,
+          "y": 127.1875,
+          "width": 800,
+          "height": 377.40625,
+          "top": 127.1875,
+          "right": 810,
+          "bottom": 504.59375,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -1206,
+          "y": 504.59375,
+          "width": 4541.484375,
+          "height": 140,
+          "top": 504.59375,
+          "right": 3335.484375,
+          "bottom": 644.59375,
+          "left": -1206
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 10,
+          "y": 654.59375,
+          "width": 800,
+          "height": 377.40625,
+          "top": 654.59375,
+          "right": 810,
+          "bottom": 1032,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -1817,
+          "y": 1032,
+          "width": 4541.484375,
+          "height": 140,
+          "top": 1032,
+          "right": 2724.484375,
+          "bottom": 1172,
+          "left": -1817
+        }
+      ]
+    },
+    {
+      "width": 1180,
+      "height": 820,
+      "view": "score",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 1160,
+          "height": 44,
+          "top": 55,
+          "right": 1170,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "score",
+          "x": 10,
+          "y": 154.1875,
+          "width": 1160,
+          "height": 516.8125,
+          "top": 154.1875,
+          "right": 1170,
+          "bottom": 671,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -989,
+          "y": 672,
+          "width": 3732.671875,
+          "height": 140,
+          "top": 672,
+          "right": 2743.671875,
+          "bottom": 812,
+          "left": -989
+        }
+      ]
+    },
+    {
+      "width": 1180,
+      "height": 820,
+      "view": "classic",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 1160,
+          "height": 44,
+          "top": 55,
+          "right": 1170,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 10,
+          "y": 127.1875,
+          "width": 1160,
+          "height": 544.8125,
+          "top": 127.1875,
+          "right": 1170,
+          "bottom": 672,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -697,
+          "y": 672,
+          "width": 3732.671875,
+          "height": 140,
+          "top": 672,
+          "right": 3035.671875,
+          "bottom": 812,
+          "left": -697
+        }
+      ]
+    },
+    {
+      "width": 1180,
+      "height": 820,
+      "view": "perspective",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 1160,
+          "height": 44,
+          "top": 55,
+          "right": 1170,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 10,
+          "y": 127.1875,
+          "width": 1160,
+          "height": 544.8125,
+          "top": 127.1875,
+          "right": 1170,
+          "bottom": 672,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -697,
+          "y": 672,
+          "width": 3732.671875,
+          "height": 140,
+          "top": 672,
+          "right": 3035.671875,
+          "bottom": 812,
+          "left": -697
+        }
+      ]
+    },
+    {
+      "width": 1180,
+      "height": 820,
+      "view": "hands",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 10,
+          "y": 55,
+          "width": 1160,
+          "height": 44,
+          "top": 55,
+          "right": 1170,
+          "bottom": 99,
+          "left": 10
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 10,
+          "y": 127.1875,
+          "width": 575,
+          "height": 544.8125,
+          "top": 127.1875,
+          "right": 585,
+          "bottom": 672,
+          "left": 10
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -605,
+          "y": 672,
+          "width": 3264.1875,
+          "height": 140,
+          "top": 672,
+          "right": 2659.1875,
+          "bottom": 812,
+          "left": -605
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 595,
+          "y": 127.1875,
+          "width": 575,
+          "height": 544.8125,
+          "top": 127.1875,
+          "right": 1170,
+          "bottom": 672,
+          "left": 595
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -330,
+          "y": 672,
+          "width": 3264.1875,
+          "height": 140,
+          "top": 672,
+          "right": 2934.1875,
+          "bottom": 812,
+          "left": -330
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "view": "score",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 5,
+          "y": 52,
+          "width": 380,
+          "height": 92,
+          "top": 52,
+          "right": 385,
+          "bottom": 144,
+          "left": 5
+        },
+        {
+          "name": "score",
+          "x": 5,
+          "y": 215.375,
+          "width": 380,
+          "height": 481.625,
+          "top": 215.375,
+          "right": 385,
+          "bottom": 697,
+          "left": 5
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -322,
+          "y": 698,
+          "width": 1222.765625,
+          "height": 140,
+          "top": 698,
+          "right": 900.765625,
+          "bottom": 838,
+          "left": -322
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "view": "classic",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 5,
+          "y": 52,
+          "width": 380,
+          "height": 92,
+          "top": 52,
+          "right": 385,
+          "bottom": 144,
+          "left": 5
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 5,
+          "y": 188.375,
+          "width": 380,
+          "height": 509.625,
+          "top": 188.375,
+          "right": 385,
+          "bottom": 698,
+          "left": 5
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -322,
+          "y": 698,
+          "width": 1222.765625,
+          "height": 140,
+          "top": 698,
+          "right": 900.765625,
+          "bottom": 838,
+          "left": -322
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "view": "perspective",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 5,
+          "y": 52,
+          "width": 380,
+          "height": 92,
+          "top": 52,
+          "right": 385,
+          "bottom": 144,
+          "left": 5
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 5,
+          "y": 188.375,
+          "width": 380,
+          "height": 509.625,
+          "top": 188.375,
+          "right": 385,
+          "bottom": 698,
+          "left": 5
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -322,
+          "y": 698,
+          "width": 1222.765625,
+          "height": 140,
+          "top": 698,
+          "right": 900.765625,
+          "bottom": 838,
+          "left": -322
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "view": "hands",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 5,
+          "y": 52,
+          "width": 380,
+          "height": 92,
+          "top": 52,
+          "right": 385,
+          "bottom": 144,
+          "left": 5
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 5,
+          "y": 188.375,
+          "width": 380,
+          "height": 179.8125,
+          "top": 188.375,
+          "right": 385,
+          "bottom": 368.1875,
+          "left": 5
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -572,
+          "y": 368.1875,
+          "width": 2157.203125,
+          "height": 140,
+          "top": 368.1875,
+          "right": 1585.203125,
+          "bottom": 508.1875,
+          "left": -572
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 5,
+          "y": 518.1875,
+          "width": 380,
+          "height": 179.8125,
+          "top": 518.1875,
+          "right": 385,
+          "bottom": 698,
+          "left": 5
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -863,
+          "y": 698,
+          "width": 2157.203125,
+          "height": 140,
+          "top": 698,
+          "right": 1294.203125,
+          "bottom": 838,
+          "left": -863
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

@@ -12,14 +12,14 @@ describe("presentation preference store", () => {
     expect(store.getServerSnapshot()).toEqual(DEFAULT_NOTATION_PREFERENCES);
     await Promise.all([store.load(), store.load(), store.load()]);
     expect(persistence.read).toHaveBeenCalledTimes(1);
-    expect(store.getSnapshot()).toEqual(saved);
+    expect(store.getSnapshot()).toEqual({ ...DEFAULT_NOTATION_PREFERENCES, ...saved });
     expect(persistence.write).not.toHaveBeenCalled();
     expect(notify).toHaveBeenCalledTimes(1);
     unsubscribe();
     store.setPreferences({ names: "solfege" });
     await store.flush();
     expect(notify).toHaveBeenCalledTimes(1);
-    expect(Object.keys(persistence.write.mock.calls[0]![0]!)).toEqual(["view", "names", "showOctave"]);
+    expect(Object.keys(persistence.write.mock.calls[0]![0]!)).toEqual(Object.keys(DEFAULT_NOTATION_PREFERENCES));
   });
 
   it("does not overwrite a new user choice with a slow restore; serializes rapid writes", async () => {
@@ -34,9 +34,23 @@ describe("presentation preference store", () => {
     resolve({ view: "score", names: "solfege", showOctave: false });
     await loading;
     await store.flush();
-    expect(store.getSnapshot()).toEqual({ view: "cascade", names: "letters", showOctave: true });
+    expect(store.getSnapshot()).toEqual({ ...DEFAULT_NOTATION_PREFERENCES, view: "cascade", names: "letters", showOctave: true });
     expect(write).toHaveBeenCalledTimes(2);
     expect(write.mock.calls[1]![0]).toEqual(store.getSnapshot());
+  });
+
+  it("restores all view controls, rejects unsafe values and resets presentation only", async () => {
+    const storage = { read: async () => undefined, write: vi.fn(async () => {}) };
+    const store = new NotationPreferencesStore(storage);
+    store.setPreferences({ settingsOpen: true, concentration: true, cascadeVariant: "hands", handsLayout: "rows", keyboardHeight: 190, keyboardRange: "full" });
+    expect(store.getSnapshot().cascadeVariant).toBe("hands");
+    store.setPreferences({ keyboardHeight: 0, anticipationBeats: Infinity });
+    expect(store.getSnapshot().keyboardHeight).toBe(190);
+    store.resetView();
+    await store.flush();
+    expect(store.getSnapshot()).toEqual(DEFAULT_NOTATION_PREFERENCES);
+    expect(store.getSnapshot()).not.toHaveProperty("tempo");
+    expect(store.getSnapshot()).not.toHaveProperty("hand");
   });
 
   it("ignores invalid storage and stays usable when storage is unavailable", async () => {

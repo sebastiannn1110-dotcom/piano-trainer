@@ -227,6 +227,49 @@ describe("PerformanceEvaluator", () => {
     });
   });
 
+  it("freezes the remaining chord window across pauses without synthetic attacks", () => {
+    const expected = eventAt(timeline("do-mi-sol.musicxml"), 0);
+    const evaluator = new PerformanceEvaluator({ chordWindowMs: 300 });
+    setTarget(evaluator, expected);
+    evaluator.handleMidiEvent(noteOn(60, 0));
+    expect(evaluator.suspendChordWindow(100)).toBeNull();
+    expect(evaluator.suspendChordWindow(200)).toBeNull();
+    expect(evaluator.expireChordWindow(expected.id, 1, "target-1", 5_000)).toBeNull();
+    expect(evaluator.handleMidiEvent(noteOn(64, 5_000))).toBeNull();
+    expect(evaluator.resumeChordWindow(5_100)).toBe(5_300);
+    expect(evaluator.handleMidiEvent(noteOn(64, 5_200))).toBeNull();
+    evaluator.handleMidiEvent(noteOff(64, 5_200));
+    expect(evaluator.handleMidiEvent(noteOn(64, 5_250))).toMatchObject({
+      type: "partial", matchedMidiNumbers: [60, 64], windowExpiresAt: 5_300,
+    });
+    expect(evaluator.handleMidiEvent(noteOn(67, 5_300))?.type).toBe("correct");
+  });
+
+  it("does not revive an already expired chord when pausing after a delayed timer", () => {
+    const expected = eventAt(timeline("do-mi-sol.musicxml"), 0);
+    const evaluator = new PerformanceEvaluator({ chordWindowMs: 300 });
+    setTarget(evaluator, expected);
+    evaluator.handleMidiEvent(noteOn(60, 0));
+    expect(evaluator.suspendChordWindow(301)).toMatchObject({ clearedMidiNumbers: [60] });
+    expect(evaluator.resumeChordWindow(5_000)).toBeNull();
+    expect(evaluator.handleMidiEvent(noteOn(64, 5_001))).toMatchObject({
+      type: "partial", matchedMidiNumbers: [64], windowExpiresAt: 5_301,
+    });
+  });
+
+  it("clears a frozen deadline when the same musical event receives a new target generation", () => {
+    const expected = eventAt(timeline("do-mi-sol.musicxml"), 0);
+    const evaluator = new PerformanceEvaluator({ chordWindowMs: 300 });
+    setTarget(evaluator, expected);
+    evaluator.handleMidiEvent(noteOn(60, 0));
+    evaluator.suspendChordWindow(100);
+    setTarget(evaluator, expected, 2);
+    expect(evaluator.resumeChordWindow(5_000)).toBeNull();
+    expect(evaluator.handleMidiEvent(noteOn(64, 5_001))).toMatchObject({
+      type: "partial", generation: 2, matchedMidiNumbers: [64], windowExpiresAt: 5_301,
+    });
+  });
+
   it("ignores duplicate Note On until Note Off rearms the physical attack", () => {
     const expected = eventAt(timeline("do-mi-sol.musicxml"), 0);
     const evaluator = new PerformanceEvaluator();

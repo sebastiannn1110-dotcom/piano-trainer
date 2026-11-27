@@ -173,9 +173,14 @@ async function waitForBuiltInScore(title: string): Promise<void> {
   });
 }
 
+async function showSettingsTab(user: ReturnType<typeof userEvent.setup>, name: string): Promise<void> {
+  const show = screen.queryByRole("button", {name: "Mostrar ajustes"});
+  if (show) await user.click(show);
+  await user.click(screen.getByRole("tab", {name}));
+}
+
 async function showSourceControls(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-  const options = screen.getByRole("button", {name:"Fragmento y opciones"});
-  if (options.getAttribute("aria-expanded") !== "true") await user.click(options);
+  await showSettingsTab(user, "Avanzado");
   const summary = screen.getByText("Elegir ejercicio o importar");
   if (!summary.closest("details")?.open) await user.click(summary);
 }
@@ -532,6 +537,7 @@ describe("ScorePracticeWorkspace", () => {
     act(() => {
       access.emit(piano.id, [0x80, 60, 0], performance.now());
     });
+    await showSettingsTab(user, "Práctica");
     await user.click(screen.getByRole("button", { name: "Reiniciar ejercicio" }));
     await waitFor(() => {
       expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([60]);
@@ -676,6 +682,7 @@ describe("ScorePracticeWorkspace", () => {
       "Esperadas: Do4, Mi4, Sol4.",
     );
 
+    await showSettingsTab(user, "Vista");
     await user.selectOptions(screen.getByLabelText("Zoom del pentagrama"), "120");
     expect(screen.getByTestId("virtual-keyboard")).toBeInTheDocument();
     expect(session.getSnapshot().expectedEvent?.midiNumbers).toEqual([60, 64, 67]);
@@ -801,6 +808,7 @@ describe("ScorePracticeWorkspace", () => {
     );
     await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
 
+    await showSettingsTab(user, "Vista");
     await user.selectOptions(screen.getByLabelText("Zoom del pentagrama"), "120");
     act(() => first.session.setViewMode("score"));
     await waitFor(() => {
@@ -825,6 +833,7 @@ describe("ScorePracticeWorkspace", () => {
     );
     await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
 
+    await showSettingsTab(user, "Vista");
     expect(screen.getByLabelText("Zoom del pentagrama")).toHaveValue("120");
     expect(restored.session.getSnapshot().preferences.viewMode).toBe("score");
     expect(screen.getByTestId("virtual-keyboard")).toBeInTheDocument();

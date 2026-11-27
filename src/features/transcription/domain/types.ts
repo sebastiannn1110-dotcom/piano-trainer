@@ -17,7 +17,12 @@ export interface EngineResult {
 export interface AudioSource {
   id: string;
   title: string;
-  kind: "file" | "direct" | "youtube";
+  kind: "file" | "direct" | "youtube" | "platform";
+  platform?: "youtube" | "vimeo" | "soundcloud";
+  audioTracks?: { index: number; codec: string; channels: number; sampleRate: number; language: string; title: string; default: boolean }[];
+  selectedTrackIndex?: number;
+  hasVideo?: boolean;
+  inspectionValidated?: boolean;
   url?: string;
   originalUrl?: string;
   hash?: string;

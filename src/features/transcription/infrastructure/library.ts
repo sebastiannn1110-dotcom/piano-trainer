@@ -127,7 +127,7 @@ export class SongLibrary {
   async restore(file: File, onNotice?: (message: string) => void): Promise<number> {
     if (file.size > 150 * 1024 * 1024) throw new Error("La copia supera 150 MB.");
     const backup = JSON.parse(await file.text());
-    if (backup.schema !== "piano-trainer-audio-1" || !Array.isArray(backup.songs) || backup.songs.length > 100) throw new Error("Formato de copia no compatible.");
+    if (backup.schema !== "piano-trainer-audio-1" || !Array.isArray(backup.songs) || backup.songs.length > 5000) throw new Error("Formato de copia no compatible.");
     const songs: TranscribedSong[] = backup.songs.map((record: TranscribedSong & { audioBase64?: string }) => {
       if (!/^[a-f0-9-]{16,64}$/.test(record.id) || typeof record.title !== "string" || record.title.length > 500
         || !record.source || !record.fragment || !record.original || !Array.isArray(record.original.notes)

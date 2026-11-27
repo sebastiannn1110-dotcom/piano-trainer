@@ -10,6 +10,19 @@ const job: AudioJob = { id: "a".repeat(64), source: { id: "b".repeat(32), title:
 beforeEach(() => { globalThis.indexedDB = new IDBFactory(); database = new PianoTrainerDatabase(`audio-${crypto.randomUUID()}`); });
 afterEach(async () => { await database.delete(); vi.unstubAllGlobals(); });
 describe("durable transcription library", () => {
+  it("restores more than 100 personal songs independently of the included learning catalogue", async () => {
+    const library = new SongLibrary(database);
+    const original = await library.capture({ ...job, source: { ...job.source, kind: "platform", platform: "vimeo", offset: 30, selectedTrackIndex: 2, audioTracks: [{ index: 2, codec: "aac", channels: 1, sampleRate: 22050, language: "", title: "Piano", default: true }] } });
+    const records = Array.from({ length: 101 }, (_, index) => ({ ...original, id: (index + 1).toString(16).padStart(32, "0"), title: `Importación personal ${index + 1}`, audio: undefined }));
+    const text = JSON.stringify({ schema: "piano-trainer-audio-1", songs: records });
+    const file = { size: text.length, text: async () => text } as File;
+    expect(await library.restore(file)).toBe(101);
+    expect(await library.restore(file)).toBe(0);
+    expect(await library.list()).toHaveLength(102);
+    expect((await library.get(records[0]!.id))?.source).toEqual(original.source);
+    expect((await library.get(job.id))?.title).toBe("Do Re Mi");
+  });
+
   it("embeds same-origin server audio in export and restores it with corrections and progress", async () => {
     vi.stubGlobal("Blob", NativeBlob);
     const fetchAudio = vi.fn(async () => new Response(new Uint8Array([82, 73, 70, 70, 1, 2, 3, 4]), { headers: { "content-type": "audio/wav" } }));

@@ -35,6 +35,14 @@ export function projectKeyboardGeometry(measurement: KeyboardLayoutMeasurement):
 export class KeyboardGeometryStore {
   private snapshot: KeyboardGeometry | null = null;
   private readonly listeners = new Set<() => void>();
+  private panHandler: ((delta: number) => void) | null = null;
+
+  bindPanHandler(handler: (delta: number) => void): () => void {
+    this.panHandler = handler;
+    return () => { if (this.panHandler === handler) this.panHandler = null; };
+  }
+
+  panBy(delta: number): void { this.panHandler?.(delta); }
   readonly getSnapshot = () => this.snapshot;
   readonly getServerSnapshot = () => null;
   readonly subscribe = (listener: () => void) => {
@@ -75,6 +83,7 @@ export function observeKeyboardGeometry(
   const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
   observer?.observe(scroll);
   observer?.observe(bed);
+  const unbindPan = store.bindPanHandler(delta => { scroll.scrollLeft += delta; schedule(); });
   scroll.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", schedule, { passive: true });
   // Also realign after parent layout or document movement, without scrolling it.
@@ -82,6 +91,7 @@ export function observeKeyboardGeometry(
   schedule();
   return () => {
     observer?.disconnect();
+    unbindPan();
     scroll.removeEventListener("scroll", schedule);
     window.removeEventListener("resize", schedule);
     window.removeEventListener("scroll", schedule, true);

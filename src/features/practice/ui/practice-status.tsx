@@ -58,10 +58,11 @@ function percentage(value: number | null): string {
 }
 
 export function PracticeStatus({
-  controller, onInteract, expectedNoteLabels,
+  controller, onInteract, expectedNoteLabels, compact = false,
 }: {
   readonly controller: PracticeController;
   readonly onInteract?: () => void;
+  readonly compact?: boolean;
   readonly expectedNoteLabels?: Readonly<Record<number, string>>;
 }) {
   const snapshot = useSyncExternalStore(
@@ -75,7 +76,7 @@ export function PracticeStatus({
 
   return (
     <section
-      className={styles.panel}
+      className={`${styles.panel} ${compact ? styles.compact : ""}`}
       aria-labelledby="practice-mode-title"
       data-testid="practice-status"
       data-practice-state={
@@ -104,10 +105,10 @@ export function PracticeStatus({
         aria-live="polite"
         aria-atomic="true"
       >
-        {feedbackText(snapshot, noteName)}
+        {compact && !snapshot.lastResult && !snapshot.completed && snapshot.expectedMidiNumbers.length ? `${snapshot.paused ? "En pausa · " : "Toca "}${snapshot.expectedMidiNumbers.map(noteName).join(" + ")}` : feedbackText(snapshot, noteName)}
       </p>
 
-      <div className={styles.controls}>
+      <div className={styles.controls} hidden={compact}>
         {!snapshot.completed ? (
           <button type="button" onClick={() => { onInteract?.(); controller.togglePaused(); }}>
             {snapshot.paused ? "Activar evaluación" : "Pausar evaluación"}
@@ -118,6 +119,7 @@ export function PracticeStatus({
         </button>
       </div>
 
+      <details className={styles.results} hidden={!snapshot.completed}><summary>Ver resultados de esta pasada</summary>
       {snapshot.completed && <p>En Espera se evalúan los ataques: terminar no acredita ritmo ni duración. {counters.incorrectAttempts} intentos incorrectos.</p>}
       <dl className={styles.metrics} aria-label="Resumen de esta sesión">
         <div>
@@ -141,6 +143,7 @@ export function PracticeStatus({
           <dd data-testid="practice-accuracy">{percentage(counters.accuracy)}</dd>
         </div>
       </dl>
+      </details>
     </section>
   );
 }

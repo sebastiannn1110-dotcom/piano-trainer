@@ -1,0 +1,49 @@
+{
+  "checkedAt": "2026-11-27T00:42:24.072286+00:00",
+  "attribution": "(c) copyright 2008, Blender Foundation / www.bigbuckbunny.org",
+  "license": "CC BY 3.0",
+  "licenseSource": "https://peach.blender.org/about/",
+  "modification": "Four-second mono audio fragment for acquisition validation; media stays local.",
+  "platformResults": [
+    {
+      "platform": "vimeo",
+      "source": "https://vimeo.com/1084537",
+      "status": "unavailable",
+      "errorCode": "SOURCE_RESTRICTED",
+      "message": "La fuente exige iniciar sesión. No se intentará eludirla.",
+      "diagnostic": {
+        "phase": "metadata",
+        "exceptionType": "DownloadError",
+        "detail": "ERROR: [vimeo] 1084537: The web client only works when logged-in. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (vimeo) to provide account credentials. See  [URL omitida]  for how to manually pass cookies",
+        "restriction": "authentication",
+        "provider": "yt-dlp",
+        "warnings": [
+          "[vimeo] The extractor is attempting impersonation, but no impersonate target is available. If you encounter errors, then see  [URL omitida]  for information on installing the required dependencies",
+          "ERROR: [vimeo] 1084537: The web client only works when logged-in. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (vimeo) to provide account credentials. See  [URL omitida]  for how to manually pass cookies"
+        ]
+      },
+      "elapsedSeconds": 1.06
+    },
+    {
+      "platform": "youtube",
+      "source": "https://www.youtube.com/watch?v=YE7VzlLtp-4",
+      "status": "unavailable",
+      "errorCode": "HTTP_FORBIDDEN",
+      "message": "HTTP 403 Forbidden: el servidor rechazó la solicitud de audio sin indicar el motivo. No confirma una restricción de cuenta, edad o región.",
+      "diagnostic": {
+        "phase": "download",
+        "exceptionType": "HTTPResponse",
+        "detail": "HTTP 403 Forbidden",
+        "host": "rr5---sn-p5qddn7z.googlevideo.com",
+        "formatId": "258",
+        "protocol": "https",
+        "provider": "yt-dlp",
+        "httpStatus": 403,
+        "warnings": []
+      },
+      "elapsedSeconds": 3.53
+    }
+  ],
+  "renderTested": false,
+  "transcriptionClaim": false
+}

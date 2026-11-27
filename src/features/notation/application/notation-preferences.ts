@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { DATABASE_SCHEMA_VERSION, getDatabase } from "@/core/storage/database";
 import {
-  DEFAULT_NOTATION_PREFERENCES, isNotationPreferences, NOTATION_PREFERENCES_KEY,
+  DEFAULT_NOTATION_PREFERENCES, isNotationPreferences, normalizeNotationPreferences, NOTATION_PREFERENCES_KEY,
   type NotationPreferences,
 } from "../domain/notation-preferences";
 
@@ -17,8 +17,16 @@ export interface NotationPreferencesPersistence {
 const persistence: NotationPreferencesPersistence = {
   async read() { return (await getDatabase().settings.get(NOTATION_PREFERENCES_KEY))?.value; },
   async write(value) {
-    await getDatabase().settings.put({ key: NOTATION_PREFERENCES_KEY, value,
-      updatedAt: Date.now(), schemaVersion: DATABASE_SCHEMA_VERSION });
+    const database = getDatabase();
+    await database.transaction("rw", database.settings, async () => {
+      const recoveryKey = "recovery.presentation.before-expanded-view.v1";
+      const previous = await database.settings.get(NOTATION_PREFERENCES_KEY);
+      if (previous && !(await database.settings.get(recoveryKey))) {
+        await database.settings.put({ ...previous, key: recoveryKey });
+      }
+      await database.settings.put({ key: NOTATION_PREFERENCES_KEY, value,
+        updatedAt: Date.now(), schemaVersion: DATABASE_SCHEMA_VERSION });
+    });
   },
 };
 
@@ -46,7 +54,8 @@ export class NotationPreferencesStore {
     if (this.loading !== null && !reload) return this.loading;
     const revision = this.revision;
     this.loading = this.pendingWrite.then(() => this.storage.read()).then(value => {
-      if (revision === this.revision && isNotationPreferences(value)) this.publish(value);
+      const normalized = normalizeNotationPreferences(value);
+      if (revision === this.revision && normalized) this.publish(normalized);
     }).catch(() => {
       this.persistenceError = "No se pudieron recuperar las preferencias de presentación de este navegador.";
     });
@@ -65,10 +74,12 @@ export class NotationPreferencesStore {
     });
   };
 
+  readonly resetView = (): void => this.setPreferences(DEFAULT_NOTATION_PREFERENCES);
+
   readonly flush = (): Promise<void> => this.pendingWrite;
 
   private publish(value: NotationPreferences): void {
-    if (this.snapshot.view === value.view && this.snapshot.names === value.names && this.snapshot.showOctave === value.showOctave) return;
+    if (Object.keys(DEFAULT_NOTATION_PREFERENCES).every(key => this.snapshot[key as keyof NotationPreferences] === value[key as keyof NotationPreferences])) return;
     this.snapshot = Object.freeze({ ...value });
     for (const listener of this.listeners) listener();
   }

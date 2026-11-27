@@ -1,0 +1,260 @@
+[
+  {
+    "viewport": {
+      "width": 1304,
+      "height": 590
+    },
+    "name": "Clásica",
+    "panels": [
+      {
+        "hand": "both",
+        "width": 1284,
+        "musicHeight": 314.8125,
+        "keyboardHeight": 140,
+        "keyboardBottom": 582,
+        "strikeGap": 2,
+        "expectedOutside": false,
+        "maxHorizontalError": 0.1796875,
+        "bars": 13,
+        "labels": 13,
+        "projection": "classic",
+        "beat": 0
+      }
+    ],
+    "midi": "simulated"
+  },
+  {
+    "viewport": {
+      "width": 1304,
+      "height": 590
+    },
+    "name": "Perspectiva",
+    "panels": [
+      {
+        "hand": "both",
+        "width": 1284,
+        "musicHeight": 314.8125,
+        "keyboardHeight": 140,
+        "keyboardBottom": 582,
+        "strikeGap": 2,
+        "expectedOutside": false,
+        "maxHorizontalError": 0.1796875,
+        "bars": 13,
+        "labels": 13,
+        "projection": "perspective",
+        "beat": 0
+      }
+    ],
+    "midi": "simulated"
+  },
+  {
+    "viewport": {
+      "width": 1304,
+      "height": 590
+    },
+    "name": "Manos separadas",
+    "panels": [
+      {
+        "hand": "left",
+        "width": 637,
+        "musicHeight": 314.8125,
+        "keyboardHeight": 140,
+        "keyboardBottom": 582,
+        "strikeGap": 2,
+        "expectedOutside": false,
+        "maxHorizontalError": 0.08894237959998463,
+        "bars": 8,
+        "labels": 8,
+        "projection": "classic",
+        "beat": 0
+      },
+      {
+        "hand": "right",
+        "width": 637,
+        "musicHeight": 314.8125,
+        "keyboardHeight": 140,
+        "keyboardBottom": 582,
+        "strikeGap": 2,
+        "expectedOutside": false,
+        "maxHorizontalError": 0.015625,
+        "bars": 5,
+        "labels": 5,
+        "projection": "classic",
+        "beat": 0
+      }
+    ],
+    "midi": "simulated"
+  },
+  {
+    "viewport": {
+      "width": 820,
+      "height": 1180
+    },
+    "name": "Clásica",
+    "panels": [
+      {
+        "hand": "both",
+        "width": 800,
+        "musicHeight": 904.8125,
+        "keyboardHeight": 140,
+        "keyboardBottom": 1172,
+        "strikeGap": 2,
+        "expectedOutside": false,
+        "maxHorizontalError": 0.2343750000001137,
+        "bars": 13,
+        "labels": 13,
+        "projection": "classic",
+        "beat": 0
+      }
+    ],
+    "midi": "simulated"
+  },
+  {
+    "viewport": {
+      "width": 820,
+      "height": 1180
+    },
+    "name": "Perspectiva",
+    "panels": [
+      {
+        "hand": "both",
+        "width": 800,
+        "musicHeight": 904.8125,
+        "keyboardHeight": 140,
+        "keyboardBottom": 1172,
+        "strikeGap": 2,
+        "expectedOutside": false,
+        "maxHorizontalError": 0.2343750000001137,
+        "bars": 13,
+        "labels": 13,
+        "projection": "perspective",
+        "beat": 0
+      }
+    ],
+    "midi": "simulated"
+  },
+  {
+    "viewport": {
+      "width": 820,
+      "height": 1180
+    },
+    "name": "Manos separadas",
+    "panels": [
+      {
+        "hand": "left",
+        "width": 800,
+        "musicHeight": 377.40625,
+        "keyboardHeight": 140,
+        "keyboardBottom": 644.59375,
+        "strikeGap": 2,
+        "expectedOutside": false,
+        "maxHorizontalError": 0.07872587119993568,
+        "bars": 8,
+        "labels": 8,
+        "projection": "classic",
+        "beat": 0
+      },
+      {
+        "hand": "right",
+        "width": 800,
+        "musicHeight": 377.40625,
+        "keyboardHeight": 140,
+        "keyboardBottom": 1172,
+        "strikeGap": 2,
+        "expectedOutside": false,
+        "maxHorizontalError": 0.015625131499803047,
+        "bars": 5,
+        "labels": 5,
+        "projection": "classic",
+        "beat": 0
+      }
+    ],
+    "midi": "simulated"
+  },
+  {
+    "viewport": {
+      "width": 1180,
+      "height": 820
+    },
+    "name": "Clásica",
+    "panels": [
+      {
+        "hand": "both",
+        "width": 1160,
+        "musicHeight": 544.8125,
+        "keyboardHeight": 140,
+        "keyboardBottom": 812,
+        "strikeGap": 2,
+        "expectedOutside": false,
+        "maxHorizontalError": 0.078125,
+        "bars": 13,
+        "labels": 13,
+        "projection": "classic",
+        "beat": 0
+      }
+    ],
+    "midi": "simulated"
+  },
+  {
+    "viewport": {
+      "width": 1180,
+      "height": 820
+    },
+    "name": "Perspectiva",
+    "panels": [
+      {
+        "hand": "both",
+        "width": 1160,
+        "musicHeight": 544.8125,
+        "keyboardHeight": 140,
+        "keyboardBottom": 812,
+        "strikeGap": 2,
+        "expectedOutside": false,
+        "maxHorizontalError": 0.078125,
+        "bars": 13,
+        "labels": 13,
+        "projection": "perspective",
+        "beat": 0
+      }
+    ],
+    "midi": "simulated"
+  },
+  {
+    "viewport": {
+      "width": 1180,
+      "height": 820
+    },
+    "name": "Manos separadas",
+    "panels": [
+      {
+        "hand": "left",
+        "width": 575,
+        "musicHeight": 544.8125,
+        "keyboardHeight": 140,
+        "keyboardBottom": 812,
+        "strikeGap": 2,
+        "expectedOutside": false,
+        "maxHorizontalError": 0.170673011999952,
+        "bars": 8,
+        "labels": 8,
+        "projection": "classic",
+        "beat": 0
+      },
+      {
+        "hand": "right",
+        "width": 575,
+        "musicHeight": 544.8125,
+        "keyboardHeight": 140,
+        "keyboardBottom": 812,
+        "strikeGap": 2,
+        "expectedOutside": false,
+        "maxHorizontalError": 0.0859375755999281,
+        "bars": 5,
+        "labels": 5,
+        "projection": "classic",
+        "beat": 0
+      }
+    ],
+    "midi": "simulated"
+  }
+]

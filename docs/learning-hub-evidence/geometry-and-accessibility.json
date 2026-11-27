@@ -1,0 +1,397 @@
+{
+  "reports": [
+    {
+      "area": "Aprender",
+      "width": 1280,
+      "theme": "light",
+      "initialCards": 20,
+      "catalog": 100,
+      "uniqueIdSearch": true,
+      "violations": [],
+      "viewportWidth": 1280,
+      "documentWidth": 1280,
+      "controls": [
+        {
+          "label": "Buscar canción",
+          "left": 74,
+          "right": 494,
+          "width": 420
+        },
+        {
+          "label": "Nivel del recorridoTodos los nivelesBloque 1 · niv",
+          "left": 74,
+          "right": 348,
+          "width": 274
+        },
+        {
+          "label": "TécnicaTodas las técnicas6/8 y alteraciones en una",
+          "left": 360,
+          "right": 634,
+          "width": 274
+        },
+        {
+          "label": "Mano para practicarCualquier manoDerechaIzquierdaA",
+          "left": 646,
+          "right": 920,
+          "width": 274
+        },
+        {
+          "label": "AvanceCualquier progresoPor empezarEn prácticaCon ",
+          "left": 932,
+          "right": 1206,
+          "width": 274
+        },
+        {
+          "label": "Solo favoritas",
+          "left": 78,
+          "right": 98,
+          "width": 20
+        }
+      ]
+    },
+    {
+      "area": "Biblioteca",
+      "width": 1280,
+      "theme": "light",
+      "initialCards": 20,
+      "catalog": 100,
+      "uniqueIdSearch": true,
+      "violations": [],
+      "viewportWidth": 1280,
+      "documentWidth": 1280,
+      "controls": [
+        {
+          "label": "Buscar canción",
+          "left": 74,
+          "right": 494,
+          "width": 420
+        },
+        {
+          "label": "Nivel del recorridoTodos los nivelesBloque 1 · niv",
+          "left": 74,
+          "right": 348,
+          "width": 274
+        },
+        {
+          "label": "TécnicaTodas las técnicas6/8 y alteraciones en una",
+          "left": 360,
+          "right": 634,
+          "width": 274
+        },
+        {
+          "label": "Mano para practicarCualquier manoDerechaIzquierdaA",
+          "left": 646,
+          "right": 920,
+          "width": 274
+        },
+        {
+          "label": "AvanceCualquier progresoPor empezarEn prácticaCon ",
+          "left": 932,
+          "right": 1206,
+          "width": 274
+        },
+        {
+          "label": "Solo favoritas",
+          "left": 78,
+          "right": 98,
+          "width": 20
+        }
+      ]
+    },
+    {
+      "area": "Aprender",
+      "width": 1280,
+      "theme": "dark",
+      "initialCards": 20,
+      "catalog": 100,
+      "uniqueIdSearch": true,
+      "violations": [],
+      "viewportWidth": 1280,
+      "documentWidth": 1280,
+      "controls": [
+        {
+          "label": "Buscar canción",
+          "left": 74,
+          "right": 494,
+          "width": 420
+        },
+        {
+          "label": "Nivel del recorridoTodos los nivelesBloque 1 · niv",
+          "left": 74,
+          "right": 348,
+          "width": 274
+        },
+        {
+          "label": "TécnicaTodas las técnicas6/8 y alteraciones en una",
+          "left": 360,
+          "right": 634,
+          "width": 274
+        },
+        {
+          "label": "Mano para practicarCualquier manoDerechaIzquierdaA",
+          "left": 646,
+          "right": 920,
+          "width": 274
+        },
+        {
+          "label": "AvanceCualquier progresoPor empezarEn prácticaCon ",
+          "left": 932,
+          "right": 1206,
+          "width": 274
+        },
+        {
+          "label": "Solo favoritas",
+          "left": 78,
+          "right": 98,
+          "width": 20
+        }
+      ]
+    },
+    {
+      "area": "Biblioteca",
+      "width": 1280,
+      "theme": "dark",
+      "initialCards": 20,
+      "catalog": 100,
+      "uniqueIdSearch": true,
+      "violations": [],
+      "viewportWidth": 1280,
+      "documentWidth": 1280,
+      "controls": [
+        {
+          "label": "Buscar canción",
+          "left": 74,
+          "right": 494,
+          "width": 420
+        },
+        {
+          "label": "Nivel del recorridoTodos los nivelesBloque 1 · niv",
+          "left": 74,
+          "right": 348,
+          "width": 274
+        },
+        {
+          "label": "TécnicaTodas las técnicas6/8 y alteraciones en una",
+          "left": 360,
+          "right": 634,
+          "width": 274
+        },
+        {
+          "label": "Mano para practicarCualquier manoDerechaIzquierdaA",
+          "left": 646,
+          "right": 920,
+          "width": 274
+        },
+        {
+          "label": "AvanceCualquier progresoPor empezarEn prácticaCon ",
+          "left": 932,
+          "right": 1206,
+          "width": 274
+        },
+        {
+          "label": "Solo favoritas",
+          "left": 78,
+          "right": 98,
+          "width": 20
+        }
+      ]
+    },
+    {
+      "area": "Aprender",
+      "width": 390,
+      "theme": "light",
+      "initialCards": 20,
+      "catalog": 100,
+      "uniqueIdSearch": true,
+      "violations": [],
+      "viewportWidth": 390,
+      "documentWidth": 390,
+      "controls": [
+        {
+          "label": "Buscar canción",
+          "left": 24,
+          "right": 366,
+          "width": 342
+        },
+        {
+          "label": "Nivel del recorridoTodos los nivelesBloque 1 · niv",
+          "left": 24,
+          "right": 189,
+          "width": 165
+        },
+        {
+          "label": "TécnicaTodas las técnicas6/8 y alteraciones en una",
+          "left": 201,
+          "right": 366,
+          "width": 165
+        },
+        {
+          "label": "Mano para practicarCualquier manoDerechaIzquierdaA",
+          "left": 24,
+          "right": 189,
+          "width": 165
+        },
+        {
+          "label": "AvanceCualquier progresoPor empezarEn prácticaCon ",
+          "left": 201,
+          "right": 366,
+          "width": 165
+        },
+        {
+          "label": "Solo favoritas",
+          "left": 28,
+          "right": 48,
+          "width": 20
+        }
+      ]
+    },
+    {
+      "area": "Biblioteca",
+      "width": 390,
+      "theme": "light",
+      "initialCards": 20,
+      "catalog": 100,
+      "uniqueIdSearch": true,
+      "violations": [],
+      "viewportWidth": 390,
+      "documentWidth": 390,
+      "controls": [
+        {
+          "label": "Buscar canción",
+          "left": 24,
+          "right": 366,
+          "width": 342
+        },
+        {
+          "label": "Nivel del recorridoTodos los nivelesBloque 1 · niv",
+          "left": 24,
+          "right": 189,
+          "width": 165
+        },
+        {
+          "label": "TécnicaTodas las técnicas6/8 y alteraciones en una",
+          "left": 201,
+          "right": 366,
+          "width": 165
+        },
+        {
+          "label": "Mano para practicarCualquier manoDerechaIzquierdaA",
+          "left": 24,
+          "right": 189,
+          "width": 165
+        },
+        {
+          "label": "AvanceCualquier progresoPor empezarEn prácticaCon ",
+          "left": 201,
+          "right": 366,
+          "width": 165
+        },
+        {
+          "label": "Solo favoritas",
+          "left": 28,
+          "right": 48,
+          "width": 20
+        }
+      ]
+    },
+    {
+      "area": "Aprender",
+      "width": 390,
+      "theme": "dark",
+      "initialCards": 20,
+      "catalog": 100,
+      "uniqueIdSearch": true,
+      "violations": [],
+      "viewportWidth": 390,
+      "documentWidth": 390,
+      "controls": [
+        {
+          "label": "Buscar canción",
+          "left": 24,
+          "right": 366,
+          "width": 342
+        },
+        {
+          "label": "Nivel del recorridoTodos los nivelesBloque 1 · niv",
+          "left": 24,
+          "right": 189,
+          "width": 165
+        },
+        {
+          "label": "TécnicaTodas las técnicas6/8 y alteraciones en una",
+          "left": 201,
+          "right": 366,
+          "width": 165
+        },
+        {
+          "label": "Mano para practicarCualquier manoDerechaIzquierdaA",
+          "left": 24,
+          "right": 189,
+          "width": 165
+        },
+        {
+          "label": "AvanceCualquier progresoPor empezarEn prácticaCon ",
+          "left": 201,
+          "right": 366,
+          "width": 165
+        },
+        {
+          "label": "Solo favoritas",
+          "left": 28,
+          "right": 48,
+          "width": 20
+        }
+      ]
+    },
+    {
+      "area": "Biblioteca",
+      "width": 390,
+      "theme": "dark",
+      "initialCards": 20,
+      "catalog": 100,
+      "uniqueIdSearch": true,
+      "violations": [],
+      "viewportWidth": 390,
+      "documentWidth": 390,
+      "controls": [
+        {
+          "label": "Buscar canción",
+          "left": 24,
+          "right": 366,
+          "width": 342
+        },
+        {
+          "label": "Nivel del recorridoTodos los nivelesBloque 1 · niv",
+          "left": 24,
+          "right": 189,
+          "width": 165
+        },
+        {
+          "label": "TécnicaTodas las técnicas6/8 y alteraciones en una",
+          "left": 201,
+          "right": 366,
+          "width": 165
+        },
+        {
+          "label": "Mano para practicarCualquier manoDerechaIzquierdaA",
+          "left": 24,
+          "right": 189,
+          "width": 165
+        },
+        {
+          "label": "AvanceCualquier progresoPor empezarEn prácticaCon ",
+          "left": 201,
+          "right": 366,
+          "width": 165
+        },
+        {
+          "label": "Solo favoritas",
+          "left": 28,
+          "right": 48,
+          "width": 20
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

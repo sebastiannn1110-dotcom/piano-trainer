@@ -1,0 +1,10 @@
+.stage { display: grid; position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 10px; height: 100%; min-height: 0; min-width: 0; }
+.stage[data-panels="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stage[data-panels="2"][data-layout="rows"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.panel { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+.music { min-height: 0; min-width: 0; }
+.keyboard { min-width: 0; position: relative; }
+.handLabel { position: absolute; left: 10px; top: 6px; z-index: 2; margin: 0; padding: 3px 8px; border-radius: 6px; font-size: .8125rem; background: color-mix(in srgb, var(--surface-solid) 92%, transparent); pointer-events: none; }
+.handLabel span { display: inline-block; width: 18px; text-align: center; color: #fff; border-radius: 4px; background: #7355c3; }
+.panel[data-cascade-hand="left"] .handLabel span { background: #187c9d; }
+.assignmentNotice { position: absolute; z-index: 4; left: 10px; right: 10px; top: 34px; margin: 0; padding: 3px 8px; background: var(--surface-solid); font-size: .75rem; }

@@ -77,16 +77,17 @@ describe("cascade from the evaluated score timeline", () => {
     expect(visible.every(bar => bar.onsetBeats <= 2404 && bar.endBeat >= 2400)).toBe(true);
   });
 
-  it("builds actual valid bars for all ten included songs", () => {
-    expect(LEARNING_SONGS).toHaveLength(10);
-    for (const song of LEARNING_SONGS) {
-      const score = parseMusicXml(readFileSync(join(process.cwd(), "public", song.path), "utf8"));
-      const events = buildExpectedTimeline(score);
-      const cascade = new CascadeTimeline(score, events);
-      expect(cascade.bars.length).toBeGreaterThan(8);
-      expect(cascade.bars.every(bar => bar.durationBeats > 0 && bar.midiNumber >= 21 && bar.midiNumber <= 108)).toBe(true);
-      expect(cascade.bars.some(bar => bar.hand === "left")).toBe(true);
-      expect(cascade.bars.some(bar => bar.hand === "right")).toBe(true);
-    }
+  it("contains exactly one hundred included scores", () => {
+    expect(LEARNING_SONGS).toHaveLength(100);
+  });
+
+  it.each(LEARNING_SONGS)("builds actual valid bars for $id · $title", song => {
+    const score = parseMusicXml(readFileSync(join(process.cwd(), "public", song.path), "utf8"));
+    const events = buildExpectedTimeline(score);
+    const cascade = new CascadeTimeline(score, events);
+    expect(cascade.bars.length).toBeGreaterThan(8);
+    expect(cascade.bars.every(bar => bar.durationBeats > 0 && bar.midiNumber >= 21 && bar.midiNumber <= 108)).toBe(true);
+    expect(cascade.bars.some(bar => bar.hand === "left")).toBe(true);
+    expect(cascade.bars.some(bar => bar.hand === "right")).toBe(true);
   });
 });

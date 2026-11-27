@@ -1,0 +1,69 @@
+/** Rebuild the 90 additions and the complete manifest. The first ten XML assets are immutable. */
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {additions} from './catalog100-data.mjs';
+const root=new URL('../',import.meta.url), output=new URL('public/scores/learning/',root);
+const legacy=JSON.parse(readFileSync(new URL('scripts/catalog100-legacy.json',root),'utf8'));
+const legacyOrder=[1,11,12,21,41,51,31,52,61,71];
+const blockNames=['Primeras notas y respuestas','Melodía con bajos largos','Corcheas y coordinación','Armaduras y articulación','Vals y anacrusas','Menor, ligaduras y contraste','Fraseo e independencia','Texturas y contrapunto','Agilidad y cambios de registro','Integración y piezas extensas'];
+const blockTechniques=['Posición y pulso','Bajo sostenido','Corcheas','Armaduras','Compás ternario','Modo menor','Independencia de manos','Acordes partidos','Desplazamientos','Integración musical'];
+const prerequisites=['Reconocer Do central y tocar con una mano relajada.','Mantener negras y blancas; encontrar las primeras cinco notas.','Sostener un bajo mientras continúa la melodía.','Agrupar corcheas y leer silencios sin adelantar entradas.','Leer alteraciones de armadura y coordinar ataques separados.','Contar tres tiempos y preparar entradas en anacrusa.','Distinguir ligaduras de nuevos ataques y mantener duraciones distintas.','Preparar cambios de posición durante notas largas.','Mantener acordes partidos y una melodía independiente.','Conservar el pulso en pasajes con registro y textura variables.'];
+const keyInfo={C:[0,'major','Do mayor'],G:[1,'major','Sol mayor'],D:[2,'major','Re mayor'],A:[3,'major','La mayor'],E:[4,'major','Mi mayor'],F:[-1,'major','Fa mayor'],Bb:[-2,'major','Si bemol mayor'],Am:[0,'minor','La menor'],Em:[1,'minor','Mi menor'],Dm:[-1,'minor','Re menor'],Gm:[-2,'minor','Sol menor'],Cm:[-3,'minor','Do menor']};
+const chordPitches={C:['C3','E3','G3'],G:['G2','B2','D3'],Dm:['D3','F3','A3'],F:['F2','A2','C3'],Am:['A2','C3','E3'],D:['D3','F#3','A3'],Em:['E3','G3','B3'],A:['A2','C#3','E3'],Bb:['Bb2','D3','F3'],Gm:['G2','Bb2','D3'],E:['E3','G#3','B3'],B:['B2','D#3','F#3'],Cm:['C3','Eb3','G3'],Bm:['B2','D3','F#3'], 'F#m':['F#2','A2','C#3'],Fm:['F2','Ab2','C3'],Eb:['Eb3','G3','Bb3'],Ab:['Ab2','C3','Eb3']};
+const parseLine=s=>s.split('|').map(m=>m.trim().split(/\s+/).map(t=>{const [p,d='1',tie]=t.split(':');return{pitches:p==='R'?[]:p.split('+'),beats:Number(d),tie}}));
+const pitch=p=>{const [,step,acc,octave]=/^([A-G])([#b]?)(\d)$/.exec(p)??[];if(!step)throw Error(`Invalid pitch ${p}`);return{step,alter:acc==='#'?1:acc==='b'?-1:0,octave:Number(octave)}};
+const midi=p=>{const x=pitch(p);return(x.octave+1)*12+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[x.step]+x.alter};
+const octave=(p,n)=>p.replace(/\d$/,d=>Number(d)+n);
+const ev=(p,beats=1)=>({pitches:p==='R'?[]:p.split('+'),beats});
+function accompaniment(song,i,beats){
+ const [a,b,c]=chordPitches[song.harmony.split(' ')[i]]??[];if(!a)throw Error(`${song.order} unknown chord`);
+ const block=Math.ceil(song.order/10), type=song.accompaniment;
+ if(song.pickup&&i===0)return[ev('R',beats)];
+ if(beats<song.meter)return durationType[beats]?[ev(a,beats)]:[ev(a,Math.floor(beats)),ev(a,beats%1)];
+ if(song.beatType===8&&beats===3)return[ev(a,1.5),ev(c,1.5)];
+ if(block<=2)return block===1||i%4===0?[ev(a,beats)]:[ev(a,beats/2),ev(c,beats/2)];
+ if(block===3)return[ev(a,beats/2),ev(c,beats/2)];
+ if(block===4)return Array.from({length:beats},(_,j)=>ev([a,c,b,c][j]));
+ if(type==='chords'||type==='chorale')return[ev(`${a}+${b}+${c}`,beats/2),ev(`${a}+${b}+${c}`,beats/2)];
+ if(type==='habanera')return[ev(a,1.5),ev(c,.5),ev(`${b}+${c}`,1),ev(c,1)];
+ if((beats===3&&block===5)||type==='wide-waltz')return[ev(a),ev(`${b}+${c}`),ev(`${b}+${c}`)];
+ if(type==='counterpoint')return Array.from({length:beats},(_,j)=>ev([a,c,b][j%3]));
+ if(type==='stride')return Array.from({length:beats},(_,j)=>ev(j%2?`${b}+${c}`:j===2?c:a));
+ const order=type==='alberti'?[a,c,b,c]:type==='wide-arpeggio'?[a,b,c,octave(a,1),octave(b,1),octave(a,1),c,b]:[a,b,c,b,a,c,b,c];
+ const unit=block>=6?.5:1;return Array.from({length:beats/unit},(_,j)=>ev(order[j%order.length],unit));
+}
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const durationType={4:['whole',''],3:['half','<dot/>'],2:['half',''],1.5:['quarter','<dot/>'],1:['quarter',''],.75:['eighth','<dot/>'],.5:['eighth',''],.25:['16th','']};
+function noteXml(event,id,mi,staff,ni){const [type,dot]=durationType[event.beats]??[];if(!type)throw Error(`Duration ${event.beats} unsupported`);const notes=event.pitches.length?event.pitches:[null];return notes.map((p,ci)=>{const x=p?pitch(p):null;const tieTypes=event.tie==='continue'?['stop','start']:event.tie?[event.tie]:[];const tie=tieTypes.map(t=>`<tie type="${t}"/>`).join('');return `<note id="${id}-m${mi}-s${staff}-n${ni}-${ci}">${ci?'<chord/>':''}${x?`<pitch><step>${x.step}</step>${x.alter?`<alter>${x.alter}</alter>`:''}<octave>${x.octave}</octave></pitch>`:'<rest/>'}<duration>${event.beats*4}</duration>${tie}<voice>${staff}</voice><type>${type}</type>${dot}<staff>${staff}</staff>${x?`<notations>${tieTypes.map(t=>`<tied type="${t}"/>`).join('')}<other-notation type="single" print-object="no">piano-trainer:hand:${staff===1?'right':'left'}</other-notation></notations>`:''}</note>`}).join('\n      ');}
+function render(song,id,r,l,durations){const [fifths,mode]=keyInfo[song.key];const measures=r.map((events,i)=>`    <measure number="${song.pickup?i:i+1}"${durations[i]!==song.meter?' implicit="yes"':''}>
+${i===0?`      <attributes><divisions>4</divisions><key><fifths>${fifths}</fifths><mode>${mode}</mode></key><time><beats>${song.timeBeats??song.meter}</beats><beat-type>${song.beatType??4}</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>
+      <direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${song.tempo}</per-minute></metronome></direction-type><staff>1</staff><sound tempo="${song.tempo}"/></direction>\n`:''}      ${events.map((n,j)=>noteXml(n,id,i,1,j)).join('\n      ')}
+      <backup><duration>${durations[i]*4}</duration></backup>
+      ${l[i].map((n,j)=>noteXml(n,id,i,2,j)).join('\n      ')}${i===r.length-1?'\n      <barline location="right"><bar-style>light-heavy</bar-style></barline>':''}
+    </measure>`).join('\n');return `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work><work-title>${esc(song.title)}</work-title></work>
+  <identification><creator type="composer">${esc(song.composer)}</creator><rights>${esc(song.sourceLicense?.startsWith('CC')?song.sourceLicense+'; adaptación y MusicXML bajo la misma licencia. Fuente: '+(song.sourceUrl??'https://en.wikipedia.org/wiki/'+song.source)+'. Licencia: https://creativecommons.org/licenses/by-sa/'+(song.sourceLicense.includes('2.5')?'2.5':song.sourceLicense.includes('3.0')?'3.0':'4.0')+'/':'Composición histórica de dominio público o composición original de Piano Trainer; arreglo y MusicXML propios: CC0 1.0. Procedencia y alcance editorial en el manifiesto del catálogo.')}</rights></identification>
+  <part-list><score-part id="P1"><part-name>Piano</part-name><part-abbreviation>Pno.</part-abbreviation></score-part></part-list>
+  <part id="P1">
+${measures}
+  </part>
+</score-partwise>
+`;}
+const names={C:'Do',D:'Re',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'};
+const label=p=>{const x=pitch(p);return names[x.step]+(x.alter===1?'♯':x.alter===-1?'♭':'')+x.octave};
+const range=ps=>ps.length?{min:Math.min(...ps),max:Math.max(...ps)}:null;
+function inspect(xml){const hands={left:[],right:[]}, events={left:[],right:[]};const durations=[];const firstAttackMeasure={left:null,right:null};
+ for(const measure of xml.matchAll(/<measure\b[^>]*>([\s\S]*?)<\/measure>/g)){let total=0;for(const n of measure[1].matchAll(/<note\b[^>]*>([\s\S]*?)<\/note>/g)){const body=n[1],staff=Number(/<staff>(\d)<\/staff>/.exec(body)?.[1]??1),hand=staff===1?'right':'left';const beats=Number(/<duration>([\d.]+)<\/duration>/.exec(body)?.[1])/4;if(staff===1&&!body.includes('<chord/>'))total+=beats;if(body.includes('<rest'))continue;const step=/<step>([A-G])<\/step>/.exec(body)?.[1],alter=Number(/<alter>(-?\d+)<\/alter>/.exec(body)?.[1]??0),oct=/<octave>(\d)<\/octave>/.exec(body)?.[1];const p=step+(alter===1?'#':alter===-1?'b':'')+oct;firstAttackMeasure[hand]??=durations.length;hands[hand].push(midi(p));events[hand].push({p,beats,chord:body.includes('<chord/>'),tieStop:body.includes('<tie type="stop"')});}durations.push(total)}
+ const stats={};for(const hand of ['left','right']){const a=events[hand].filter(e=>!e.chord&&!e.tieStop);stats[hand]={attacks:events[hand].filter(e=>!e.tieStop).length,maxMelodicLeapSemitones:Math.max(0,...a.slice(1).map((n,i)=>Math.abs(midi(n.p)-midi(a[i].p)))),firstNotes:a.slice(0,4).map(n=>label(n.p)).join(' · ')};}return{durations,hands,events,stats,firstAttackMeasure};}
+function complete(meta,xml,order){const level=Math.ceil(order/10), data=inspect(xml), all=[...data.hands.left,...data.hands.right], noteRange={...range(all),left:range(data.hands.left),right:range(data.hands.right)};return{...meta,order,block:level,level,compositionId:meta.id,arrangementVersion:1,blockTitle:blockNames[level-1],techniques:[blockTechniques[level-1],meta.newTechnique],prerequisites:[prerequisites[level-1]],progressionReason:`Bloque ${level}: ${blockNames[level-1].toLowerCase()}. ${meta.objective} Se prepara con ${level===1?'las primeras notas':`las habilidades del bloque ${level-1}`}; el orden orienta, todas las piezas están disponibles.`,hands:['left','right'],firstAttackMeasure:data.firstAttackMeasure,noteRange,measureCount:data.durations.length,durationSeconds:Math.round(data.durations.reduce((a,b)=>a+b,0)*60/meta.startTempo),firstNotes:meta.firstNotes??{right:data.stats.right.firstNotes,left:data.stats.left.firstNotes},path:`/scores/learning/${meta.id}.musicxml`,beatUnit:'negra',validation:{status:'validated-structure',sha256:createHash('sha256').update(xml).digest('hex'),measureDurations:data.durations,attacks:data.stats.left.attacks+data.stats.right.attacks,handAnalysis:{left:data.stats.left,right:data.stats.right},reviewScope:'Validación estructural, rangos e identidad de notas. No sustituye una revisión pianística o escucha humana.'}};}
+mkdirSync(output,{recursive:true});const manifest=[];
+for(const [i,legacySong] of legacy.entries()){const xml=readFileSync(new URL(`${legacySong.id}.musicxml`,output),'utf8');manifest.push(complete({...legacySong,newTechnique:legacySong.objective},xml,legacyOrder[i]));}
+for(const s of additions){const id=`learning-${String(s.order).padStart(3,'0')}-${s.slug}`;let r=parseLine(s.melody);const durations=r.map((bar,i)=>{const expected=s.pickup&&i===0?s.pickup:s.last&&i===r.length-1?s.last:s.irregular?.[i]??s.meter;const beats=bar.reduce((a,n)=>a+n.beats,0);if(beats!==expected)throw Error(`${s.order} bar ${i+1}: ${beats} instead of ${expected}`);return beats});if(s.harmony.split(' ').length!==r.length)throw Error(`${s.order} harmony count`);let l=s.left?parseLine(s.left):r.map((_,i)=>accompaniment(s,i,durations[i]));
+ if(s.alternating){l=r.map((bar,i)=>Math.floor(i/2)%2===1?bar.map(e=>({...e,pitches:e.pitches.map(p=>octave(p,-1))})):[ev('R',durations[i])]);r=r.map((bar,i)=>Math.floor(i/2)%2===1?[ev('R',durations[i])]:bar);}
+ if(l.length!==r.length||l.some((bar,i)=>bar.reduce((a,n)=>a+n.beats,0)!==durations[i]))throw Error(`${s.order} left durations`);
+ const xml=render(s,id,r,l,durations);writeFileSync(new URL(`${id}.musicxml`,output),xml);
+ const source=s.sourceUrl??`https://en.wikipedia.org/wiki/${s.source}`;
+ const meta={id,title:s.title,composer:s.composer,edition:s.original?`Composición original · ${s.editionNote??'Motivo, desarrollo y cierre propios'} · ${r.length} compases`:`Arreglo pedagógico propio · ${s.editionNote??'Melodía histórica adaptada con acompañamiento nuevo'} · ${r.length} compases`,objective:s.objective,newTechnique:s.newTechnique,meter:`${s.timeBeats??s.meter}/${s.beatType??4}${s.pickup?' · con anacrusa':''}`,key:keyInfo[s.key][2],startTempo:s.tempo,targetTempo:s.tempo+24,license:s.original?'Composición, arreglo y MusicXML propios de Piano Trainer: CC0 1.0.':s.sourceLicense?.startsWith('CC')?s.sourceLicense:'Melodía histórica de dominio público. Arreglo y MusicXML propios: CC0 1.0; no se distribuyen grabaciones ni facsímiles editoriales.',provenance:s.original?[]:[...(s.sourceLicense?.startsWith('CC')?[{label:'Condiciones de la licencia de la edición y adaptación',url:s.sourceLicense.includes('2.5')?'https://creativecommons.org/licenses/by-sa/2.5/':s.sourceLicense.includes('3.0')?'https://creativecommons.org/licenses/by-sa/3.0/':'https://creativecommons.org/licenses/by-sa/4.0/'}]:[]),{label:s.sourceLicense??'Referencia de identidad y origen de la melodía histórica; acompañamiento y simplificación propios',url:source}],sourceReview:s.original?'Composición original escrita para el proyecto. Motivos, respuestas y cadencia explícitos.':s.sourceLicense??'Referencia histórica; se contrastan motivo y forma del arreglo, no se copia una edición moderna.'};manifest.push(complete(meta,xml,s.order));}
+manifest.sort((a,b)=>a.order-b.order);if(manifest.length!==100||new Set(manifest.map(s=>s.id)).size!==100||new Set(manifest.map(s=>s.order)).size!==100)throw Error('Catalogue must contain 100 unique IDs/orders');
+writeFileSync(new URL('src/features/learning/domain/learning-catalog.json',root),JSON.stringify(manifest,null,2)+'\n');console.log(`Wrote ${additions.length} additional MusicXML assets and ${manifest.length} catalogue entries; existing ten XML files were not written.`);

@@ -1,0 +1,32 @@
+{
+  "fixture": "Original synthetic 4s MKV, video + silent audio + Do/Re/Mi audio",
+  "tracks": [
+    {
+      "index": 1,
+      "codec": "pcm_s16le",
+      "channels": 1,
+      "sampleRate": 22050,
+      "language": "",
+      "title": "Silencio de control",
+      "default": true
+    },
+    {
+      "index": 2,
+      "codec": "pcm_s16le",
+      "channels": 1,
+      "sampleRate": 22050,
+      "language": "",
+      "title": "Piano original Do Re Mi",
+      "default": false
+    }
+  ],
+  "selectedTrackIndex": 2,
+  "duration": 4,
+  "resultMidi": [
+    60,
+    62,
+    64
+  ],
+  "reviewedByHuman": false,
+  "playbackVerified": "HTMLAudioElement advanced; no claim of listening to speakers"
+}

@@ -9,7 +9,7 @@ Entorno auditado: `/ruta/a/piano-trainer`
 - `node`: 20.19.0 (cumple el mínimo 20.9 requerido por Next.js 16).
 - `npm`: 10.8.2.
 - Navegador disponible para pruebas: Google Chrome 134.0.6998.88.
-- El comando Git resolvía inicialmente a un repositorio ajeno en `/home/sebastian`, con numerosos cambios personales no relacionados.
+- El comando Git resolvía inicialmente a un repositorio ajeno en la carpeta personal superior, con numerosos cambios personales no relacionados.
 - `install`, `lint`, `typecheck`, `test` y `build` no se podían ejecutar porque no existía `package.json`.
 
 ## Decisiones de arquitectura

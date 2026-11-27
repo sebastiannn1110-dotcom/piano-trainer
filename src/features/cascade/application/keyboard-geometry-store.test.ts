@@ -4,6 +4,19 @@ import { KeyboardGeometryStore, projectKeyboardGeometry } from "./keyboard-geome
 const measurement = { viewportLeft: 10, viewportWidth: 1040, keysTop: 400, bedLeft: 10, bedWidth: 1040, scrollLeft: 0 };
 
 describe("the keyboard and cascade share the same white/black geometry", () => {
+  it("disconnects gesture forwarding safely when Strict Mode replaces the viewport", () => {
+    const store = new KeyboardGeometryStore();
+    const oldScroll = vi.fn(), activeScroll = vi.fn();
+    const stopOld = store.bindPanHandler(oldScroll);
+    const stopActive = store.bindPanHandler(activeScroll);
+    stopOld();
+    store.panBy(70);
+    expect(oldScroll).not.toHaveBeenCalled();
+    expect(activeScroll).toHaveBeenCalledWith(70);
+    stopActive(); stopActive();
+    store.panBy(-25);
+    expect(activeScroll).toHaveBeenCalledTimes(1);
+  });
   it("places A0, C4, C#4 and C8 at real piano centers rather than 88 equal columns", () => {
     const geometry = projectKeyboardGeometry(measurement);
     const keys = new Map(geometry.keys.map(key => [key.midiNumber, key]));

@@ -4,28 +4,28 @@
     "height": 844
   },
   "area": {
-    "x": 8,
-    "y": 370.390625,
-    "width": 374,
-    "height": 319.609375
+    "x": 5,
+    "y": 170.1875,
+    "width": 380,
+    "height": 527.8125
   },
   "keys": {
-    "x": -510,
-    "y": 690,
-    "width": 1560,
-    "height": 80
+    "x": -322,
+    "y": 698,
+    "width": 1222.765625,
+    "height": 140
   },
   "controls": {
-    "x": 8,
-    "y": 180,
-    "width": 374,
-    "height": 90
+    "x": 5,
+    "y": 52,
+    "width": 380,
+    "height": 92
   },
   "hands": {
-    "x": 16,
-    "y": 188,
-    "width": 218.96875,
-    "height": 36
+    "x": 28,
+    "y": 325.28125,
+    "width": 329,
+    "height": 60
   },
   "simulatedMidi": true
 }

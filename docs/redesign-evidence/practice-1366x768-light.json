@@ -4,34 +4,34 @@
     "height": 768
   },
   "score": {
-    "x": 20,
-    "y": 318,
-    "width": 1326,
-    "height": 200.40625
+    "x": 10,
+    "y": 154.1875,
+    "width": 1346,
+    "height": 464.8125
   },
   "keyboard": {
-    "x": 20,
-    "y": 570,
-    "width": 1326,
-    "height": 188
+    "x": 10,
+    "y": 619,
+    "width": 1346,
+    "height": 141
   },
   "keys": {
-    "x": 30,
-    "y": 642,
-    "width": 1306,
-    "height": 108
+    "x": -1149,
+    "y": 620,
+    "width": 4331.1875,
+    "height": 140
   },
   "controls": {
-    "x": 20,
-    "y": 162,
-    "width": 1326,
-    "height": 48
+    "x": 10,
+    "y": 55,
+    "width": 1346,
+    "height": 44
   },
   "hands": {
-    "x": 30,
-    "y": 168,
-    "width": 251.015625,
-    "height": 36
+    "x": 173.1875,
+    "y": 55,
+    "width": 227.34375,
+    "height": 44
   },
   "simulatedMidi": true
 }

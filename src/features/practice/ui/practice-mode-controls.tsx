@@ -17,9 +17,11 @@ function bpm(value: number | null): string {
 export function PracticeModeControls({
   runtime,
   rhythm,
+  onModeChange,
 }: {
   readonly runtime: PracticeRuntimeController;
   readonly rhythm: RhythmPracticeController;
+  readonly onModeChange?: (mode: "learning" | "rhythm") => void;
 }) {
   const modeName = useId();
   const runtimeSnapshot = useSyncExternalStore(
@@ -50,7 +52,7 @@ export function PracticeModeControls({
             name={modeName}
             value="learning"
             checked={runtimeSnapshot.mode === "learning"}
-            onChange={() => runtime.setMode("learning")}
+            onChange={() => onModeChange ? onModeChange("learning") : runtime.setMode("learning")}
           />
           <span>Aprendizaje</span>
           <small>Espera sin penalizar el tiempo</small>
@@ -61,7 +63,7 @@ export function PracticeModeControls({
             name={modeName}
             value="rhythm"
             checked={runtimeSnapshot.mode === "rhythm"}
-            onChange={() => runtime.setMode("rhythm")}
+            onChange={() => onModeChange ? onModeChange("rhythm") : runtime.setMode("rhythm")}
           />
           <span>Ritmo</span>
           <small>Evalúa nota, momento y duración</small>

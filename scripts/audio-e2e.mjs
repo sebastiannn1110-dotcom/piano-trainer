@@ -6,6 +6,7 @@ function run(args, env = process.env) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 run(["scripts/audio-quality.mjs", "--fixtures-only"]);
+run(["scripts/media-fixtures.mjs"]);
 const remote = process.argv.includes("--remote");
 const saved = process.argv.includes("--youtube-saved");
 const control = process.argv.includes("--youtube-control");

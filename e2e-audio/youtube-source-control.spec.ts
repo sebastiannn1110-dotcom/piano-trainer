@@ -17,8 +17,8 @@ test("authorized YouTube control → actual fragment → Basic Pitch → rendere
   const metadata = await (await request.get(`/api/audio/sources/${source.id}`)).json();
   await writeFile(".local/audio-diagnosis/control-metadata.json", JSON.stringify(metadata, null, 2));
   expect(metadata.status, JSON.stringify(metadata)).toBe("awaiting_selection");
-  await page.getByLabel("Inicio en el vídeo (segundos)", { exact: true }).fill("40");
-  await page.getByLabel("Final en el vídeo (segundos)", { exact: true }).fill("52");
+  await page.getByLabel("Inicio en la fuente (segundos)", { exact: true }).fill("40");
+  await page.getByLabel("Final en la fuente (segundos)", { exact: true }).fill("52");
   await page.getByRole("button", { name: "Obtener fragmento", exact: true }).click();
   await expect.poll(async () => (await (await request.get(`/api/audio/sources/${source.id}`)).json()).status, { timeout: 250_000 }).not.toBe("preparing");
   const ready = await (await request.get(`/api/audio/sources/${source.id}`)).json();

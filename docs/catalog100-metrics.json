@@ -1,0 +1,2506 @@
+{
+  "rhythmicPatterns": 100,
+  "intervalPatterns": 100,
+  "pieces": [
+    {
+      "order": 1,
+      "id": "learning-01-five-notes",
+      "level": 1,
+      "measures": 8,
+      "durationSeconds": 32,
+      "range": {
+        "min": 48,
+        "max": 67,
+        "left": {
+          "min": 48,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 67
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 2,
+        "2": 7
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 29
+    },
+    {
+      "order": 2,
+      "id": "learning-002-hot-cross-buns",
+      "level": 1,
+      "measures": 8,
+      "durationSeconds": 32,
+      "range": {
+        "min": 48,
+        "max": 64,
+        "left": {
+          "min": 48,
+          "max": 52
+        },
+        "right": {
+          "min": 60,
+          "max": 64
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 4,
+        "2": 2
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 26
+    },
+    {
+      "order": 3,
+      "id": "learning-003-mary-lamb",
+      "level": 1,
+      "measures": 8,
+      "durationSeconds": 32,
+      "range": {
+        "min": 48,
+        "max": 64,
+        "left": {
+          "min": 48,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 64
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 2,
+        "2": 5
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 26
+    },
+    {
+      "order": 4,
+      "id": "learning-004-au-clair",
+      "level": 1,
+      "measures": 16,
+      "durationSeconds": 64,
+      "range": {
+        "min": 43,
+        "max": 64,
+        "left": {
+          "min": 43,
+          "max": 52
+        },
+        "right": {
+          "min": 57,
+          "max": 64
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 5
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 44
+    },
+    {
+      "order": 5,
+      "id": "learning-005-lightly-row",
+      "level": 1,
+      "measures": 16,
+      "durationSeconds": 62,
+      "range": {
+        "min": 48,
+        "max": 67,
+        "left": {
+          "min": 48,
+          "max": 55
+        },
+        "right": {
+          "min": 62,
+          "max": 67
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 7
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 49
+    },
+    {
+      "order": 6,
+      "id": "learning-006-rain-rain",
+      "level": 1,
+      "measures": 8,
+      "durationSeconds": 31,
+      "range": {
+        "min": 48,
+        "max": 67,
+        "left": {
+          "min": 48,
+          "max": 53
+        },
+        "right": {
+          "min": 64,
+          "max": 67
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 3,
+        "2": 5
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 28
+    },
+    {
+      "order": 7,
+      "id": "learning-007-cuckoo",
+      "level": 1,
+      "measures": 12,
+      "durationSeconds": 34,
+      "range": {
+        "min": 48,
+        "max": 67,
+        "left": {
+          "min": 48,
+          "max": 55
+        },
+        "right": {
+          "min": 62,
+          "max": 67
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 4
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 26
+    },
+    {
+      "order": 8,
+      "id": "learning-008-hill-path",
+      "level": 1,
+      "measures": 16,
+      "durationSeconds": 60,
+      "range": {
+        "min": 48,
+        "max": 69,
+        "left": {
+          "min": 48,
+          "max": 57
+        },
+        "right": {
+          "min": 60,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 9
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 46
+    },
+    {
+      "order": 9,
+      "id": "learning-009-old-macdonald",
+      "level": 1,
+      "measures": 16,
+      "durationSeconds": 58,
+      "range": {
+        "min": 43,
+        "max": 60,
+        "left": {
+          "min": 43,
+          "max": 52
+        },
+        "right": {
+          "min": 55,
+          "max": 60
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 9
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 47
+    },
+    {
+      "order": 10,
+      "id": "learning-010-bridge-morning",
+      "level": 1,
+      "measures": 8,
+      "durationSeconds": 31,
+      "range": {
+        "min": 48,
+        "max": 69,
+        "left": {
+          "min": 48,
+          "max": 57
+        },
+        "right": {
+          "min": 60,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 4,
+        "2": 9
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 30
+    },
+    {
+      "order": 11,
+      "id": "learning-02-ode",
+      "level": 2,
+      "measures": 16,
+      "durationSeconds": 64,
+      "range": {
+        "min": 48,
+        "max": 67,
+        "left": {
+          "min": 48,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 67
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 4,
+        "2": 7
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 76
+    },
+    {
+      "order": 12,
+      "id": "learning-03-star",
+      "level": 2,
+      "measures": 12,
+      "durationSeconds": 44,
+      "range": {
+        "min": 48,
+        "max": 69,
+        "left": {
+          "min": 48,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 7
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 64
+    },
+    {
+      "order": 13,
+      "id": "learning-013-london-bridge",
+      "level": 2,
+      "measures": 8,
+      "durationSeconds": 30,
+      "range": {
+        "min": 43,
+        "max": 69,
+        "left": {
+          "min": 43,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 38
+    },
+    {
+      "order": 14,
+      "id": "learning-014-alle-entchen",
+      "level": 2,
+      "measures": 10,
+      "durationSeconds": 38,
+      "range": {
+        "min": 41,
+        "max": 69,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 2,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 44
+    },
+    {
+      "order": 15,
+      "id": "learning-015-seeds-wind",
+      "level": 2,
+      "measures": 16,
+      "durationSeconds": 60,
+      "range": {
+        "min": 43,
+        "max": 67,
+        "left": {
+          "min": 43,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 67
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 80
+    },
+    {
+      "order": 16,
+      "id": "learning-016-saints",
+      "level": 2,
+      "measures": 16,
+      "durationSeconds": 58,
+      "range": {
+        "min": 41,
+        "max": 67,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 67
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 68
+    },
+    {
+      "order": 17,
+      "id": "learning-017-aunt-rhody",
+      "level": 2,
+      "measures": 8,
+      "durationSeconds": 30,
+      "range": {
+        "min": 43,
+        "max": 67,
+        "left": {
+          "min": 43,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 67
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 4,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 41
+    },
+    {
+      "order": 18,
+      "id": "learning-018-this-old-man",
+      "level": 2,
+      "measures": 8,
+      "durationSeconds": 29,
+      "range": {
+        "min": 41,
+        "max": 69,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 40
+    },
+    {
+      "order": 19,
+      "id": "learning-019-michael-row",
+      "level": 2,
+      "measures": 8,
+      "durationSeconds": 30,
+      "range": {
+        "min": 41,
+        "max": 69,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 4,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 35
+    },
+    {
+      "order": 20,
+      "id": "learning-020-skip-lou",
+      "level": 2,
+      "measures": 16,
+      "durationSeconds": 56,
+      "range": {
+        "min": 43,
+        "max": 69,
+        "left": {
+          "min": 43,
+          "max": 55
+        },
+        "right": {
+          "min": 59,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 82
+    },
+    {
+      "order": 21,
+      "id": "learning-04-jacques",
+      "level": 3,
+      "measures": 16,
+      "durationSeconds": 60,
+      "range": {
+        "min": 43,
+        "max": 69,
+        "left": {
+          "min": 43,
+          "max": 48
+        },
+        "right": {
+          "min": 55,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 5
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 90
+    },
+    {
+      "order": 22,
+      "id": "learning-022-bingo",
+      "level": 3,
+      "measures": 12,
+      "durationSeconds": 42,
+      "range": {
+        "min": 41,
+        "max": 69,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 55,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 60
+    },
+    {
+      "order": 23,
+      "id": "learning-023-yankee-doodle",
+      "level": 3,
+      "measures": 16,
+      "durationSeconds": 56,
+      "range": {
+        "min": 41,
+        "max": 65,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 52,
+          "max": 65
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 88
+    },
+    {
+      "order": 24,
+      "id": "learning-024-lavenders-blue",
+      "level": 3,
+      "measures": 16,
+      "durationSeconds": 44,
+      "range": {
+        "min": 41,
+        "max": 69,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 9,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 80
+    },
+    {
+      "order": 25,
+      "id": "learning-025-mulberry-bush",
+      "level": 3,
+      "measures": 8,
+      "durationSeconds": 21,
+      "range": {
+        "min": 43,
+        "max": 67,
+        "left": {
+          "min": 43,
+          "max": 55
+        },
+        "right": {
+          "min": 55,
+          "max": 67
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 47
+    },
+    {
+      "order": 26,
+      "id": "learning-026-ding-dong",
+      "level": 3,
+      "measures": 8,
+      "durationSeconds": 30,
+      "range": {
+        "min": 43,
+        "max": 67,
+        "left": {
+          "min": 43,
+          "max": 55
+        },
+        "right": {
+          "min": 55,
+          "max": 67
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 9,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 38
+    },
+    {
+      "order": 27,
+      "id": "learning-027-oranges-lemons",
+      "level": 3,
+      "measures": 24,
+      "durationSeconds": 65,
+      "range": {
+        "min": 43,
+        "max": 67,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 55,
+          "max": 67
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 12,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 119
+    },
+    {
+      "order": 28,
+      "id": "learning-028-royal-carriage",
+      "level": 3,
+      "measures": 12,
+      "durationSeconds": 42,
+      "range": {
+        "min": 41,
+        "max": 69,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 55,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 61
+    },
+    {
+      "order": 29,
+      "id": "learning-029-hickory-dock",
+      "level": 3,
+      "measures": 8,
+      "durationSeconds": 22,
+      "range": {
+        "min": 41,
+        "max": 72,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 72
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 46
+    },
+    {
+      "order": 30,
+      "id": "learning-030-long-long-ago",
+      "level": 3,
+      "measures": 16,
+      "durationSeconds": 56,
+      "range": {
+        "min": 43,
+        "max": 69,
+        "left": {
+          "min": 43,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 100
+    },
+    {
+      "order": 31,
+      "id": "learning-07-jingle",
+      "level": 4,
+      "measures": 16,
+      "durationSeconds": 53,
+      "range": {
+        "min": 48,
+        "max": 74,
+        "left": {
+          "min": 48,
+          "max": 55
+        },
+        "right": {
+          "min": 67,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 7
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 77
+    },
+    {
+      "order": 32,
+      "id": "learning-032-oh-susanna",
+      "level": 4,
+      "measures": 16,
+      "durationSeconds": 53,
+      "range": {
+        "min": 41,
+        "max": 69,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 123
+    },
+    {
+      "order": 33,
+      "id": "learning-033-camptown",
+      "level": 4,
+      "measures": 16,
+      "durationSeconds": 53,
+      "range": {
+        "min": 43,
+        "max": 79,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 66,
+          "max": 79
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 111
+    },
+    {
+      "order": 34,
+      "id": "learning-034-molly-malone",
+      "level": 4,
+      "measures": 17,
+      "durationSeconds": 42,
+      "range": {
+        "min": 43,
+        "max": 74,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 62,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 85
+    },
+    {
+      "order": 35,
+      "id": "learning-035-scarborough",
+      "level": 4,
+      "measures": 10,
+      "durationSeconds": 27,
+      "range": {
+        "min": 43,
+        "max": 76,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 62,
+          "max": 76
+        }
+      },
+      "handMaxLeapSemitones": {
+        "2": 14,
+        "1": 7
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 61
+    },
+    {
+      "order": 36,
+      "id": "learning-036-mountain-bells",
+      "level": 4,
+      "measures": 16,
+      "durationSeconds": 55,
+      "range": {
+        "min": 45,
+        "max": 74,
+        "left": {
+          "min": 45,
+          "max": 57
+        },
+        "right": {
+          "min": 61,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 102
+    },
+    {
+      "order": 37,
+      "id": "learning-037-ash-grove",
+      "level": 4,
+      "measures": 17,
+      "durationSeconds": 42,
+      "range": {
+        "min": 41,
+        "max": 74,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 90
+    },
+    {
+      "order": 38,
+      "id": "learning-038-comin-rye",
+      "level": 4,
+      "measures": 8,
+      "durationSeconds": 27,
+      "range": {
+        "min": 43,
+        "max": 76,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 62,
+          "max": 76
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 57
+    },
+    {
+      "order": 39,
+      "id": "learning-039-londons-burning",
+      "level": 4,
+      "measures": 16,
+      "durationSeconds": 53,
+      "range": {
+        "min": 43,
+        "max": 69,
+        "left": {
+          "min": 43,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 69
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 4,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 112
+    },
+    {
+      "order": 40,
+      "id": "learning-040-row-row",
+      "level": 4,
+      "measures": 8,
+      "durationSeconds": 20,
+      "range": {
+        "min": 43,
+        "max": 72,
+        "left": {
+          "min": 43,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 72
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 43
+    },
+    {
+      "order": 41,
+      "id": "learning-05-waltz",
+      "level": 5,
+      "measures": 16,
+      "durationSeconds": 48,
+      "range": {
+        "min": 43,
+        "max": 72,
+        "left": {
+          "min": 43,
+          "max": 60
+        },
+        "right": {
+          "min": 59,
+          "max": 72
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 8,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 5,
+      "attacks": 117
+    },
+    {
+      "order": 42,
+      "id": "learning-042-brahms-lullaby",
+      "level": 5,
+      "measures": 17,
+      "durationSeconds": 46,
+      "range": {
+        "min": 41,
+        "max": 77,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 65,
+          "max": 77
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 12,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 3,
+      "attacks": 127
+    },
+    {
+      "order": 43,
+      "id": "learning-043-schubert-lullaby",
+      "level": 5,
+      "measures": 16,
+      "durationSeconds": 64,
+      "range": {
+        "min": 43,
+        "max": 79,
+        "left": {
+          "min": 43,
+          "max": 55
+        },
+        "right": {
+          "min": 67,
+          "max": 79
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 9,
+        "2": 9
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 158
+    },
+    {
+      "order": 44,
+      "id": "learning-044-silent-night",
+      "level": 5,
+      "measures": 24,
+      "durationSeconds": 72,
+      "range": {
+        "min": 43,
+        "max": 84,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 67,
+          "max": 84
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 10,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 3,
+      "attacks": 167
+    },
+    {
+      "order": 45,
+      "id": "learning-045-first-noel",
+      "level": 5,
+      "measures": 17,
+      "durationSeconds": 46,
+      "range": {
+        "min": 43,
+        "max": 74,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 62,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 3,
+      "attacks": 117
+    },
+    {
+      "order": 46,
+      "id": "learning-046-christmas-tree",
+      "level": 5,
+      "measures": 13,
+      "durationSeconds": 33,
+      "range": {
+        "min": 41,
+        "max": 74,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 9,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 3,
+      "attacks": 103
+    },
+    {
+      "order": 47,
+      "id": "learning-047-away-manger",
+      "level": 5,
+      "measures": 17,
+      "durationSeconds": 46,
+      "range": {
+        "min": 41,
+        "max": 72,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 72
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 3,
+      "attacks": 108
+    },
+    {
+      "order": 48,
+      "id": "learning-048-all-through-night",
+      "level": 5,
+      "measures": 16,
+      "durationSeconds": 60,
+      "range": {
+        "min": 41,
+        "max": 72,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 64,
+          "max": 72
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 101
+    },
+    {
+      "order": 49,
+      "id": "learning-049-skye-boat",
+      "level": 5,
+      "measures": 16,
+      "durationSeconds": 45,
+      "range": {
+        "min": 43,
+        "max": 74,
+        "left": {
+          "min": 43,
+          "max": 59
+        },
+        "right": {
+          "min": 62,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 92
+    },
+    {
+      "order": 50,
+      "id": "learning-050-waltz-lanterns",
+      "level": 5,
+      "measures": 24,
+      "durationSeconds": 65,
+      "range": {
+        "min": 41,
+        "max": 77,
+        "left": {
+          "min": 41,
+          "max": 57
+        },
+        "right": {
+          "min": 60,
+          "max": 77
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 8,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 4,
+      "attacks": 178
+    },
+    {
+      "order": 51,
+      "id": "learning-06-river",
+      "level": 6,
+      "measures": 16,
+      "durationSeconds": 64,
+      "range": {
+        "min": 43,
+        "max": 72,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 62,
+          "max": 72
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 8,
+        "2": 9
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 116
+    },
+    {
+      "order": 52,
+      "id": "learning-08-grace",
+      "level": 6,
+      "measures": 17,
+      "durationSeconds": 48,
+      "range": {
+        "min": 48,
+        "max": 79,
+        "left": {
+          "min": 48,
+          "max": 55
+        },
+        "right": {
+          "min": 67,
+          "max": 79
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 7
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 55
+    },
+    {
+      "order": 53,
+      "id": "learning-053-greensleeves",
+      "level": 6,
+      "measures": 33,
+      "durationSeconds": 85,
+      "range": {
+        "min": 43,
+        "max": 79,
+        "left": {
+          "min": 43,
+          "max": 59
+        },
+        "right": {
+          "min": 64,
+          "max": 79
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 15,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 259
+    },
+    {
+      "order": 54,
+      "id": "learning-054-god-rest",
+      "level": 6,
+      "measures": 16,
+      "durationSeconds": 56,
+      "range": {
+        "min": 45,
+        "max": 76,
+        "left": {
+          "min": 45,
+          "max": 59
+        },
+        "right": {
+          "min": 59,
+          "max": 76
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 183
+    },
+    {
+      "order": 55,
+      "id": "learning-055-three-kings",
+      "level": 6,
+      "measures": 32,
+      "durationSeconds": 87,
+      "range": {
+        "min": 43,
+        "max": 74,
+        "left": {
+          "min": 43,
+          "max": 59
+        },
+        "right": {
+          "min": 62,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 254
+    },
+    {
+      "order": 56,
+      "id": "learning-056-shady-grove",
+      "level": 6,
+      "measures": 16,
+      "durationSeconds": 53,
+      "range": {
+        "min": 48,
+        "max": 72,
+        "left": {
+          "min": 48,
+          "max": 57
+        },
+        "right": {
+          "min": 60,
+          "max": 72
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 3,
+        "2": 9
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 187
+    },
+    {
+      "order": 57,
+      "id": "learning-057-down-riverside",
+      "level": 6,
+      "measures": 16,
+      "durationSeconds": 52,
+      "range": {
+        "min": 41,
+        "max": 72,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 55,
+          "max": 72
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 12,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 180
+    },
+    {
+      "order": 58,
+      "id": "learning-058-go-down-moses",
+      "level": 6,
+      "measures": 16,
+      "durationSeconds": 56,
+      "range": {
+        "min": 43,
+        "max": 74,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 62,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 12,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 166
+    },
+    {
+      "order": 59,
+      "id": "learning-059-joshua",
+      "level": 6,
+      "measures": 16,
+      "durationSeconds": 51,
+      "range": {
+        "min": 43,
+        "max": 72,
+        "left": {
+          "min": 43,
+          "max": 59
+        },
+        "right": {
+          "min": 64,
+          "max": 72
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 184
+    },
+    {
+      "order": 60,
+      "id": "learning-060-harbour-dusk",
+      "level": 6,
+      "measures": 24,
+      "durationSeconds": 90,
+      "range": {
+        "min": 43,
+        "max": 81,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 67,
+          "max": 81
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 258
+    },
+    {
+      "order": 61,
+      "id": "learning-09-nocturne",
+      "level": 7,
+      "measures": 24,
+      "durationSeconds": 107,
+      "range": {
+        "min": 41,
+        "max": 79,
+        "left": {
+          "min": 41,
+          "max": 57
+        },
+        "right": {
+          "min": 67,
+          "max": 79
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 8,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 7,
+      "attacks": 151
+    },
+    {
+      "order": 62,
+      "id": "learning-062-auld-lang-syne",
+      "level": 7,
+      "measures": 17,
+      "durationSeconds": 56,
+      "range": {
+        "min": 41,
+        "max": 74,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 9,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 177
+    },
+    {
+      "order": 63,
+      "id": "learning-063-aura-lee",
+      "level": 7,
+      "measures": 8,
+      "durationSeconds": 29,
+      "range": {
+        "min": 43,
+        "max": 74,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 67,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 88
+    },
+    {
+      "order": 64,
+      "id": "learning-064-shenandoah",
+      "level": 7,
+      "measures": 17,
+      "durationSeconds": 62,
+      "range": {
+        "min": 41,
+        "max": 74,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 9,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 163
+    },
+    {
+      "order": 65,
+      "id": "learning-065-water-wide",
+      "level": 7,
+      "measures": 17,
+      "durationSeconds": 60,
+      "range": {
+        "min": 41,
+        "max": 74,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 159
+    },
+    {
+      "order": 66,
+      "id": "learning-066-loch-lomond",
+      "level": 7,
+      "measures": 17,
+      "durationSeconds": 56,
+      "range": {
+        "min": 43,
+        "max": 79,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 62,
+          "max": 79
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 172
+    },
+    {
+      "order": 67,
+      "id": "learning-067-home-range",
+      "level": 7,
+      "measures": 33,
+      "durationSeconds": 87,
+      "range": {
+        "min": 41,
+        "max": 72,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 72
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 257
+    },
+    {
+      "order": 68,
+      "id": "learning-068-home-sweet-home",
+      "level": 7,
+      "measures": 17,
+      "durationSeconds": 60,
+      "range": {
+        "min": 43,
+        "max": 67,
+        "left": {
+          "min": 43,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 67
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 165
+    },
+    {
+      "order": 69,
+      "id": "learning-069-moonlit-water",
+      "level": 7,
+      "measures": 33,
+      "durationSeconds": 90,
+      "range": {
+        "min": 41,
+        "max": 72,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 72
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 12,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 264
+    },
+    {
+      "order": 70,
+      "id": "learning-070-jeanie",
+      "level": 7,
+      "measures": 16,
+      "durationSeconds": 60,
+      "range": {
+        "min": 41,
+        "max": 74,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 174
+    },
+    {
+      "order": 71,
+      "id": "learning-10-elise",
+      "level": 8,
+      "measures": 12,
+      "durationSeconds": 40,
+      "range": {
+        "min": 45,
+        "max": 76,
+        "left": {
+          "min": 45,
+          "max": 64
+        },
+        "right": {
+          "min": 64,
+          "max": 76
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 8,
+        "2": 19
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 63
+    },
+    {
+      "order": 72,
+      "id": "learning-072-minuet-g",
+      "level": 8,
+      "measures": 32,
+      "durationSeconds": 80,
+      "range": {
+        "min": 43,
+        "max": 83,
+        "left": {
+          "min": 43,
+          "max": 59
+        },
+        "right": {
+          "min": 62,
+          "max": 83
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 16,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 222
+    },
+    {
+      "order": 73,
+      "id": "learning-073-minuet-g-minor",
+      "level": 8,
+      "measures": 32,
+      "durationSeconds": 82,
+      "range": {
+        "min": 41,
+        "max": 82,
+        "left": {
+          "min": 41,
+          "max": 58
+        },
+        "right": {
+          "min": 62,
+          "max": 82
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 13,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 210
+    },
+    {
+      "order": 74,
+      "id": "learning-074-handel-sarabande",
+      "level": 8,
+      "measures": 16,
+      "durationSeconds": 44,
+      "range": {
+        "min": 43,
+        "max": 77,
+        "left": {
+          "min": 43,
+          "max": 53
+        },
+        "right": {
+          "min": 64,
+          "max": 77
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 8,
+        "2": 8
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 67
+    },
+    {
+      "order": 75,
+      "id": "learning-075-evening-song",
+      "level": 8,
+      "measures": 32,
+      "durationSeconds": 87,
+      "range": {
+        "min": 41,
+        "max": 74,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 64,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 244
+    },
+    {
+      "order": 76,
+      "id": "learning-076-pachelbel-canon",
+      "level": 8,
+      "measures": 32,
+      "durationSeconds": 113,
+      "range": {
+        "min": 42,
+        "max": 83,
+        "left": {
+          "min": 42,
+          "max": 50
+        },
+        "right": {
+          "min": 62,
+          "max": 83
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 8,
+        "2": 7
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 180
+    },
+    {
+      "order": 77,
+      "id": "learning-077-tramway-walk",
+      "level": 8,
+      "measures": 16,
+      "durationSeconds": 51,
+      "range": {
+        "min": 43,
+        "max": 84,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 62,
+          "max": 84
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 4,
+      "attacks": 147
+    },
+    {
+      "order": 78,
+      "id": "learning-078-old-folks-home",
+      "level": 8,
+      "measures": 24,
+      "durationSeconds": 82,
+      "range": {
+        "min": 41,
+        "max": 86,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 62,
+          "max": 86
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 14,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 289
+    },
+    {
+      "order": 79,
+      "id": "learning-079-roadside-home",
+      "level": 8,
+      "measures": 17,
+      "durationSeconds": 56,
+      "range": {
+        "min": 41,
+        "max": 77,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 60,
+          "max": 77
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 3,
+      "attacks": 139
+    },
+    {
+      "order": 80,
+      "id": "learning-080-hard-times",
+      "level": 8,
+      "measures": 17,
+      "durationSeconds": 59,
+      "range": {
+        "min": 41,
+        "max": 77,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 65,
+          "max": 77
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 5,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 210
+    },
+    {
+      "order": 81,
+      "id": "learning-081-haydn-surprise",
+      "level": 9,
+      "measures": 24,
+      "durationSeconds": 76,
+      "range": {
+        "min": 41,
+        "max": 72,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 55,
+          "max": 72
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 12,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 282
+    },
+    {
+      "order": 82,
+      "id": "learning-082-haydn-emperor",
+      "level": 9,
+      "measures": 21,
+      "durationSeconds": 67,
+      "range": {
+        "min": 43,
+        "max": 79,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 62,
+          "max": 79
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 12,
+        "2": 7
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 171
+    },
+    {
+      "order": 83,
+      "id": "learning-083-eine-kleine",
+      "level": 9,
+      "measures": 24,
+      "durationSeconds": 72,
+      "range": {
+        "min": 43,
+        "max": 83,
+        "left": {
+          "min": 43,
+          "max": 57
+        },
+        "right": {
+          "min": 62,
+          "max": 83
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 17,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 4,
+      "attacks": 235
+    },
+    {
+      "order": 84,
+      "id": "learning-084-mozart-k545",
+      "level": 9,
+      "measures": 14,
+      "durationSeconds": 62,
+      "range": {
+        "min": 41,
+        "max": 84,
+        "left": {
+          "min": 41,
+          "max": 57
+        },
+        "right": {
+          "min": 62,
+          "max": 84
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 12,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 234
+    },
+    {
+      "order": 85,
+      "id": "learning-085-turkish-march",
+      "level": 9,
+      "measures": 17,
+      "durationSeconds": 51,
+      "range": {
+        "min": 45,
+        "max": 84,
+        "left": {
+          "min": 45,
+          "max": 59
+        },
+        "right": {
+          "min": 68,
+          "max": 84
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 195
+    },
+    {
+      "order": 86,
+      "id": "learning-086-beethoven-fifth",
+      "level": 9,
+      "measures": 24,
+      "durationSeconds": 76,
+      "range": {
+        "min": 41,
+        "max": 77,
+        "left": {
+          "min": 41,
+          "max": 58
+        },
+        "right": {
+          "min": 60,
+          "max": 77
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 10,
+        "2": 7
+      },
+      "maxSimultaneousSpanSemitones": 7,
+      "attacks": 227
+    },
+    {
+      "order": 87,
+      "id": "learning-087-new-world-largo",
+      "level": 9,
+      "measures": 24,
+      "durationSeconds": 93,
+      "range": {
+        "min": 41,
+        "max": 81,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 65,
+          "max": 81
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 9,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 258
+    },
+    {
+      "order": 88,
+      "id": "learning-088-morning-breeze",
+      "level": 9,
+      "measures": 24,
+      "durationSeconds": 64,
+      "range": {
+        "min": 43,
+        "max": 79,
+        "left": {
+          "min": 43,
+          "max": 59
+        },
+        "right": {
+          "min": 66,
+          "max": 79
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 9,
+        "2": 14
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 146
+    },
+    {
+      "order": 89,
+      "id": "learning-089-habanera",
+      "level": 9,
+      "measures": 16,
+      "durationSeconds": 51,
+      "range": {
+        "min": 45,
+        "max": 74,
+        "left": {
+          "min": 45,
+          "max": 57
+        },
+        "right": {
+          "min": 61,
+          "max": 74
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 12,
+        "2": 12
+      },
+      "maxSimultaneousSpanSemitones": 4,
+      "attacks": 138
+    },
+    {
+      "order": 90,
+      "id": "learning-090-square-festival",
+      "level": 9,
+      "measures": 24,
+      "durationSeconds": 69,
+      "range": {
+        "min": 41,
+        "max": 84,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 62,
+          "max": 84
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 8,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 3,
+      "attacks": 251
+    },
+    {
+      "order": 91,
+      "id": "learning-091-swan-lake",
+      "level": 10,
+      "measures": 32,
+      "durationSeconds": 113,
+      "range": {
+        "min": 41,
+        "max": 83,
+        "left": {
+          "min": 41,
+          "max": 68
+        },
+        "right": {
+          "min": 65,
+          "max": 83
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 8,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 394
+    },
+    {
+      "order": 92,
+      "id": "learning-092-blue-danube",
+      "level": 10,
+      "measures": 34,
+      "durationSeconds": 79,
+      "range": {
+        "min": 41,
+        "max": 84,
+        "left": {
+          "min": 41,
+          "max": 57
+        },
+        "right": {
+          "min": 59,
+          "max": 84
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 19,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 4,
+      "attacks": 237
+    },
+    {
+      "order": 93,
+      "id": "learning-093-lantern-waltz",
+      "level": 10,
+      "measures": 32,
+      "durationSeconds": 72,
+      "range": {
+        "min": 43,
+        "max": 84,
+        "left": {
+          "min": 43,
+          "max": 59
+        },
+        "right": {
+          "min": 66,
+          "max": 84
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 8,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 4,
+      "attacks": 237
+    },
+    {
+      "order": 94,
+      "id": "learning-094-brook-invention",
+      "level": 10,
+      "measures": 32,
+      "durationSeconds": 80,
+      "range": {
+        "min": 43,
+        "max": 83,
+        "left": {
+          "min": 43,
+          "max": 59
+        },
+        "right": {
+          "min": 64,
+          "max": 83
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 12,
+        "2": 9
+      },
+      "maxSimultaneousSpanSemitones": 7,
+      "attacks": 341
+    },
+    {
+      "order": 95,
+      "id": "learning-095-bach-prelude-c",
+      "level": 10,
+      "measures": 35,
+      "durationSeconds": 131,
+      "range": {
+        "min": 41,
+        "max": 84,
+        "left": {
+          "min": 41,
+          "max": 64
+        },
+        "right": {
+          "min": 55,
+          "max": 84
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 12,
+        "2": 7
+      },
+      "maxSimultaneousSpanSemitones": 12,
+      "attacks": 350
+    },
+    {
+      "order": 96,
+      "id": "learning-096-schumann-melody",
+      "level": 10,
+      "measures": 24,
+      "durationSeconds": 80,
+      "range": {
+        "min": 41,
+        "max": 81,
+        "left": {
+          "min": 41,
+          "max": 55
+        },
+        "right": {
+          "min": 67,
+          "max": 81
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 14,
+        "2": 7
+      },
+      "maxSimultaneousSpanSemitones": 7,
+      "attacks": 248
+    },
+    {
+      "order": 97,
+      "id": "learning-097-chopin-prelude-a",
+      "level": 10,
+      "measures": 17,
+      "durationSeconds": 49,
+      "range": {
+        "min": 40,
+        "max": 85,
+        "left": {
+          "min": 40,
+          "max": 66
+        },
+        "right": {
+          "min": 64,
+          "max": 85
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 12,
+        "2": 17
+      },
+      "maxSimultaneousSpanSemitones": 7,
+      "attacks": 104
+    },
+    {
+      "order": 98,
+      "id": "learning-098-gymnopedie",
+      "level": 10,
+      "measures": 39,
+      "durationSeconds": 117,
+      "range": {
+        "min": 33,
+        "max": 81,
+        "left": {
+          "min": 33,
+          "max": 69
+        },
+        "right": {
+          "min": 64,
+          "max": 81
+        }
+      },
+      "handMaxLeapSemitones": {
+        "2": 24,
+        "1": 14
+      },
+      "maxSimultaneousSpanSemitones": 9,
+      "attacks": 215
+    },
+    {
+      "order": 99,
+      "id": "learning-099-far-bridges",
+      "level": 10,
+      "measures": 32,
+      "durationSeconds": 107,
+      "range": {
+        "min": 42,
+        "max": 86,
+        "left": {
+          "min": 42,
+          "max": 67
+        },
+        "right": {
+          "min": 66,
+          "max": 86
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 7,
+        "2": 11
+      },
+      "maxSimultaneousSpanSemitones": 0,
+      "attacks": 356
+    },
+    {
+      "order": 100,
+      "id": "learning-100-horizon-finale",
+      "level": 10,
+      "measures": 48,
+      "durationSeconds": 152,
+      "range": {
+        "min": 41,
+        "max": 89,
+        "left": {
+          "min": 41,
+          "max": 68
+        },
+        "right": {
+          "min": 67,
+          "max": 89
+        }
+      },
+      "handMaxLeapSemitones": {
+        "1": 8,
+        "2": 13
+      },
+      "maxSimultaneousSpanSemitones": 7,
+      "attacks": 565
+    }
+  ]
+}

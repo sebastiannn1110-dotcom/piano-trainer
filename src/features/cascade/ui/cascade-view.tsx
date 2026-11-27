@@ -8,6 +8,8 @@ import { useNotationPreferences } from "@/features/notation/application/notation
 import { formatWrittenNote } from "@/features/notation/domain/note-names";
 import { CascadeTimeline, cascadeBarBounds, cascadeOccurrenceId } from "../domain/cascade-timeline";
 import type { KeyboardGeometryStore } from "../application/keyboard-geometry-store";
+import { projectCascadePoint, placeCascadeLabel, type CascadeLabelRect } from "../domain/cascade-projection";
+import { belongsToCascadeHand, type CascadePanelHand } from "../domain/cascade-hand-layout";
 import styles from "./cascade-view.module.css";
 
 export interface CascadeViewProps {
@@ -16,6 +18,10 @@ export interface CascadeViewProps {
   readonly rhythm: RhythmPracticeController;
   readonly mode: "learning" | "rhythm";
   readonly geometryStore: KeyboardGeometryStore;
+  readonly variant?: "classic" | "perspective";
+  readonly hand?: CascadePanelHand;
+  readonly anticipationBeats?: number;
+  readonly perspectiveIntensity?: number;
 }
 
 export interface CascadeDrawnBar {
@@ -25,7 +31,12 @@ export interface CascadeDrawnBar {
   readonly midiNumber: number;
   readonly label: string;
   readonly hand: string;
+  /** Center on the actual key at the strike line, regardless of projection. */
   readonly centerX: number;
+  readonly projectedAttackX: number;
+  readonly projectedAttackY: number;
+  readonly projectedTop: number;
+  readonly labelBounds: CascadeLabelRect | null;
   readonly top: number;
   readonly height: number;
   readonly attackY: number;
@@ -34,6 +45,7 @@ export interface CascadeDrawnBar {
 
 /** Diagnostic measurements of actual drawing; not an animation/evaluation API. */
 export interface CascadeRenderMetrics {
+  readonly variant: "classic" | "perspective";
   readonly frameCount: number;
   readonly totalBars: number;
   readonly visibleBars: number;
@@ -51,7 +63,8 @@ export interface CascadeCanvasElement extends HTMLCanvasElement {
 
 const handName = (hand: string) => hand === "left" ? "I" : hand === "right" ? "D" : "?";
 
-function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore }: CascadeViewProps) {
+function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
+  variant = "classic", hand = "both", anticipationBeats = 8, perspectiveIntensity = .35 }: CascadeViewProps) {
   const scoreState = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getServerSnapshot);
   const naming = useNotationPreferences();
   const canvasRef = useRef<CascadeCanvasElement>(null);
@@ -60,9 +73,8 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore }
   const currentIndex = Math.max(0, scoreState.position?.eventIndex ?? 0);
   // A visible textual counterpart keeps chords/very short bars legible and
   // supplies full spelling and hands independently of Canvas or mouse hover.
-  const nextEvents = scoreState.visibleTimeline.slice(currentIndex, currentIndex + 32);
+  const nextEvents = scoreState.visibleTimeline.slice(currentIndex, currentIndex + 12).filter(event => event.notes.some(note => belongsToCascadeHand(note.hand, hand)));
   const noteById = useMemo(() => new Map(timeline?.bars.map(bar => [bar.noteId, bar]) ?? []), [timeline]);
-  const eventIndexById = useMemo(() => new Map(scoreState.visibleTimeline.map((event, index) => [event.id, index])), [scoreState.visibleTimeline]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -173,9 +185,9 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore }
       const width = bounds.width;
       const height = bounds.height;
       const strikeY = Math.max(0, height - 2);
-      const pixelsPerBeat = Math.max(36, Math.min(70, height / 4.4));
-      const aheadBeats = height / pixelsPerBeat;
-      const visible = timeline.visibleBars(visualBeat - .6, visualBeat + aheadBeats + .2);
+      const aheadBeats = Math.max(4, Math.min(12, anticipationBeats));
+      const pixelsPerBeat = height / aheadBeats;
+      const visible = timeline.visibleBars(visualBeat - .6, visualBeat + aheadBeats + .2).filter(bar => belongsToCascadeHand(bar.hand, hand));
       context.setTransform(density, 0, 0, density, 0, 0);
       context.clearRect(0, 0, width, height);
       context.fillStyle = dark ? "#191b26" : "#f5f4fa";
@@ -185,6 +197,9 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore }
       if (geometry !== null) {
         const clipLeft = Math.max(0, geometry.viewportLeft - bounds.left);
         const clipRight = Math.min(width, geometry.viewportLeft + geometry.viewportWidth - bounds.left);
+        const center = (clipLeft + clipRight) / 2;
+        const intensity = variant === "perspective" ? perspectiveIntensity : 0;
+        const project = (x: number, y: number) => projectCascadePoint(x, y, strikeY, center, intensity);
         context.save();
         context.beginPath();
         context.rect(clipLeft, 0, Math.max(0, clipRight - clipLeft), height);
@@ -192,18 +207,19 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore }
         for (const key of geometry.keys) {
           const left = key.left - bounds.left;
           if (left + key.width < clipLeft || left > clipRight) continue;
+          const farLeft = project(left, 0), farRight = project(left + key.width, 0);
           context.fillStyle = dark ? "#222532" : "#eae9f2";
-          if (key.kind === "black") context.fillRect(left, 0, key.width, height);
+          if (key.kind === "black") {
+            context.beginPath(); context.moveTo(farLeft.x, 0); context.lineTo(farRight.x, 0);
+            context.lineTo(left + key.width, strikeY); context.lineTo(left, strikeY); context.closePath(); context.fill();
+          }
           context.strokeStyle = dark ? "#343747" : "#dcdbe8";
           context.lineWidth = .5;
-          context.beginPath();
-          context.moveTo(left, 0);
-          context.lineTo(left, height);
-          context.stroke();
+          context.beginPath(); context.moveTo(farLeft.x, 0); context.lineTo(left, strikeY); context.stroke();
         }
         context.font = "12px system-ui, sans-serif";
         for (const measure of timeline.visibleMeasures(visualBeat, visualBeat + aheadBeats)) {
-          const y = strikeY - (measure.beat - visualBeat) * pixelsPerBeat;
+          const y = project(center, strikeY - (measure.beat - visualBeat) * pixelsPerBeat).y;
           if (y < 0 || y > height) continue;
           context.strokeStyle = dark ? "#53566b" : "#c4c1d6";
           context.lineWidth = 1;
@@ -211,75 +227,74 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore }
           context.fillStyle = dark ? "#cfccdf" : "#625d77";
           context.fillText(`Compás ${measure.number}`, clipLeft + 5, Math.max(13, y - 5));
         }
-        for (const bar of visible) {
+        const labels: { index: number; x: number; y: number; color: string; text: string; expected: boolean }[] = [];
+        // Far notes first: attacks closer to the keyboard remain unobscured.
+        for (let barIndex = visible.length - 1; barIndex >= 0; barIndex--) {
+          const bar = visible[barIndex]!;
           const key = geometry.keys[bar.midiNumber - 21];
           if (!key || key.left + key.width < geometry.viewportLeft || key.left > geometry.viewportLeft + geometry.viewportWidth) continue;
           const centerX = key.center - bounds.left;
           const barWidth = Math.max(5, key.width * (key.kind === "black" ? .85 : .76));
           const vertical = cascadeBarBounds(bar, visualBeat, strikeY, pixelsPerBeat);
-          const correct = correctNotes.has(bar.noteId);
+          // Historical attacks keep completed notes green. The pending target
+          // must reflect the evaluator's current partial chord, which can expire.
+          const correct = mode === "learning" && bar.eventId === expected?.id
+            ? learningSnapshot.correctNoteIds.includes(bar.noteId)
+            : correctNotes.has(bar.noteId);
           const missed = missedNotes.has(bar.noteId);
           const isExpected = expected?.noteIds.includes(bar.noteId) === true && !correct;
           const status = correct ? "correct" : missed ? "missed" : isExpected ? "expected" : "upcoming";
           const color = correct ? "#16855c" : missed ? "#c53746" : bar.hand === "left" ? "#187c9d" : "#7355c3";
-          const top = Math.max(-4, vertical.top);
+          const top = Math.max(0, vertical.top);
           const bottom = Math.min(height + 4, vertical.attackY);
           if (bottom < 0 || top > height) continue;
+          const topLeft = project(centerX - barWidth / 2, top), topRight = project(centerX + barWidth / 2, top);
+          const bottomLeft = project(centerX - barWidth / 2, bottom), bottomRight = project(centerX + barWidth / 2, bottom);
+          const attack = project(centerX, vertical.attackY);
           context.fillStyle = color;
-          context.beginPath();
-          context.roundRect(centerX - barWidth / 2, top, barWidth, Math.max(1, bottom - top), Math.min(5, barWidth / 4));
-          context.fill();
+          context.beginPath(); context.moveTo(topLeft.x, topLeft.y); context.lineTo(topRight.x, topRight.y);
+          context.lineTo(bottomRight.x, bottomRight.y); context.lineTo(bottomLeft.x, bottomLeft.y); context.closePath(); context.fill();
           context.lineWidth = isExpected ? 2 : 1;
           context.strokeStyle = isExpected ? (dark ? "#eee6ff" : "#3b246c") : (dark ? "#bdb5d8" : "#ffffff");
-          context.setLineDash(isExpected ? [4, 3] : []);
-          context.stroke();
-          context.setLineDash([]);
-          // The separate attack edge keeps repeated pitches visibly distinct.
-          context.strokeStyle = "#ffffff";
-          context.lineWidth = 2;
-          context.beginPath(); context.moveTo(centerX - barWidth / 2 + 1, vertical.attackY - 1); context.lineTo(centerX + barWidth / 2 - 1, vertical.attackY - 1); context.stroke();
-
+          context.setLineDash(isExpected ? [4, 3] : []); context.stroke(); context.setLineDash([]);
+          // Every attack retains its own edge, including repeated pitches.
+          context.strokeStyle = "#ffffff"; context.lineWidth = 2;
+          context.beginPath(); context.moveTo(bottomLeft.x + 1, bottomLeft.y - 1); context.lineTo(bottomRight.x - 1, bottomRight.y - 1); context.stroke();
           const label = formatWrittenNote(bar.note, naming);
-          context.font = "600 13px system-ui, sans-serif";
-          context.fillStyle = "#ffffff";
-          const textWidth = context.measureText(label).width;
-          const availableHeight = bottom - Math.max(0, top);
-          if (barWidth >= textWidth + 5 && availableHeight >= 18) {
-            context.textAlign = "center";
-            context.fillText(label, centerX, Math.min(height - 7, bottom - 7));
-          } else if (barWidth >= 14 && availableHeight >= textWidth + 8) {
-            context.save();
-            context.translate(centerX + 4, Math.min(height - 6, bottom - 6));
-            context.rotate(-Math.PI / 2);
-            context.textAlign = "left";
-            context.fillText(label, 0, 0);
-            context.restore();
-          } else {
-            // Short/narrow bars link to the visible numbered text ledger.
-            const ordinal = (eventIndexById.get(bar.eventId) ?? -1) - Math.max(0, sessionSnapshot.position?.eventIndex ?? 0) + 1;
-            if (ordinal >= 1 && ordinal <= 32) {
-              context.textAlign = "center";
-              context.fillText(String(ordinal), centerX, Math.max(13, Math.min(height - 5, bottom - 4)));
-            }
-          }
-          if (barWidth >= 16 && availableHeight > textWidth + 29) {
-            context.textAlign = "center";
-            context.font = "700 11px system-ui, sans-serif";
-            context.fillText(correct ? "✓" : missed ? "×" : `${handName(bar.hand)}${isExpected ? "◎" : ""}`, centerX, Math.max(13, top + 14));
-          }
-          context.textAlign = "left";
-          drawnBars.push({ id: cascadeOccurrenceId(runId, bar), noteId: bar.noteId, eventId: bar.eventId, midiNumber: bar.midiNumber, label, hand: bar.hand, centerX, ...vertical, status });
+          labels.push({ index: drawnBars.length, x: attack.x, y: Math.min(height - 20, attack.y - 20), color,
+            text: `${label} ${handName(bar.hand)}${correct ? "✓" : missed ? "×" : isExpected ? "◎" : ""}`, expected: isExpected });
+          drawnBars.push({ id: cascadeOccurrenceId(runId, bar), noteId: bar.noteId, eventId: bar.eventId, midiNumber: bar.midiNumber,
+            label, hand: bar.hand, centerX, ...vertical, projectedAttackX: attack.x, projectedAttackY: attack.y,
+            projectedTop: topLeft.y, labelBounds: null, status });
         }
+        // Horizontal callouts keep narrow black keys and short notes readable.
+        // The optional textual list covers unusually dense passages as well.
+        const occupied: CascadeLabelRect[] = [];
+        const written = new Set<string>();
+        context.font = "600 13px system-ui, sans-serif";
+        for (const item of labels.sort((a, b) => Number(b.expected) - Number(a.expected) || b.y - a.y)) {
+          const identity = `${Math.round(item.x)}:${Math.round(item.y)}:${item.text}`;
+          if (written.has(identity)) continue;
+          written.add(identity);
+          const rect = placeCascadeLabel(item.x, item.y, context.measureText(item.text).width + 8, width, height, occupied);
+          if (!rect) continue;
+          occupied.push(rect);
+          drawnBars[item.index] = { ...drawnBars[item.index]!, labelBounds: rect };
+          context.strokeStyle = item.color; context.lineWidth = 1;
+          context.beginPath(); context.moveTo(item.x, Math.max(0, Math.min(height, item.y + 18))); context.lineTo(rect.x + rect.width / 2, rect.y + 9); context.stroke();
+          context.fillStyle = item.color; context.beginPath(); context.roundRect(rect.x, rect.y, rect.width, rect.height, 3); context.fill();
+          context.fillStyle = "#ffffff"; context.textAlign = "center"; context.fillText(item.text, rect.x + rect.width / 2, rect.y + 13);
+        }
+        context.textAlign = "left";
         context.restore();
-        context.strokeStyle = dark ? "#c3b0ff" : "#6541ab";
-        context.lineWidth = 3;
+        context.strokeStyle = dark ? "#c3b0ff" : "#6541ab"; context.lineWidth = 3;
         context.beginPath(); context.moveTo(clipLeft, strikeY); context.lineTo(clipRight, strikeY); context.stroke();
       }
       const drawMs = performance.now() - startedAt;
       maxDrawMs = Math.max(maxDrawMs, drawMs);
       samples.push(drawMs);
       if (samples.length > 180) samples.shift();
-      canvas.cascadeMetrics = { frameCount: ++frameCount, totalBars: timeline.bars.length, visibleBars: drawnBars.length, drawMs, maxDrawMs, recentDrawMs: samples, beat: visualBeat, strikeY, bars: drawnBars };
+      canvas.cascadeMetrics = { variant, frameCount: ++frameCount, totalBars: timeline.bars.length, visibleBars: drawnBars.length, drawMs, maxDrawMs, recentDrawMs: samples, beat: visualBeat, strikeY, bars: drawnBars };
       if ((mode === "rhythm" && !paused) || (mode === "learning" && !paused && now < transitionEnd)) invalidate();
     };
 
@@ -292,11 +307,44 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore }
         invalidate();
       }
     };
+    let drag: { id: number; x: number; y: number; active: boolean } | null = null;
+    const pointerDown = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, active: false };
+      canvas.setPointerCapture(event.pointerId);
+    };
+    const pointerMove = (event: PointerEvent) => {
+      if (drag?.id !== event.pointerId) return;
+      const delta = drag.x - event.clientX;
+      if (!drag.active && Math.abs(delta) > 5 && Math.abs(delta) > Math.abs(drag.y - event.clientY)) drag.active = true;
+      if (!drag.active) return;
+      geometryStore.panBy(delta); drag.x = event.clientX; drag.y = event.clientY;
+    };
+    const pointerEnd = (event: PointerEvent) => {
+      if (drag?.id !== event.pointerId) return;
+      drag = null;
+      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    };
+    const wheel = (event: WheelEvent) => {
+      const delta = event.deltaX || (event.shiftKey ? event.deltaY : 0);
+      if (!delta) return;
+      event.preventDefault(); geometryStore.panBy(delta);
+    };
+    canvas.addEventListener("pointerdown", pointerDown);
+    canvas.addEventListener("pointermove", pointerMove);
+    canvas.addEventListener("pointerup", pointerEnd);
+    canvas.addEventListener("pointercancel", pointerEnd);
+    canvas.addEventListener("wheel", wheel, { passive: false });
     document.addEventListener("visibilitychange", onVisibility);
     invalidate();
     return () => {
       if (frame !== null) cancelAnimationFrame(frame);
       observer.disconnect();
+      canvas.removeEventListener("pointerdown", pointerDown);
+      canvas.removeEventListener("pointermove", pointerMove);
+      canvas.removeEventListener("pointerup", pointerEnd);
+      canvas.removeEventListener("pointercancel", pointerEnd);
+      canvas.removeEventListener("wheel", wheel);
       themeObserver.disconnect();
       unsubscribeGeometry();
       unsubscribeSession();
@@ -305,24 +353,25 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore }
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("resize", measure);
     };
-  }, [session, learning, rhythm, mode, geometryStore, timeline, naming, noteById, eventIndexById]);
+  }, [session, learning, rhythm, mode, geometryStore, timeline, naming, noteById, hand, variant, anticipationBeats, perspectiveIntensity]);
 
   return (
-    <section className={styles.view} data-testid="cascade-view" aria-label="Notas en cascada">
-      <div className={styles.guide}>
-        <span className={styles.legend}>↓ Toca en la línea · <b>I</b> izquierda · <b>D</b> derecha</span>
+    <section className={styles.view} data-testid="cascade-view" data-projection={variant} aria-label="Notas en cascada">
+      <details className={styles.guide} onToggle={event => { if (event.currentTarget.open) { if (mode === "rhythm") rhythm.pause(); else learning.setPaused(true); } }}>
+        <summary aria-label="Ver nombres y próximas notas de la cascada">Notas</summary>
+        <p className={styles.legend}>Práctica pausada para consultar notas · I izquierda · D derecha. Cierra esta lista y pulsa Reanudar cuando quieras continuar.</p>
         <ol className={styles.notes} aria-label="Objetivo y próximas notas de la cascada">
           {nextEvents.map((event, index) => <li key={event.id} data-event-id={event.id} data-current={index === 0}>
-            <strong>{index + 1}. {index === 0 ? "Ahora" : "Luego"}:</strong>{" "}
-            {event.notes.map(note => {
+            <strong>{index === 0 ? "Ahora" : "Luego"}:</strong>{" "}
+            {event.notes.filter(note => belongsToCascadeHand(note.hand, hand)).map(note => {
               const bar = noteById.get(note.noteId);
               return bar ? `${formatWrittenNote(bar.note, naming)} · ${handName(note.hand)}` : "";
             }).join(" + ")}
           </li>)}
         </ol>
-      </div>
+      </details>
       <canvas ref={canvasRef} className={styles.canvas} data-testid="cascade-canvas" role="img"
-        aria-label="Cascada de notas: la longitud indica su duración escrita. La lista de arriba muestra nombres y manos. Verde y ✓ indican acierto; rojo y × indican omisión. La tecla roja indica una nota equivocada." />
+        aria-label="Cascada de notas: la longitud indica su duración escrita. Abre Notas para consultar nombres y manos. Verde y ✓ indican acierto; rojo y × indican omisión. La tecla roja indica una nota equivocada." />
     </section>
   );
 }

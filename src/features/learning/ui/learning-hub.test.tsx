@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDatabase } from "@/core/storage/database";
 import { downloadBlob } from "@/features/transcription/infrastructure/library";
 import { LEARNING_SONGS } from "../domain/learning-songs";
-import { EMPTY_LEARNING_STATE, PERSONAL_TARGET_ID, exportLearningBackup, restoreLearningBackup, listImportedScores, readLearningState, toggleLearningFavorite, type ImportedScore, type LearningCheckpoint } from "../application/learning-storage";
+import { EMPTY_LEARNING_STATE, PERSONAL_TARGET_ID, exportLearningBackup, restoreLearningBackup, listImportedScores, readLearningState, toggleLearningFavorite, saveSessionMinutes, type ImportedScore, type LearningCheckpoint } from "../application/learning-storage";
 import { LearningHub } from "./learning-hub";
 
 vi.mock("../application/learning-storage", async importOriginal => {
@@ -51,14 +51,14 @@ describe("LearningHub actual learning actions", () => {
     expect(screen.getByRole("button", { name: "Mis canciones" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("offers all ten pieces and opens a planned hand and fragment without inserting catalogue rows", async () => {
+  it("offers the complete catalogue and opens a planned hand and fragment without inserting catalogue rows", async () => {
     const onOpen = vi.fn();
     render(<LearningHub area="learn" onOpen={onOpen} onImportTarget={vi.fn()} onOpenImported={vi.fn()} />);
     await waitFor(() => expect(screen.queryByText("Recuperando tu última práctica…")).not.toBeInTheDocument());
-    expect(screen.getAllByTestId("learning-song-card")).toHaveLength(10);
+    expect(screen.getAllByTestId("learning-song-card")).toHaveLength(Math.min(20, LEARNING_SONGS.length));
     const first = screen.getAllByTestId("learning-song-card")[0]!;
     fireEvent.click(within(first).getByText("Plan y detalles de la pieza"));
-    fireEvent.click(within(first).getByRole("button", { name: "Responder con la izquierda" }));
+    fireEvent.click(await within(first).findByRole("button", { name: "Responder con la izquierda" }));
     expect(onOpen).toHaveBeenCalledWith(LEARNING_SONGS[0]!.id, { hand: "left", startMeasure: 0, endMeasure: 1, speedPercent: 70, listen: false });
   });
 
@@ -111,4 +111,80 @@ describe("LearningHub actual learning actions", () => {
     expect(first.querySelector("details")).toBe(details);
     expect(details.open).toBe(true);
   });
+  it("searches titles and techniques in Aprender and combines level, hand and favorite filters", async () => {
+    const selected = LEARNING_SONGS.find(song => song.level === 2)!;
+    vi.mocked(readLearningState).mockResolvedValue({ ...EMPTY_LEARNING_STATE, favorites: [selected.id] });
+    const onOpen = vi.fn();
+    render(<LearningHub area="learn" onOpen={onOpen} onImportTarget={vi.fn()} onOpenImported={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByText("Recuperando tu última práctica…")).not.toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("Buscar canción"), { target: { value: selected.title } });
+    expect(screen.getAllByTestId("learning-song-card")).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText("Buscar canción"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Nivel del recorrido"), { target: { value: "2" } });
+    expect(screen.getAllByTestId("learning-song-card")).toHaveLength(LEARNING_SONGS.filter(song => song.level === 2).length);
+    fireEvent.change(screen.getByLabelText("Técnica"), { target: { value: selected.techniques[0] } });
+    fireEvent.change(screen.getByLabelText("Mano para practicar"), { target: { value: "left" } });
+    fireEvent.click(screen.getByLabelText("Solo favoritas"));
+    const card = screen.getByTestId("learning-song-card");
+    expect(card).toHaveAttribute("data-song-id", selected.id);
+    fireEvent.click(within(card).getByRole("button", { name: "Practicar" }));
+    expect(onOpen).toHaveBeenCalledWith(selected.id, { hand: "left" });
+    fireEvent.click(screen.getByRole("button", { name: "Restablecer filtros" }));
+    expect(screen.getAllByTestId("learning-song-card")).toHaveLength(Math.min(20, LEARNING_SONGS.length));
+  });
+
+  it("does not classify a completed fragment as a complete piece in progress filters", async () => {
+    const song = LEARNING_SONGS[0]!;
+    const fragment: LearningCheckpoint = { songId: song.id, hand: "left", measure: 1, eventIndex: 4, tempo: 42, speedPercent: 70, completedEvents: 4, totalEvents: 4, accuracy: 1, errors: 0, mode: "learning", runId: "fragment", completed: true, range: { startMeasure: 0, endMeasure: 1 }, at: 2 };
+    const other = LEARNING_SONGS[1]!;
+    const { range: _fragmentRange, ...withoutRange } = fragment;
+    const whole = { ...withoutRange, songId: other.id, runId: "whole" };
+    expect(_fragmentRange).toBeDefined();
+    vi.mocked(readLearningState).mockResolvedValue({ ...EMPTY_LEARNING_STATE, checkpoints: { [song.id]: { left: fragment }, [other.id]: { left: whole } }, achievements: { [other.id]: { left: whole } }, history: [fragment, whole] });
+    render(<LearningHub area="learn" onOpen={vi.fn()} onImportTarget={vi.fn()} onOpenImported={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByText("Recuperando tu última práctica…")).not.toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("Avance"), { target: { value: "complete" } });
+    expect(screen.getByTestId("learning-song-card")).toHaveAttribute("data-song-id", other.id);
+    fireEvent.change(screen.getByLabelText("Avance"), { target: { value: "started" } });
+    expect(screen.getByTestId("learning-song-card")).toHaveAttribute("data-song-id", song.id);
+    fireEvent.change(screen.getByLabelText("Avance"), { target: { value: "new" } });
+    expect(screen.getAllByTestId("learning-song-card")).toHaveLength(Math.min(20, LEARNING_SONGS.length - 2));
+    expect(screen.getByText(`${LEARNING_SONGS.length - 2} de ${LEARNING_SONGS.length} piezas de la ruta`)).toBeInTheDocument();
+  });
+
+  it("opens the suggested next piece with a reason without requiring a passing score", async () => {
+    const first = LEARNING_SONGS[0]!;
+    const checkpoint: LearningCheckpoint = { songId: first.id, hand: "right", measure: 0, eventIndex: 0, tempo: 42, speedPercent: 70, completedEvents: 0, totalEvents: 8, accuracy: 0, errors: 3, mode: "learning", runId: "attempt", completed: false, at: 3 };
+    vi.mocked(readLearningState).mockResolvedValue({ ...EMPTY_LEARNING_STATE, last: checkpoint, checkpoints: { [first.id]: { right: checkpoint } } });
+    const onOpen = vi.fn();
+    render(<LearningHub area="learn" onOpen={onOpen} onImportTarget={vi.fn()} onOpenImported={vi.fn()} />);
+    await screen.findByRole("button", { name: "Continuar donde iba" });
+    const suggested = screen.getByRole("region", { name: "Siguiente pieza sugerida" });
+    expect(suggested).toHaveTextContent(LEARNING_SONGS[1]!.progressionReason);
+    fireEvent.click(within(suggested).getByRole("button", { name: "Probar esta pieza" }));
+    expect(onOpen).toHaveBeenCalledWith(LEARNING_SONGS[1]!.id, { hand: LEARNING_SONGS[1]!.hands.length === 1 ? LEARNING_SONGS[1]!.hands[0] : "both" });
+    fireEvent.click(screen.getByRole("button", { name: "Repasar el fragmento actual" }));
+    expect(onOpen).toHaveBeenLastCalledWith(first.id, { hand: "right", startMeasure: 0, endMeasure: 3, speedPercent: 70 });
+  });
+
+  it("saves an adjustable session and updates its actual minute allocation", async () => {
+    render(<LearningHub area="learn" onOpen={vi.fn()} onImportTarget={vi.fn()} onOpenImported={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByText("Recuperando tu última práctica…")).not.toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("Duración de mi sesión"), { target: { value: "15" } });
+    await waitFor(() => expect(saveSessionMinutes).toHaveBeenCalledWith(15));
+    await screen.findByText("3 min para escuchar y localizar · 9 min con cada mano y un fragmento · 3 min para una pasada tranquila.");
+  });
+
+  it("makes every catalogue ID reachable across pages without rendering score plans initially", async () => {
+    render(<LearningHub area="learn" onOpen={vi.fn()} onImportTarget={vi.fn()} onOpenImported={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByText("Recuperando tu última práctica…")).not.toBeInTheDocument());
+    const ids: string[] = [];
+    for (let page = 0; page < Math.ceil(LEARNING_SONGS.length / 20); page++) {
+      ids.push(...screen.getAllByTestId("learning-song-card").map(card => card.dataset.songId!));
+      expect(screen.queryByText("Tempo inicial / objetivo")).not.toBeInTheDocument();
+      if ((page + 1) * 20 < LEARNING_SONGS.length) fireEvent.click(within(screen.getByRole("navigation", { name: "Páginas del recorrido" })).getByRole("button", { name: "Siguiente" }));
+    }
+    expect(ids).toEqual(LEARNING_SONGS.map(song => song.id));
+  });
+
 });

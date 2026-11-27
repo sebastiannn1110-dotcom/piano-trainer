@@ -1,0 +1,19 @@
+{
+  "browser": "Chromium",
+  "input": "CDP touch points",
+  "scales": [
+    {
+      "surface": "cascade-canvas",
+      "before": 1,
+      "after": 3.561224937438965
+    },
+    {
+      "surface": "virtual-keyboard-scroll",
+      "before": 1,
+      "after": 3.5612246990203857
+    }
+  ],
+  "orientation": "820×1180 → 1180×820",
+  "positionPreserved": true,
+  "simulatedMidi": true
+}

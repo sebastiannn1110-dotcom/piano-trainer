@@ -1,0 +1,566 @@
+{
+  "sourceCommit": "035c2f9664446d3194f92e188a934e25e8f80379",
+  "results": [
+    {
+      "width": 1304,
+      "height": 590,
+      "view": "Partitura",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 20,
+          "y": 158,
+          "width": 1264,
+          "height": 48,
+          "top": 158,
+          "right": 1284,
+          "bottom": 206,
+          "left": 20
+        },
+        {
+          "name": "score",
+          "x": 20,
+          "y": 310,
+          "width": 1264,
+          "height": 44.40625,
+          "top": 310,
+          "right": 1284,
+          "bottom": 354.40625,
+          "left": 20
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": 30,
+          "y": 476,
+          "width": 1244,
+          "height": 96,
+          "top": 476,
+          "right": 1274,
+          "bottom": 572,
+          "left": 30
+        }
+      ]
+    },
+    {
+      "width": 1304,
+      "height": 590,
+      "view": "Cascada",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 20,
+          "y": 162,
+          "width": 1264,
+          "height": 48,
+          "top": 162,
+          "right": 1284,
+          "bottom": 210,
+          "left": 20
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 20,
+          "y": 346,
+          "width": 1264,
+          "height": 65,
+          "top": 346,
+          "right": 1284,
+          "bottom": 411,
+          "left": 20
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -53,
+          "y": 411,
+          "width": 1560,
+          "height": 96,
+          "top": 411,
+          "right": 1507,
+          "bottom": 507,
+          "left": -53
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "view": "Partitura",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 20,
+          "y": 162,
+          "width": 1326,
+          "height": 48,
+          "top": 162,
+          "right": 1346,
+          "bottom": 210,
+          "left": 20
+        },
+        {
+          "name": "score",
+          "x": 20,
+          "y": 318,
+          "width": 1326,
+          "height": 200.40625,
+          "top": 318,
+          "right": 1346,
+          "bottom": 518.40625,
+          "left": 20
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": 30,
+          "y": 642,
+          "width": 1306,
+          "height": 108,
+          "top": 642,
+          "right": 1336,
+          "bottom": 750,
+          "left": 30
+        }
+      ]
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "view": "Cascada",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 20,
+          "y": 166,
+          "width": 1326,
+          "height": 48,
+          "top": 166,
+          "right": 1346,
+          "bottom": 214,
+          "left": 20
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 20,
+          "y": 354,
+          "width": 1326,
+          "height": 223,
+          "top": 354,
+          "right": 1346,
+          "bottom": 577,
+          "left": 20
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -22,
+          "y": 577,
+          "width": 1560,
+          "height": 108,
+          "top": 577,
+          "right": 1538,
+          "bottom": 685,
+          "left": -22
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "view": "Partitura",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 12,
+          "y": 197,
+          "width": 744,
+          "height": 135.59375,
+          "top": 197,
+          "right": 756,
+          "bottom": 332.59375,
+          "left": 12
+        },
+        {
+          "name": "score",
+          "x": 12,
+          "y": 443.59375,
+          "width": 744,
+          "height": 328.8125,
+          "top": 443.59375,
+          "right": 756,
+          "bottom": 772.40625,
+          "left": 12
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -180,
+          "y": 898,
+          "width": 1248,
+          "height": 108,
+          "top": 898,
+          "right": 1068,
+          "bottom": 1006,
+          "left": -180
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "view": "Cascada",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 12,
+          "y": 197,
+          "width": 744,
+          "height": 135.59375,
+          "top": 197,
+          "right": 756,
+          "bottom": 332.59375,
+          "left": 12
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 12,
+          "y": 471.59375,
+          "width": 744,
+          "height": 361.40625,
+          "top": 471.59375,
+          "right": 756,
+          "bottom": 833,
+          "left": 12
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -321,
+          "y": 833,
+          "width": 1560,
+          "height": 108,
+          "top": 833,
+          "right": 1239,
+          "bottom": 941,
+          "left": -321
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "view": "Partitura",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 20,
+          "y": 162,
+          "width": 984,
+          "height": 96,
+          "top": 162,
+          "right": 1004,
+          "bottom": 258,
+          "left": 20
+        },
+        {
+          "name": "score",
+          "x": 20,
+          "y": 366,
+          "width": 984,
+          "height": 152.40625,
+          "top": 366,
+          "right": 1004,
+          "bottom": 518.40625,
+          "left": 20
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": 7,
+          "y": 642,
+          "width": 1118,
+          "height": 108,
+          "top": 642,
+          "right": 1125,
+          "bottom": 750,
+          "left": 7
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "view": "Cascada",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 20,
+          "y": 166,
+          "width": 984,
+          "height": 96,
+          "top": 166,
+          "right": 1004,
+          "bottom": 262,
+          "left": 20
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 20,
+          "y": 402,
+          "width": 984,
+          "height": 175,
+          "top": 402,
+          "right": 1004,
+          "bottom": 577,
+          "left": 20
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -193,
+          "y": 577,
+          "width": 1560,
+          "height": 108,
+          "top": 577,
+          "right": 1367,
+          "bottom": 685,
+          "left": -193
+        }
+      ]
+    },
+    {
+      "width": 820,
+      "height": 1180,
+      "view": "Partitura",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 12,
+          "y": 197,
+          "width": 796,
+          "height": 135.59375,
+          "top": 197,
+          "right": 808,
+          "bottom": 332.59375,
+          "left": 12
+        },
+        {
+          "name": "score",
+          "x": 12,
+          "y": 443.59375,
+          "width": 796,
+          "height": 484.8125,
+          "top": 443.59375,
+          "right": 808,
+          "bottom": 928.40625,
+          "left": 12
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -95,
+          "y": 1054,
+          "width": 1118,
+          "height": 108,
+          "top": 1054,
+          "right": 1023,
+          "bottom": 1162,
+          "left": -95
+        }
+      ]
+    },
+    {
+      "width": 820,
+      "height": 1180,
+      "view": "Cascada",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 12,
+          "y": 197,
+          "width": 796,
+          "height": 135.59375,
+          "top": 197,
+          "right": 808,
+          "bottom": 332.59375,
+          "left": 12
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 12,
+          "y": 471.59375,
+          "width": 796,
+          "height": 517.40625,
+          "top": 471.59375,
+          "right": 808,
+          "bottom": 989,
+          "left": 12
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -295,
+          "y": 989,
+          "width": 1560,
+          "height": 108,
+          "top": 989,
+          "right": 1265,
+          "bottom": 1097,
+          "left": -295
+        }
+      ]
+    },
+    {
+      "width": 1180,
+      "height": 820,
+      "view": "Partitura",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 20,
+          "y": 162,
+          "width": 1140,
+          "height": 48,
+          "top": 162,
+          "right": 1160,
+          "bottom": 210,
+          "left": 20
+        },
+        {
+          "name": "score",
+          "x": 20,
+          "y": 318,
+          "width": 1140,
+          "height": 252.40625,
+          "top": 318,
+          "right": 1160,
+          "bottom": 570.40625,
+          "left": 20
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": 30,
+          "y": 694,
+          "width": 1120,
+          "height": 108,
+          "top": 694,
+          "right": 1150,
+          "bottom": 802,
+          "left": 30
+        }
+      ]
+    },
+    {
+      "width": 1180,
+      "height": 820,
+      "view": "Cascada",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 20,
+          "y": 166,
+          "width": 1140,
+          "height": 48,
+          "top": 166,
+          "right": 1160,
+          "bottom": 214,
+          "left": 20
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 20,
+          "y": 354,
+          "width": 1140,
+          "height": 275,
+          "top": 354,
+          "right": 1160,
+          "bottom": 629,
+          "left": 20
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -115,
+          "y": 629,
+          "width": 1560,
+          "height": 108,
+          "top": 629,
+          "right": 1445,
+          "bottom": 737,
+          "left": -115
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "view": "Partitura",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 8,
+          "y": 174,
+          "width": 374,
+          "height": 90,
+          "top": 174,
+          "right": 382,
+          "bottom": 264,
+          "left": 8
+        },
+        {
+          "name": "score",
+          "x": 8,
+          "y": 384.359375,
+          "width": 374,
+          "height": 227.265625,
+          "top": 384.359375,
+          "right": 382,
+          "bottom": 611.625,
+          "left": 8
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -369,
+          "y": 752,
+          "width": 1248,
+          "height": 80,
+          "top": 752,
+          "right": 879,
+          "bottom": 832,
+          "left": -369
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "view": "Cascada",
+      "metrics": [
+        {
+          "name": "Controles de práctica",
+          "x": 8,
+          "y": 180,
+          "width": 374,
+          "height": 90,
+          "top": 180,
+          "right": 382,
+          "bottom": 270,
+          "left": 8
+        },
+        {
+          "name": "cascade-canvas",
+          "x": 8,
+          "y": 416.390625,
+          "width": 374,
+          "height": 273.609375,
+          "top": 416.390625,
+          "right": 382,
+          "bottom": 690,
+          "left": 8
+        },
+        {
+          "name": "virtual-keyboard",
+          "x": -510,
+          "y": 690,
+          "width": 1560,
+          "height": 80,
+          "top": 690,
+          "right": 1050,
+          "bottom": 770,
+          "left": -510
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

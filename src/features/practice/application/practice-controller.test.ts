@@ -48,6 +48,10 @@ class ManualTime implements PracticeScheduler {
     };
   }
 
+  callbacksAt(at: number): readonly (() => void)[] {
+    return this.tasks.filter(task => task.at === at).map(task => task.callback);
+  }
+
   advance(milliseconds: number): void {
     const target = this.now + milliseconds;
     while (true) {
@@ -587,6 +591,74 @@ describe("PracticeController", () => {
       correctMidiNumbers: [],
       counters: { correctAttempts: 1, incorrectAttempts: 0 },
     });
+  });
+
+  it("preserves a partial chord through a long explicit pause and expires only its remaining time", async () => {
+    const current = await harness();
+    await current.load("do-mi-sol");
+    current.emit([0x90, 60, 70]);
+    const staleExpiration = current.time.callbacksAt(801)[0]!;
+    current.time.advance(200);
+    const before = current.practice.getSnapshot();
+    current.practice.setPaused(true);
+    current.time.advance(5_000);
+    staleExpiration();
+    expect(current.practice.getSnapshot()).toMatchObject({
+      paused: true, correctMidiNumbers: [60],
+      targetGeneration: before.targetGeneration, counters: before.counters,
+      performanceEvents: before.performanceEvents,
+    });
+    current.practice.setPaused(false);
+    staleExpiration();
+    current.time.advance(600);
+    expect(current.practice.getSnapshot().correctMidiNumbers).toEqual([60]);
+    current.time.advance(1);
+    expect(current.practice.getSnapshot()).toMatchObject({
+      correctMidiNumbers: [], lastResult: null,
+      counters: { correctAttempts: 1, incorrectAttempts: 0, completedEvents: 0 },
+    });
+  });
+
+  it("resumes chord evaluation after pause while ignoring held notes and pedal packets", async () => {
+    const current = await harness();
+    await current.load("do-mi-sol");
+    current.emit([0x90, 60, 70]);
+    current.time.advance(200);
+    current.practice.setPaused(true);
+    current.emit([0x90, 64, 70]);
+    current.emit([0xb0, 64, 127]);
+    current.emit([0x80, 60, 0]);
+    current.time.advance(8_000);
+    current.practice.setPaused(false);
+    current.emit([0x90, 64, 70]);
+    expect(current.practice.getSnapshot().counters.correctAttempts).toBe(1);
+    current.emit([0x80, 64, 0]);
+    current.emit([0x90, 64, 70]);
+    current.emit([0x90, 67, 70]);
+    expect(current.practice.getSnapshot()).toMatchObject({
+      lastResult: { type: "correct" }, correctMidiNumbers: [60, 64, 67],
+      counters: { correctAttempts: 3, incorrectAttempts: 0, completedEvents: 1 },
+    });
+  });
+
+  it.each(["restart", "disconnect", "hand"] as const)("invalidates a frozen chord when %s changes the target", async reason => {
+    const current = await harness();
+    await current.load("do-mi-sol");
+    current.emit([0x90, 60, 70]);
+    current.time.advance(200);
+    current.practice.setPaused(true);
+    if (reason === "restart") current.practice.restartExercise();
+    if (reason === "disconnect") {
+      current.access.disconnectInput(current.input.id);
+      await vi.waitFor(() => expect(current.practice.getSnapshot().midiConnected).toBe(false));
+    }
+    if (reason === "hand") current.score.setHandFocus("right");
+    current.time.advance(5_000);
+    current.practice.setPaused(false);
+    expect(current.practice.getSnapshot().correctMidiNumbers).toEqual([]);
+    current.time.advance(1_000);
+    expect(current.practice.getSnapshot().correctMidiNumbers).toEqual([]);
+    expect(current.practice.getSnapshot().counters.completedEvents).toBe(0);
   });
 
   it("keeps physical attacks observable but generates no attempts while paused", async () => {
