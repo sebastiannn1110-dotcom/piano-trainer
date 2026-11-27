@@ -279,14 +279,20 @@ for (const theme of ["light", "dark"] as const) {
   test(`hands, retained red feedback, sustain and example isolation in ${theme}`, async ({ page }) => {
     await boot(page, theme);
     await openSong(page, "learning-02-ode");
+    await expect.poll(() => expectedNotes(page)).toEqual([48, 64]);
     const both = await expectedNotes(page);
     await page.getByRole("radio", { name: "Izquierda", exact: true }).check();
+    // Keyboard presentation is published once per animation frame; wait for
+    // the actual written pitches before comparing hands, not a stale frame.
+    await expect.poll(() => expectedNotes(page)).toEqual([48]);
     const left = await expectedNotes(page);
     await page.getByRole("radio", { name: "Derecha", exact: true }).check();
+    await expect.poll(() => expectedNotes(page)).toEqual([64]);
     const right = await expectedNotes(page);
     expect([...new Set([...left, ...right])].sort((a, b) => a - b)).toEqual(both);
     expect(left).not.toEqual(right);
     await page.getByRole("radio", { name: "Ambas", exact: true }).check();
+    await expect.poll(() => expectedNotes(page)).toEqual(both);
     for (const wrong of [61, 65]) {
       const observation = await page.evaluate(async note => {
         const midi = (window as typeof window & { __redesignMidi: RedesignMidiApi }).__redesignMidi;
