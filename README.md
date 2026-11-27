@@ -87,3 +87,14 @@ npm run test:e2e:audio
 [Resultados de esta ampliación y capturas reales](docs/EXPANSION-100-VALIDATION.md). Las pruebas MIDI automatizadas son simuladas. Los informes de fases anteriores documentan sus propias revisiones y no prueban el hardware de esta versión; la comprobación física con NUX e iPad queda al usuario.
 
 Historial técnico: [MIDI](docs/MIDI-VALIDATION.md), [Ritmo](docs/PHASE-5-VALIDATION.md), [rediseño inicial](docs/REDESIGN-VALIDATION.md), [cascada inicial y producción](docs/CASCADE-DEPLOY-VALIDATION.md).
+
+## Micrófono en vivo y giro de pantalla
+
+En la barra de práctica, **Entrada musical** permite elegir **Piano MIDI** o **Micrófono**. El micrófono se activa mediante permiso explícito y calibración con Do4–Re4–Mi4; el reconocimiento local experimental utiliza Espera y conserva canciones, manos, progreso y las vistas existentes. **Girar 180°** gira todo el contenido de la aplicación sin reiniciar la sesión.
+
+- [Uso, privacidad, diagnóstico y comprobación física](docs/LIVE-MICROPHONE.md).
+- [Motor, muestras autorizadas, mediciones y límites de acordes](docs/LIVE-PITCH-ENGINE.md).
+- [Giro, geometría y controles](docs/ORIENTATION-180.md).
+- [Validación de la versión integrada](docs/LIVE-INPUT-VALIDATION.md).
+
+El micrófono se procesa en el navegador y funciona con el perfil `web-only`; no activa transcripción Python ni OMR en Render Free. Las pruebas automatizadas no acreditan el micrófono del NUX ni Safari en un iPad físico.

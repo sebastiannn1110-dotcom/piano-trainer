@@ -13,6 +13,8 @@ export interface LearningRange { readonly startMeasure: number; readonly endMeas
 export interface LearningCheckpoint {
   /** XML version of an imported score; old checkpoints remain readable. */
   readonly scoreVersion?: string;
+  /** Acoustic estimates must remain distinguishable in saved and exported results. */
+  readonly inputSource?: "midi" | "microphone" | "mixed";
   readonly songId: string;
   readonly hand: LearningHand;
   readonly measure: number;
@@ -89,6 +91,7 @@ function isCheckpoint(value: unknown): value is LearningCheckpoint {
   return (value.scoreVersion === undefined || (typeof value.scoreVersion === "string" && value.scoreVersion.length <= 128)) && typeof value.songId === "string" && typeof value.runId === "string" &&
     ["left", "right", "both"].includes(String(value.hand)) &&
     ["learning", "rhythm"].includes(String(value.mode)) &&
+    (value.inputSource === undefined || ["midi","microphone","mixed"].includes(String(value.inputSource))) &&
     [value.measure, value.eventIndex, value.tempo, value.speedPercent, value.completedEvents, value.totalEvents, value.errors].every(finiteNonnegative) &&
     (value.accuracy === null || (finiteNonnegative(value.accuracy) && value.accuracy <= 1)) &&
     typeof value.completed === "boolean" &&

@@ -1,0 +1,120 @@
+{
+  "environment": "development Strict Mode, port3200",
+  "sourceSuite": "e2e/practice-layout.spec.ts",
+  "passed": 4,
+  "failed": 0,
+  "results": [
+    {
+      "viewport": "390x844",
+      "theme": "light",
+      "view": "score",
+      "controlsHeight": 92,
+      "musicFraction": 0.8161285545023697
+    },
+    {
+      "viewport": "390x844",
+      "theme": "light",
+      "view": "classic",
+      "controlsHeight": 92,
+      "musicFraction": 0.8481190758293838
+    },
+    {
+      "viewport": "390x844",
+      "theme": "light",
+      "view": "perspective",
+      "controlsHeight": 92,
+      "musicFraction": 0.8481190758293838
+    },
+    {
+      "viewport": "390x844",
+      "theme": "light",
+      "view": "hands",
+      "controlsHeight": 92,
+      "musicFraction": 0.8481190758293838
+    },
+    {
+      "viewport": "390x844",
+      "theme": "dark",
+      "view": "score",
+      "controlsHeight": 92,
+      "musicFraction": 0.8161285545023697
+    },
+    {
+      "viewport": "390x844",
+      "theme": "dark",
+      "view": "classic",
+      "controlsHeight": 92,
+      "musicFraction": 0.8481190758293838
+    },
+    {
+      "viewport": "390x844",
+      "theme": "dark",
+      "view": "perspective",
+      "controlsHeight": 92,
+      "musicFraction": 0.8481190758293838
+    },
+    {
+      "viewport": "390x844",
+      "theme": "dark",
+      "view": "hands",
+      "controlsHeight": 92,
+      "musicFraction": 0.8481190758293838
+    },
+    {
+      "viewport": "844x390",
+      "theme": "light",
+      "view": "score",
+      "controlsHeight": 44,
+      "musicFraction": 0.7251602564102564
+    },
+    {
+      "viewport": "844x390",
+      "theme": "light",
+      "view": "classic",
+      "controlsHeight": 44,
+      "musicFraction": 0.7943910256410256
+    },
+    {
+      "viewport": "844x390",
+      "theme": "light",
+      "view": "perspective",
+      "controlsHeight": 44,
+      "musicFraction": 0.7943910256410256
+    },
+    {
+      "viewport": "844x390",
+      "theme": "light",
+      "view": "hands",
+      "controlsHeight": 44,
+      "musicFraction": 0.7943910256410256
+    },
+    {
+      "viewport": "844x390",
+      "theme": "dark",
+      "view": "score",
+      "controlsHeight": 44,
+      "musicFraction": 0.7251602564102564
+    },
+    {
+      "viewport": "844x390",
+      "theme": "dark",
+      "view": "classic",
+      "controlsHeight": 44,
+      "musicFraction": 0.7943910256410256
+    },
+    {
+      "viewport": "844x390",
+      "theme": "dark",
+      "view": "perspective",
+      "controlsHeight": 44,
+      "musicFraction": 0.7943910256410256
+    },
+    {
+      "viewport": "844x390",
+      "theme": "dark",
+      "view": "hands",
+      "controlsHeight": 44,
+      "musicFraction": 0.7943910256410256
+    }
+  ]
+}

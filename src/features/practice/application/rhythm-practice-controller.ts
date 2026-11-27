@@ -447,6 +447,7 @@ export class RhythmPracticeController {
   private runSequence = 0;
   private rendererReady = false;
   private midiConnected = false;
+  private midiInputEnabled = true;
   private autoPausedByDisconnect = false;
   private documentIdentity: ScoreSessionSnapshot["document"] = null;
   private handFocus: ScoreSessionSnapshot["preferences"]["handFocus"] | null =
@@ -675,8 +676,17 @@ export class RhythmPracticeController {
     }
   };
 
+  setMidiInputEnabled(enabled: boolean): void {
+    if (enabled === this.midiInputEnabled) return;
+    this.pause();
+    this.midiInputEnabled = enabled;
+    this.heldPhysicalKeys.clear();
+    this.markAbortedDurations(this.durationTracker.disconnect());
+    this.syncMidiSnapshot();
+  }
+
   private readonly handleMidiEvent = (event: MidiEvent): void => {
-    if (!this.started || this.clock === null) {
+    if (!this.started || !this.midiInputEnabled || this.clock === null) {
       return;
     }
     this.updatePhysicalLatch(event);
@@ -880,7 +890,7 @@ export class RhythmPracticeController {
   }
 
   private syncMidiSnapshot(): void {
-    const connected = operationalMidi(this.dependencies.midiController.getSnapshot());
+    const connected = this.midiInputEnabled && operationalMidi(this.dependencies.midiController.getSnapshot());
     if (connected === this.midiConnected) {
       return;
     }

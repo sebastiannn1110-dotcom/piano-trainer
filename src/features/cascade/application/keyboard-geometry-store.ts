@@ -1,6 +1,7 @@
+import { logicalClientRect, ORIENTATION_EVENT } from "@/core/orientation/orientation";
 import { NPK10_PIANO_KEYS, type PianoKeyKind } from "@/features/keyboard/domain/piano-layout";
 
-/** Browser viewport coordinates, shared with the *actual* keyboard bed. */
+/** Logical application viewport coordinates, shared with the actual keyboard bed. */
 export interface KeyboardKeyGeometry {
   readonly midiNumber: number;
   readonly kind: PianoKeyKind;
@@ -68,8 +69,8 @@ export function observeKeyboardGeometry(
   let frame: number | null = null;
   const measure = () => {
     frame = null;
-    const viewport = scroll.getBoundingClientRect();
-    const bounds = bed.getBoundingClientRect();
+    const viewport = logicalClientRect(scroll);
+    const bounds = logicalClientRect(bed);
     store.update({
       viewportLeft: viewport.left + scroll.clientLeft,
       viewportWidth: scroll.clientWidth,
@@ -86,6 +87,7 @@ export function observeKeyboardGeometry(
   const unbindPan = store.bindPanHandler(delta => { scroll.scrollLeft += delta; schedule(); });
   scroll.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", schedule, { passive: true });
+  window.addEventListener(ORIENTATION_EVENT, schedule);
   // Also realign after parent layout or document movement, without scrolling it.
   window.addEventListener("scroll", schedule, { passive: true, capture: true });
   schedule();
@@ -94,6 +96,7 @@ export function observeKeyboardGeometry(
     unbindPan();
     scroll.removeEventListener("scroll", schedule);
     window.removeEventListener("resize", schedule);
+    window.removeEventListener(ORIENTATION_EVENT, schedule);
     window.removeEventListener("scroll", schedule, true);
     if (frame !== null) cancelAnimationFrame(frame);
   };

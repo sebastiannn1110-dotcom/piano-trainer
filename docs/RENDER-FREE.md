@@ -1,5 +1,9 @@
 # Render Free: entrenamiento web con acceso privado
 
+## Micrófono y giro: verificación posterior
+
+La ampliación del 27 de noviembre mantiene este perfil sin motores pesados. Su imagen y sus 11 comprobaciones locales, incluido AudioWorklet/Worker con sesión, están en [LIVE-INPUT-VALIDATION.md](LIVE-INPUT-VALIDATION.md). Las mediciones históricas de esta guía corresponden a la revisión anterior. No se ha aplicado un despliegue ni modificado el servicio para esta ampliación.
+
 ## Diagnóstico del arranque
 
 El despliegue comunicado utilizó `main`, que conserva la versión anterior y el contenedor completo. Añadir variables resuelve la condición de acceso cuando son correctas, pero **no convierte el conjunto Python/ONNX/FFmpeg/Audiveris en un servicio validado para 512 MB**. Para esta configuración gratuita hace falta el código publicado en `review/practice-100-20261126` y seleccionar `Dockerfile.web`.

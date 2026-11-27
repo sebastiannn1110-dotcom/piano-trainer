@@ -487,3 +487,6 @@
 .compact .heading, .compact .summary { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .compact .scroll { padding: 0; touch-action: pan-x pinch-zoom; }
 .compact .bed { box-shadow: none; }
+
+/* Estimated acoustic presence is separate from MIDI pressed/sustain and scoring. */
+.key[data-detected="true"][data-feedback="none"] { outline: 3px dashed var(--accent, #7657d5); outline-offset: -4px; }

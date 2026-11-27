@@ -39,8 +39,13 @@ export interface PerformanceEvent {
   readonly expectedEventId: string;
   readonly expectedNoteIds: readonly string[];
   readonly midiNumber: number;
-  readonly channel: number;
-  readonly velocity: number;
+  readonly channel: number | null;
+  readonly velocity: number | null;
+  readonly inputSource?: "midi" | "microphone";
+  readonly acousticAttackId?: string | null;
+  readonly confidence?: number | null;
+  readonly capturedAtMs?: number | null;
+  readonly deliveredAtMs?: number | null;
   readonly classification: PerformanceEventClassification;
   readonly completesEvent: boolean;
   readonly midiTimestamp: number | null;

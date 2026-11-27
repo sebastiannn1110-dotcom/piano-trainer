@@ -283,6 +283,46 @@ afterEach(async () => {
 });
 
 describe("RhythmPracticeController", () => {
+  it.each([
+    { status: "count-in", elapsedMs: 1_000 },
+    { status: "running", elapsedMs: 3_500 },
+  ])(
+    "silences the metronome when microphone input replaces MIDI during $status",
+    async ({ status, elapsedMs }) => {
+      const current = await harness();
+      await current.rhythm.startExercise();
+      current.time.advance(elapsedMs);
+      expect(current.rhythm.getSnapshot().status).toBe(status);
+      expect(current.metronome.ticks.length).toBeGreaterThan(0);
+      expect(current.time.pending()).toBe(1);
+      const ticksBeforeSwitch = [...current.metronome.ticks];
+      const silenceCountBeforeSwitch = current.metronome.silenceCount;
+
+      current.rhythm.setMidiInputEnabled(false);
+      const paused = current.rhythm.getSnapshot();
+      const position = current.score.getSnapshot().position;
+      expect(paused.status).toBe("paused");
+      expect(current.metronome.silenceCount).toBeGreaterThan(silenceCountBeforeSwitch);
+      expect(current.time.pending()).toBe(0);
+
+      current.emit([0x90, 60, 90]);
+      current.time.advance(5_000);
+      expect(current.metronome.ticks).toEqual(ticksBeforeSwitch);
+      expect(current.rhythm.getSnapshot().evaluations).toEqual(paused.evaluations);
+      expect(current.score.getSnapshot().position).toEqual(position);
+      expect(current.midi.getSnapshot().activeInput?.connection).toBe("open");
+
+      // Selecting MIDI again must not restart the transport or audible ticks.
+      current.rhythm.setMidiInputEnabled(true);
+      current.time.advance(5_000);
+      expect(current.time.pending()).toBe(0);
+      expect(current.metronome.ticks).toEqual(ticksBeforeSwitch);
+      expect(current.rhythm.getSnapshot().status).toBe("paused");
+      expect(current.rhythm.getSnapshot().evaluations).toEqual(paused.evaluations);
+      expect(current.score.getSnapshot().position).toEqual(position);
+    },
+  );
+
   it("runs count-in, metronome, cursor and misses from one monotonic wake", async () => {
     const current = await harness();
     expect(current.rhythm.getSnapshot()).toMatchObject({

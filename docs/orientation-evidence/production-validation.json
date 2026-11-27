@@ -1,0 +1,31 @@
+{
+  "recordedAtUtc": "2026-11-27T19:38:54.576388+00:00",
+  "environment": "final local production after compact controls and input-disconnection fixes",
+  "baseUrl": "http://127.0.0.1:3100",
+  "nextBuildDirectory": ".next-live-validation",
+  "suite": "e2e/orientation.spec.ts",
+  "workers": 1,
+  "passed": 16,
+  "failed": 0,
+  "durationReported": "1.2m",
+  "additionalSuites": [
+    {
+      "suite": "e2e/practice-layout.spec.ts",
+      "filter": "390x844|844x390",
+      "passed": 4,
+      "failed": 0,
+      "durationReported": "17.9s",
+      "assertionsUnchanged": true
+    }
+  ],
+  "totalPassed": 20,
+  "totalFailed": 0,
+  "geometryConfigurations": 144,
+  "maxBarToKeyAlignmentErrorCssPx": 0.2734375,
+  "simulatedMidi": true,
+  "audio": "Original synthetic silence WAV supplied to Chromium getUserMedia; real AudioWorklet, Worker, and capture lifecycle. Recognition is evaluated in the separate acoustic pipeline suite.",
+  "physicalValidation": false,
+  "renderDeploymentClaimed": false,
+  "currentFrontendValidation": "Passed on the final rebuilt production artifact; no subsequent frontend edits.",
+  "evidence": "All geometry-*.json, compact-controls-production.json and selected PNG files in this directory were regenerated against the final production build."
+}

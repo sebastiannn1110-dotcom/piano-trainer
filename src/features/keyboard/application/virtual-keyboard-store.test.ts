@@ -94,6 +94,21 @@ async function createHarness(
 }
 
 describe("VirtualKeyboardStore", () => {
+  it("keeps estimated acoustic notes separate from physical keys and pedal without rebuilding unrelated keys", async () => {
+    const {store,keyboardFrames,access,controller}=await createHarness();
+    access.emit("dream-piano",[0x90,60,80],100);keyboardFrames.flush();
+    store.setInputSource("microphone");keyboardFrames.flush();
+    const unrelated=vi.fn();store.subscribeKey(70,unrelated);
+    store.setDetectedNotes([60,64,67]);keyboardFrames.flush();
+    expect(store.getKeySnapshot(60)).toMatchObject({detected:true,physical:"idle",isPressed:false,isSustained:false});
+    expect(store.getSummarySnapshot().detectedNotes).toEqual([60,64,67]);expect(unrelated).not.toHaveBeenCalled();
+    store.setEvaluationFeedback([],[61]);store.setDetectedNotes([]);keyboardFrames.flush();
+    expect(store.getKeySnapshot(61).feedback).toBe("incorrect");
+    access.emit("dream-piano",[0xb0,64,127],110);keyboardFrames.flush();expect(store.getSummarySnapshot().sustainChannels).toEqual([]);
+    store.setInputSource("midi");keyboardFrames.flush();expect(store.getKeySnapshot(60).isPressed).toBe(true);expect(store.getSummarySnapshot().sustainChannels).toEqual([1]);
+    expect(controller.getSnapshot().activeInput?.connection).toBe("open");store.stop();await controller.stop();
+  });
+
   it("publishes Note On and velocity-zero Note Off without waiting for diagnostics", async () => {
     const { access, controller, controllerFrames, keyboardFrames, store } =
       await createHarness();

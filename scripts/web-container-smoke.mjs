@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { randomBytes, scryptSync } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { request as httpRequest } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -81,27 +81,65 @@ async function metrics() {
   return JSON.parse(data);
 }
 async function browserPractice() {
+  // AudioWorklet module requests can bypass Playwright's context.route. Use a
+  // real loopback reverse proxy instead of a fictitious routed HTTPS origin.
+  // Chromium treats localhost as a secure context, including Secure cookies;
+  // no certificate check, auth rule or production header is disabled.
+  let heavyRequests = 0;
+  const proxy = createServer(async (incoming, outgoing) => {
+    try {
+      const url = new URL(incoming.url, origin);
+      if (url.pathname.startsWith('/api/audio/') || url.pathname === '/api/scores/convert') heavyRequests++;
+      const chunks=[];
+      for await (const chunk of incoming) chunks.push(chunk);
+      const headers={...incoming.headers, host:'piano.test'};
+      if (headers.origin) headers.origin=origin;
+      const response=await request(url.pathname+url.search,{method:incoming.method,body:chunks.length?Buffer.concat(chunks):undefined,headers,anonymous:true});
+      const responseHeaders=Object.fromEntries(response.headers);
+      delete responseHeaders['transfer-encoding'];
+      outgoing.writeHead(response.status,responseHeaders);
+      outgoing.end(Buffer.from(await response.arrayBuffer()));
+    } catch {outgoing.writeHead(502);outgoing.end('Proxy de prueba no disponible.');}
+  });
+  await new Promise((resolve,reject)=>{proxy.once('error',reject);proxy.listen(0,'127.0.0.1',resolve);});
+  const browserOrigin=`http://localhost:${proxy.address().port}`;
   const browser = await chromium.launch({headless: true});
   try {
     const context = await browser.newContext({viewport: {width: 1366, height: 768}});
     const split = cookie.indexOf('=');
-    await context.addCookies([{name: cookie.slice(0, split), value: cookie.slice(split + 1), url: origin, httpOnly: true, secure: true, sameSite: 'Strict'}]);
-    let heavyRequests = 0;
-    await context.route(`${origin}/**`, async route => {
-      const incoming = route.request();
-      const url = new URL(incoming.url());
-      if (url.pathname.startsWith('/api/audio/') || url.pathname === '/api/scores/convert') heavyRequests++;
-      const response = await request(url.pathname + url.search, {method: incoming.method(), body: incoming.postDataBuffer() ?? undefined, headers: await incoming.allHeaders(), anonymous: true});
-      const headers = Object.fromEntries(response.headers);
-      delete headers['transfer-encoding'];
-      await route.fulfill({status: response.status, headers, body: Buffer.from(await response.arrayBuffer())});
-    });
+    await context.addCookies([{name: cookie.slice(0, split), value: cookie.slice(split + 1), url: browserOrigin, httpOnly: true, secure: true, sameSite: 'Strict'}]);
     const page = await context.newPage();
     page.setDefaultTimeout(60_000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(origin, {timeout: 120_000});
+    page.on('requestfailed', request => {
+      if (new URL(request.url()).pathname.startsWith('/audio/')) console.error('Audio module request failed:', new URL(request.url()).pathname, request.failure()?.errorText);
+    });
+    await page.goto(browserOrigin, {timeout: 120_000});
+    assert.equal(await page.evaluate(()=>window.isSecureContext),true);
     await page.getByText('Página 1 de 5', {exact: false}).waitFor();
+    const policy=(await request('/')).headers.get('permissions-policy');
+    assert.ok(policy?.includes('microphone=(self)') && policy.includes('midi=(self)') && policy.includes('camera=()'));
+    for(const asset of ['/audio/live-pitch-worker.mjs','/audio/live-pitch-engine.mjs','/audio/microphone-capture.worklet.js']) {
+      const response=await request(asset);
+      assert.equal(response.status,200);assert.ok(/javascript/.test(response.headers.get('content-type')??''));
+      assert.ok(!(await response.text()).trimStart().startsWith('<'));
+      assert.equal((await request(asset,{anonymous:true})).status,307);
+    }
+    await page.evaluate(async()=>{
+      await new Promise((resolve,reject)=>{
+        const worker=new Worker('/audio/live-pitch-worker.mjs?v=1',{type:'module'});
+        const timer=setTimeout(()=>{worker.terminate();reject(new Error('Worker privado no respondió'));},15000);
+        worker.onerror=()=>{clearTimeout(timer);worker.terminate();reject(new Error('Worker privado falló'));};
+        worker.onmessage=event=>{if(event.data.type==='ready'){clearTimeout(timer);worker.terminate();resolve(true);}};
+        worker.postMessage({type:'init',generation:1,sampleRate:48000});
+      });
+      const audio=new AudioContext();
+      try {await audio.audioWorklet.addModule('/audio/microphone-capture.worklet.js?v=1');}
+      finally {await audio.close();}
+    });
+    recordCheck('Acceso privado: módulos JavaScript autenticados, Worker real y AudioWorklet cargados en web-only; micrófono propio permitido.');
+
     assert.equal(await page.getByTestId('learning-song-card').count(), 20);
     await page.locator('[data-testid="learning-song-card"][data-song-id="learning-01-five-notes"]').getByRole('button', {name: 'Practicar', exact: true}).click();
     await page.locator('[data-testid="score-renderer"][data-render-state="ready"]').waitFor();
@@ -146,7 +184,8 @@ async function browserPractice() {
     assert.equal(errors.length, 0, 'Chromium no debe presentar errores JavaScript.');
     report.browser = {viewport: '1366x768', cataloguePages: 5, firstSong: 'learning-01-five-notes', notation: true, cascade: true, keys: 88, xmlImport: true, mxlImport: true, pdfBlockedBeforeUpload: true, heavyRequests, javaScriptErrors: errors.length, physicalMidiTested: false};
     recordCheck('Chromium real: catálogo 100, OSMD, cascada, 88 teclas, importación XML/MXL local y PDF rechazado antes de subir.');
-  } finally { await browser.close(); }
+  } finally { await browser.close();
+    await new Promise(resolve=>proxy.close(resolve)); }
 }
 try {
   for (const key of ['PIANO_ACCESS_PASSWORD_HASH', 'PIANO_SESSION_SECRET', 'PIANO_PUBLIC_ORIGIN']) {

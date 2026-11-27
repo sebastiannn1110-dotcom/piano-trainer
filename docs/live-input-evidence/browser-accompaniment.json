@@ -1,0 +1,335 @@
+{
+  "memory": {
+    "scope": "Main renderer V8 heap via read-only CDP Runtime.getHeapUsage at 1Hz; includes test observers. No forced GC, no process RSS or long-term leak claim.",
+    "samples": [
+      {
+        "at": 49.178691999999955,
+        "usedBytes": 5896680,
+        "totalBytes": 8318976,
+        "backingStorageBytes": 1246093,
+        "embedderBytes": 5064072,
+        "submittedBlocks": 0,
+        "dropped": 0,
+        "maxInFlight": 0
+      },
+      {
+        "at": 1078.795029,
+        "usedBytes": 14231996,
+        "totalBytes": 22007808,
+        "backingStorageBytes": 2664015,
+        "embedderBytes": 7048648,
+        "submittedBlocks": 1,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 2066.883834,
+        "usedBytes": 15814408,
+        "totalBytes": 22269952,
+        "backingStorageBytes": 2664458,
+        "embedderBytes": 7631744,
+        "submittedBlocks": 47,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 3073.77607,
+        "usedBytes": 13764420,
+        "totalBytes": 22794240,
+        "backingStorageBytes": 2664463,
+        "embedderBytes": 8233032,
+        "submittedBlocks": 94,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 4068.286841,
+        "usedBytes": 15086820,
+        "totalBytes": 22794240,
+        "backingStorageBytes": 2664499,
+        "embedderBytes": 8507096,
+        "submittedBlocks": 141,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 5066.281539,
+        "usedBytes": 16411828,
+        "totalBytes": 22794240,
+        "backingStorageBytes": 2664499,
+        "embedderBytes": 8878440,
+        "submittedBlocks": 188,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 6062.250397,
+        "usedBytes": 14398944,
+        "totalBytes": 23318528,
+        "backingStorageBytes": 2664626,
+        "embedderBytes": 9534416,
+        "submittedBlocks": 235,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 7068.585858999999,
+        "usedBytes": 15743884,
+        "totalBytes": 23318528,
+        "backingStorageBytes": 2665031,
+        "embedderBytes": 10274192,
+        "submittedBlocks": 282,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 8069.406397000001,
+        "usedBytes": 17089528,
+        "totalBytes": 23318528,
+        "backingStorageBytes": 2665196,
+        "embedderBytes": 10801432,
+        "submittedBlocks": 329,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 9059.811832,
+        "usedBytes": 18457412,
+        "totalBytes": 24367104,
+        "backingStorageBytes": 2665254,
+        "embedderBytes": 11422808,
+        "submittedBlocks": 375,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 10082.599309,
+        "usedBytes": 19789820,
+        "totalBytes": 25677824,
+        "backingStorageBytes": 2665588,
+        "embedderBytes": 11998232,
+        "submittedBlocks": 423,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 11074.705796,
+        "usedBytes": 12984432,
+        "totalBytes": 25939968,
+        "backingStorageBytes": 2663548,
+        "embedderBytes": 4348176,
+        "submittedBlocks": 470,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 12059.508792999999,
+        "usedBytes": 14569344,
+        "totalBytes": 25939968,
+        "backingStorageBytes": 2664153,
+        "embedderBytes": 4859152,
+        "submittedBlocks": 516,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 13077.6449,
+        "usedBytes": 16638320,
+        "totalBytes": 29347840,
+        "backingStorageBytes": 2667264,
+        "embedderBytes": 4555512,
+        "submittedBlocks": 563,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 14073.787248,
+        "usedBytes": 17689112,
+        "totalBytes": 29347840,
+        "backingStorageBytes": 2667529,
+        "embedderBytes": 6486760,
+        "submittedBlocks": 610,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 15103.296193,
+        "usedBytes": 14763432,
+        "totalBytes": 30920704,
+        "backingStorageBytes": 2667529,
+        "embedderBytes": 7378432,
+        "submittedBlocks": 658,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 16075.128050000001,
+        "usedBytes": 20026060,
+        "totalBytes": 30920704,
+        "backingStorageBytes": 2667773,
+        "embedderBytes": 8432856,
+        "submittedBlocks": 704,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 17066.609091000002,
+        "usedBytes": 18424056,
+        "totalBytes": 30920704,
+        "backingStorageBytes": 2667916,
+        "embedderBytes": 9619064,
+        "submittedBlocks": 751,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 18069.300798,
+        "usedBytes": 17231884,
+        "totalBytes": 30920704,
+        "backingStorageBytes": 2668280,
+        "embedderBytes": 11035264,
+        "submittedBlocks": 798,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 19119.899563000003,
+        "usedBytes": 19320536,
+        "totalBytes": 30920704,
+        "backingStorageBytes": 2668582,
+        "embedderBytes": 12257984,
+        "submittedBlocks": 845,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 20074.859412,
+        "usedBytes": 15385776,
+        "totalBytes": 31969280,
+        "backingStorageBytes": 2668902,
+        "embedderBytes": 13360360,
+        "submittedBlocks": 892,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 21071.370996,
+        "usedBytes": 17989652,
+        "totalBytes": 32231424,
+        "backingStorageBytes": 2677416,
+        "embedderBytes": 23598280,
+        "submittedBlocks": 938,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 22078.863651000003,
+        "usedBytes": 19255996,
+        "totalBytes": 32231424,
+        "backingStorageBytes": 2677487,
+        "embedderBytes": 24449240,
+        "submittedBlocks": 985,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 23079.221918000003,
+        "usedBytes": 20473108,
+        "totalBytes": 32231424,
+        "backingStorageBytes": 2677487,
+        "embedderBytes": 25039472,
+        "submittedBlocks": 1032,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 24072.609341000003,
+        "usedBytes": 15393440,
+        "totalBytes": 33017856,
+        "backingStorageBytes": 2670671,
+        "embedderBytes": 25297192,
+        "submittedBlocks": 1079,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 25071.493209,
+        "usedBytes": 16655348,
+        "totalBytes": 33017856,
+        "backingStorageBytes": 2670805,
+        "embedderBytes": 25757280,
+        "submittedBlocks": 1126,
+        "dropped": 0,
+        "maxInFlight": 1
+      },
+      {
+        "at": 25651.245777,
+        "usedBytes": 16032788,
+        "totalBytes": 33542144,
+        "backingStorageBytes": 2671884,
+        "embedderBytes": 29541192,
+        "submittedBlocks": 1148,
+        "dropped": 0,
+        "maxInFlight": 1
+      }
+    ],
+    "samplingFailures": 0,
+    "firstBytes": 5896680,
+    "maximumBytes": 20473108,
+    "lastBytes": 16032788
+  },
+  "environment": {
+    "runtime": "production",
+    "browser": "151.0.7922.34"
+  },
+  "scope": "Real capture, Worklet, Worker, detector and native synthesizer. Original PCM simulates acoustic room pickup; no physical speaker/microphone loopback claim.",
+  "playedNotes": [
+    48,
+    50,
+    52
+  ],
+  "detectedDuringPlayback": [
+    {
+      "midi": 48,
+      "audioTime": 15.925333333333333
+    },
+    {
+      "midi": 50,
+      "audioTime": 16.933333333333334
+    },
+    {
+      "midi": 52,
+      "audioTime": 17.920333333333335
+    },
+    {
+      "midi": 60,
+      "audioTime": 18.634333333333334
+    }
+  ],
+  "cancelledAt": 20570.69999998808,
+  "resumedAt": 20768.09999999404,
+  "startsAfterCancellation": 3,
+  "finalOutput": {
+    "started": [
+      {
+        "midi": 48,
+        "at": 16848.79999999702
+      },
+      {
+        "midi": 50,
+        "at": 17849.89999999106
+      },
+      {
+        "midi": 52,
+        "at": 18830.39999999106
+      }
+    ],
+    "active": 0,
+    "stopped": 4
+  },
+  "attemptsAfterFreshAttack": 1,
+  "errors": 0,
+  "workerCount": 1,
+  "captureRequests": 1,
+  "droppedBlocks": 0
+}

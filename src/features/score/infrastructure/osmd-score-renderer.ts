@@ -1,3 +1,4 @@
+import { logicalClientRect } from "@/core/orientation/orientation";
 import type {
   GraphicalNote,
   IOSMDOptions,
@@ -303,8 +304,8 @@ export function keepScoreCursorVisible(cursorElement: HTMLElement, force = false
   if (viewport === null || viewport.dataset.scoreFollowing === "false") {
     return false;
   }
-  const rect = cursorElement.getBoundingClientRect();
-  const frame = viewport.getBoundingClientRect();
+  const rect = logicalClientRect(cursorElement);
+  const frame = logicalClientRect(viewport);
   if (frame.width <= 0 || frame.height <= 0) return false;
   const x = rect.left - frame.left;
   const y = rect.top - frame.top;

@@ -1,5 +1,7 @@
 "use client";
 
+import { logicalClientRect, logicalPointerDelta, ORIENTATION_EVENT } from "@/core/orientation/orientation";
+
 import { memo, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { ScoreSession } from "@/features/score/application/score-session";
 import type { PracticeController } from "@/features/practice/application/practice-controller";
@@ -86,7 +88,7 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
     const invalidate = () => {
       if (frame === null && !document.hidden) frame = requestAnimationFrame(time => draw(time));
     };
-    let bounds = canvas.getBoundingClientRect();
+    let bounds = logicalClientRect(canvas);
     let density = Math.max(1, window.devicePixelRatio || 1);
     let frameCount = 0;
     let maxDrawMs = 0;
@@ -107,7 +109,7 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     const measure = () => {
-      bounds = canvas.getBoundingClientRect();
+      bounds = logicalClientRect(canvas);
       density = Math.max(1, window.devicePixelRatio || 1);
       const width = Math.max(1, Math.round(bounds.width * density));
       const height = Math.max(1, Math.round(bounds.height * density));
@@ -118,6 +120,7 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
     const observer = new ResizeObserver(measure);
     observer.observe(canvas);
     window.addEventListener("resize", measure);
+    window.addEventListener(ORIENTATION_EVENT, measure);
     const unsubscribeGeometry = geometryStore.subscribe(measure);
     const unsubscribeSession = session.subscribe(invalidate);
     const unsubscribeLearning = learning.subscribe(invalidate);
@@ -315,7 +318,7 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
     };
     const pointerMove = (event: PointerEvent) => {
       if (drag?.id !== event.pointerId) return;
-      const delta = drag.x - event.clientX;
+      const delta = logicalPointerDelta(drag.x - event.clientX);
       if (!drag.active && Math.abs(delta) > 5 && Math.abs(delta) > Math.abs(drag.y - event.clientY)) drag.active = true;
       if (!drag.active) return;
       geometryStore.panBy(delta); drag.x = event.clientX; drag.y = event.clientY;
@@ -352,6 +355,7 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
       unsubscribeRhythm();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("resize", measure);
+      window.removeEventListener(ORIENTATION_EVENT, measure);
     };
   }, [session, learning, rhythm, mode, geometryStore, timeline, naming, noteById, hand, variant, anticipationBeats, perspectiveIntensity]);
 

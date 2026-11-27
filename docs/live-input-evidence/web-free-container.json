@@ -1,0 +1,52 @@
+{
+  "image": "piano-trainer:web-free",
+  "testedAt": "2026-11-27T19:48:57.427Z",
+  "limits": {
+    "cpus": 0.1,
+    "memoryBytes": 536870912,
+    "swapBytes": 0
+  },
+  "checks": [
+    "Tres configuraciones incompletas rechazadas al arrancar sin mostrar secretos.",
+    "Perfil no privilegiado inicia en 0.1 CPU/512 MiB sin Python, FFmpeg, Java ni Audiveris.",
+    "Interfaz y endpoints privados rechazan acceso sin sesión.",
+    "Login real y cookie Secure/HttpOnly/SameSite; capacidades audio y OMR desactivadas.",
+    "CSRF rechazado antes de procesar una carga.",
+    "Las 100 partituras MusicXML se sirven desde la imagen real.",
+    "Acceso privado: módulos JavaScript autenticados, Worker real y AudioWorklet cargados en web-only; micrófono propio permitido.",
+    "Chromium real: catálogo 100, OSMD, cascada, 88 teclas, importación XML/MXL local y PDF rechazado antes de subir.",
+    "Diez consultas de salud y dos logins concurrentes bajo límites gratuitos sin OOM.",
+    "Reinicio conserva configuración y validez de sesión sin disco ni base de datos.",
+    "Cargas con cuerpo pendiente reciben 401/403/503 según sesión y origen, antes de leer los datos."
+  ],
+  "resources": {
+    "startupSeconds": 18.47,
+    "concurrent": {
+      "healthRequests": 10,
+      "logins": 2,
+      "elapsedSeconds": 5.7,
+      "maxHealthMs": 1190.5,
+      "cpuSeconds": 0.57
+    },
+    "peakMiB": 99.7,
+    "memoryMeasurement": "cgroup v2 memory.peak; includes web, supervisor and page cache; Chromium runs outside the container."
+  },
+  "renderDeployed": false,
+  "imageId": "sha256:dd6c17b2c8fa923bdf3cddf66689b75eef710c68c06ebf8c1f03dc75535feba1",
+  "browser": {
+    "viewport": "1366x768",
+    "cataloguePages": 5,
+    "firstSong": "learning-01-five-notes",
+    "notation": true,
+    "cascade": true,
+    "keys": 88,
+    "xmlImport": true,
+    "mxlImport": true,
+    "pdfBlockedBeforeUpload": true,
+    "heavyRequests": 0,
+    "javaScriptErrors": 0,
+    "physicalMidiTested": false
+  },
+  "passed": 11,
+  "scope": "Validación local del contenedor; navegador externo mediante proxy loopback real. No despliegue Render ni micrófono físico."
+}

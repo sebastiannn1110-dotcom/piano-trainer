@@ -1,3 +1,4 @@
+import type { AcousticAttack, MusicalInputSource, MusicalInputEvent, MusicalInputKind } from '@/features/input/domain/musical-input';
 import type {
   MidiController,
   MidiSnapshot,
@@ -48,6 +49,8 @@ export interface PracticeSnapshot {
   readonly paused: boolean;
   readonly rendererReady: boolean;
   readonly midiConnected: boolean;
+  readonly inputKind: MusicalInputKind;
+  readonly inputReady: boolean;
   readonly canEvaluate: boolean;
   readonly completed: boolean;
   readonly repeating: boolean;
@@ -58,6 +61,7 @@ export interface PracticeSnapshot {
   readonly currentExpectedEventId: string | null;
   readonly expectedMidiNumbers: readonly number[];
   readonly lastResult: EvaluationResult | null;
+  readonly historicalExtra?: {readonly midiNumber: number; readonly expectedEventId: string} | null;
   readonly correctMidiNumbers: readonly number[];
   readonly incorrectMidiNumbers: readonly number[];
   readonly correctNoteIds: readonly string[];
@@ -72,10 +76,18 @@ export interface CompletedPracticeRun {
   readonly hand: ScoreSessionSnapshot["preferences"]["handFocus"];
   readonly range: ScorePracticeRange | null;
   readonly completedAt: number;
+  readonly inputSource?: "midi" | "microphone" | "mixed";
   readonly counters: PracticeCounters;
 }
 
 type StoreListener = () => void;
+interface AcousticTargetBinding {
+  readonly target: EvaluationTarget;
+  readonly historyEpoch: number;
+  readonly inputGeneration: number;
+  readonly extraMidiNumbers: Set<number>;
+}
+
 type PendingChordExpiration = Pick<
   Extract<EvaluationResult, { readonly type: "partial" }>,
   "expectedEventId" | "generation" | "fingerprint" | "windowExpiresAt"
@@ -91,6 +103,7 @@ type PracticeScoreSource = Pick<
 
 export interface PracticeControllerDependencies {
   readonly midiController: PracticeMidiSource;
+  readonly musicalInput?: MusicalInputSource;
   readonly scoreSession: PracticeScoreSource;
   readonly evaluator?: PerformanceEvaluator;
   readonly clock?: PerformanceClock;
@@ -137,6 +150,8 @@ export const INITIAL_PRACTICE_SNAPSHOT: PracticeSnapshot = Object.freeze({
   paused: false,
   rendererReady: false,
   midiConnected: false,
+  inputKind: "midi",
+  inputReady: false,
   canEvaluate: false,
   completed: false,
   repeating: false,
@@ -146,6 +161,7 @@ export const INITIAL_PRACTICE_SNAPSHOT: PracticeSnapshot = Object.freeze({
   currentExpectedEventId: null,
   expectedMidiNumbers: EMPTY_NUMBERS,
   lastResult: null,
+  historicalExtra: null,
   correctMidiNumbers: EMPTY_NUMBERS,
   incorrectMidiNumbers: EMPTY_NUMBERS,
   correctNoteIds: EMPTY_STRINGS,
@@ -249,6 +265,15 @@ export class PracticeController {
   private paused = false;
   private rendererReady = false;
   private midiConnected = false;
+  private inputKind: MusicalInputKind = "midi";
+  private acousticTargets = new Map<string, AcousticTargetBinding>();
+  private acousticHistoryEpoch = 0;
+  private automaticallyAdvancing = false;
+  private historicalExtra: {readonly midiNumber: number; readonly expectedEventId: string} | null = null;
+  private readonly historicalIncorrectMidiNumbers = new Set<number>();
+  private readonly historicalFeedbackTimers = new Map<number, () => void>();
+  private inputReady = false;
+  private inputGeneration = -1;
   private completed = false;
   private repeating = false;
   private lastCompletedRun: CompletedPracticeRun | null = null;
@@ -315,12 +340,12 @@ export class PracticeController {
     this.unsubscribeScore = this.dependencies.scoreSession.subscribe(
       this.handleScoreSnapshot,
     );
-    this.unsubscribeMidiSnapshot = this.dependencies.midiController.subscribe(
+    this.unsubscribeMidiSnapshot = (this.dependencies.musicalInput ?? this.dependencies.midiController).subscribe(
       this.handleMidiSnapshot,
     );
-    this.unsubscribeMidiEvents = this.dependencies.midiController.subscribeToEvents(
-      this.handleMidiEvent,
-    );
+    this.unsubscribeMidiEvents = this.dependencies.musicalInput
+      ? this.dependencies.musicalInput.subscribeToEvents(this.handleMusicalInput)
+      : this.dependencies.midiController.subscribeToEvents(this.handleMidiEvent);
     this.syncMidiSnapshot();
     this.syncScoreSnapshot();
   }
@@ -330,6 +355,7 @@ export class PracticeController {
       return;
     }
     this.started = false;
+    this.invalidateAcousticHistory();
     this.unsubscribeMidiEvents?.();
     this.unsubscribeMidiEvents = null;
     this.unsubscribeMidiSnapshot?.();
@@ -355,6 +381,7 @@ export class PracticeController {
     }
     this.paused = paused;
     if (paused) {
+      this.invalidateAcousticHistory();
       this.cancelChordExpirationTimer();
       const expiration = this.evaluator.suspendChordWindow();
       if (expiration !== null) this.applyChordExpiration(expiration);
@@ -410,7 +437,7 @@ export class PracticeController {
     // Green is a visual grace period, never an input lock. Commit the accepted
     // target before classifying a genuinely new attack. The physical latch is
     // preserved by setTarget, so one press cannot complete two occurrences.
-    if (!this.paused && this.midiConnected && this.pendingCorrectAdvance !== null &&
+    if (!this.paused && this.inputReady && this.pendingCorrectAdvance !== null &&
         this.evaluator.isNewAttack(event)) {
       this.cancelCorrectTimer?.();
       this.cancelCorrectTimer = null;
@@ -420,7 +447,7 @@ export class PracticeController {
     const evaluationEnabled =
       !this.paused &&
       !this.completed &&
-      this.midiConnected &&
+      this.inputReady &&
       scoreSnapshot.status === "ready" &&
       !scoreSnapshot.isPlaying &&
       scoreSnapshot.expectedEvent !== null;
@@ -430,19 +457,100 @@ export class PracticeController {
     }
   };
 
-  private syncMidiSnapshot(): void {
-    const connected = operationalMidi(this.dependencies.midiController.getSnapshot());
-    if (connected === this.midiConnected) {
-      return;
+  private readonly handleMusicalInput = (input: MusicalInputEvent): void => {
+    if (!this.started || input.generation !== this.dependencies.musicalInput?.getSnapshot().generation) return;
+    if (input.source === "midi") { this.handleMidiEvent(input.event); return; }
+    const groups = new Map<string, typeof input.attacks[number][]>();
+    for (const attack of input.attacks) {
+      if (!this.evaluator.isNewAcousticAttack(attack)) continue;
+      const key = `${attack.generation}:${attack.observationId ?? attack.capturedAtMs}`;
+      const group = groups.get(key) ?? [];group.push(attack);groups.set(key,group);
     }
-    this.midiConnected = connected;
+    // Voices from one acoustic onset can be confirmed in different Worker frames.
+    // Bind that onset to one target, so a late voice cannot complete the next note.
+    for (const [key, attacks] of groups) {
+      const boundTarget = this.acousticTargets.get(key);
+      if (boundTarget !== undefined && (boundTarget.target.generation !== this.targetGeneration || this.pendingCorrectAdvance !== null || this.completed)) {
+        for (const attack of attacks) this.handleHistoricalAcousticExtra(attack,boundTarget);
+        continue;
+      }
+      if (!this.paused && this.inputReady && boundTarget === undefined && this.pendingCorrectAdvance) {
+        this.cancelCorrectTimer?.();this.cancelCorrectTimer = null;
+        this.commitCorrectAdvance(this.pendingCorrectAdvance);
+      }
+      const score = this.dependencies.scoreSession.getSnapshot();
+      const enabled = !this.paused && !this.completed && this.inputReady && score.status === "ready" && !score.isPlaying && score.expectedEvent !== null;
+      if (enabled && boundTarget === undefined) {
+        this.acousticTargets.set(key,{target:this.evaluationTarget(score.expectedEvent,this.activeFingerprint),historyEpoch:this.acousticHistoryEpoch,inputGeneration:this.inputGeneration,extraMidiNumbers:new Set()});
+        if (this.acousticTargets.size > 512) this.acousticTargets.delete(this.acousticTargets.keys().next().value!);
+      }
+      // Report simultaneous extra pitches before a target becomes complete.
+      for (const attack of attacks.sort((a,b)=>Number(score.expectedEvent?.midiNumbers.includes(a.midi))-Number(score.expectedEvent?.midiNumbers.includes(b.midi)))) {
+        const result = this.evaluator.handleAcousticAttack(attack,enabled);
+        if (result) {
+          if (result.type === "incorrect") this.acousticTargets.get(key)?.extraMidiNumbers.add(attack.midi);
+          this.applyEvaluationResult(result);
+        }
+      }
+    }
+  };
+
+  private handleHistoricalAcousticExtra(attack: AcousticAttack, binding: AcousticTargetBinding): void {
+    const score = this.dependencies.scoreSession.getSnapshot();
+    const expected = binding.target.expectedEvent;
+    const enabled = !this.paused && !this.completed && this.inputReady && this.inputKind === "microphone" &&
+      score.status === "ready" && !score.isPlaying && binding.target.runId === this.runId &&
+      binding.inputGeneration === this.inputGeneration && binding.historyEpoch === this.acousticHistoryEpoch &&
+      expected !== null && this.completedExpectedEventIds.has(expected.id) && !binding.extraMidiNumbers.has(attack.midi);
+    if (!enabled) {this.evaluator.handleAcousticAttack(attack,false);return;}
+    const event = this.evaluator.recordHistoricalAcousticExtra(attack,binding.target);
+    if (!event) return;
+    binding.extraMidiNumbers.add(attack.midi);
+    this.performanceEvents = [...this.performanceEvents,event];
+    this.incorrectAttempts++;this.extraNotes++;
+    const notice = Object.freeze({midiNumber:attack.midi,expectedEventId:event.expectedEventId});
+    this.historicalExtra = notice;
+    this.historicalIncorrectMidiNumbers.add(attack.midi);
+    this.historicalFeedbackTimers.get(attack.midi)?.();
+    const epoch = this.acousticHistoryEpoch;
+    const cancel: () => void = this.scheduler.schedule(() => {
+      if (epoch !== this.acousticHistoryEpoch || this.historicalFeedbackTimers.get(attack.midi) !== cancel) return;
+      this.historicalFeedbackTimers.delete(attack.midi);
+      this.historicalIncorrectMidiNumbers.delete(attack.midi);
+      if (this.historicalExtra === notice) this.historicalExtra = null;
+      this.publish();
+    },this.feedbackPolicy.incorrectFeedbackMs);
+    this.historicalFeedbackTimers.set(attack.midi,cancel);
+    this.publish();
+  }
+
+  private invalidateAcousticHistory(): void {
+    this.acousticHistoryEpoch++;
+    for (const cancel of this.historicalFeedbackTimers.values()) cancel();
+    this.historicalFeedbackTimers.clear();
+    this.historicalIncorrectMidiNumbers.clear();
+    this.historicalExtra = null;
+  }
+
+  private syncMidiSnapshot(): void {
+    const midiConnected = operationalMidi(this.dependencies.midiController.getSnapshot());
+    const input = this.dependencies.musicalInput?.getSnapshot();
+    const ready = input?.ready ?? midiConnected;
+    const kind = input?.kind ?? "midi";
+    const changedSource = input !== undefined && (kind !== this.inputKind || input.generation !== this.inputGeneration);
+    if (input && changedSource) {
+      if (this.inputGeneration !== -1) this.paused = true;
+      this.inputGeneration = input.generation;
+    }
+    if (ready === this.inputReady && midiConnected === this.midiConnected && !changedSource) return;
+    this.midiConnected = midiConnected; this.inputReady = ready; this.inputKind = kind;
     this.evaluator.clearPhysicalState();
-    if (!connected && this.lastResult?.type !== "correct") {
-      this.cancelTransientTimers();
-      this.clearVisualFeedback();
-      this.lastResult = null;
+    if (!ready || changedSource) this.invalidateAcousticHistory();
+    if ((!ready || changedSource) && this.lastResult?.type !== "correct") {
+      this.cancelTransientTimers(); this.clearVisualFeedback(); this.lastResult = null;
       this.evaluator.clearPartialProgress();
     }
+    if (!ready && kind === "microphone") this.paused = true;
     this.publish();
   }
 
@@ -481,6 +589,7 @@ export class PracticeController {
   }
 
   private beginRun(): void {
+    this.invalidateAcousticHistory();
     this.runId = `practice-${String(++this.runSequence)}`;
     this.correctAttempts = 0;
     this.incorrectAttempts = 0;
@@ -497,6 +606,7 @@ export class PracticeController {
   }
 
   private activateTarget(expectedEvent: ExpectedEvent | null, fingerprint: string): void {
+    if (!this.automaticallyAdvancing) this.invalidateAcousticHistory();
     this.cancelTransientTimers();
     this.clearVisualFeedback();
     this.lastResult = null;
@@ -589,7 +699,10 @@ export class PracticeController {
     this.cancelChordExpirationTimer();
     this.pendingChordExpiration = result;
     const revision = this.chordTimerRevision;
-    const delay = Math.max(0, result.windowExpiresAt - this.clock.now() + 1);
+    // Delivery grace does not change the 800ms captured-time chord window.
+    // Delayed acoustic voices still pass the evaluator's strict capture comparison.
+    const deliveryGraceMs = this.inputKind === "microphone" ? 1000 : 0;
+    const delay = Math.max(0, result.windowExpiresAt + deliveryGraceMs - this.clock.now() + 1);
     const { generation, fingerprint, expectedEventId } = result;
     this.cancelChordTimer = this.scheduler.schedule(() => {
       if (revision !== this.chordTimerRevision) return;
@@ -678,6 +791,7 @@ export class PracticeController {
         hand: scoreSnapshot.preferences.handFocus,
         range: scoreSnapshot.range,
         completedAt: Date.now(),
+        inputSource: this.performanceEvents.some(event=>event.inputSource === "microphone") ? this.performanceEvents.some(event=>event.inputSource !== "microphone") ? "mixed" : "microphone" : "midi",
         counters: this.currentCounters(),
       });
       if (firstCompletion) this.lastCompletedRun = run;
@@ -692,7 +806,9 @@ export class PracticeController {
       }
       return;
     }
-    this.dependencies.scoreSession.next();
+    this.automaticallyAdvancing = true;
+    try { this.dependencies.scoreSession.next(); }
+    finally { this.automaticallyAdvancing = false; }
   }
 
   private isCurrentTarget(
@@ -748,7 +864,7 @@ export class PracticeController {
       this.started &&
       !this.paused &&
       !this.completed &&
-      this.midiConnected &&
+      this.inputReady &&
       scoreSnapshot.status === "ready" &&
       !scoreSnapshot.isPlaying &&
       scoreSnapshot.expectedEvent !== null;
@@ -758,6 +874,8 @@ export class PracticeController {
       paused: this.paused,
       rendererReady: this.rendererReady,
       midiConnected: this.midiConnected,
+      inputKind: this.inputKind,
+      inputReady: this.inputReady,
       canEvaluate,
       completed: this.completed,
       repeating: this.repeating,
@@ -769,8 +887,9 @@ export class PracticeController {
         ...(scoreSnapshot.expectedEvent?.midiNumbers ?? EMPTY_NUMBERS),
       ]),
       lastResult: this.lastResult,
+      historicalExtra: this.historicalExtra,
       correctMidiNumbers: frozenSortedNumbers(this.correctMidiNumbers),
-      incorrectMidiNumbers: frozenSortedNumbers(this.incorrectMidiNumbers),
+      incorrectMidiNumbers: frozenSortedNumbers([...this.incorrectMidiNumbers,...this.historicalIncorrectMidiNumbers]),
       correctNoteIds: frozenStrings(this.correctNoteIds),
       hasIncorrectScoreFeedback: this.incorrectMidiNumbers.size > 0,
       performanceEvents: Object.freeze([...this.performanceEvents]),

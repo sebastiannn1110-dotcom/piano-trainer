@@ -39,3 +39,18 @@ next-env.d.ts
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm
+
+# Isolated production validation; keep the user's localhost build intact.
+/.next-live-validation
+
+# Retain the full visual matrix locally; publish representative screenshots.
+/docs/orientation-evidence/*.png
+!/docs/orientation-evidence/Partitura-1366x768-light-0.png
+!/docs/orientation-evidence/Partitura-1366x768-light-180.png
+!/docs/orientation-evidence/Clásica-1280x720-dark-0.png
+!/docs/orientation-evidence/Clásica-1280x720-dark-180.png
+!/docs/orientation-evidence/Perspectiva-820x1180-light-180.png
+!/docs/orientation-evidence/Manos separadas-390x844-light-0.png
+!/docs/orientation-evidence/Manos separadas-390x844-light-180.png
+!/docs/orientation-evidence/microphone-Partitura-1280x720-dark-180.png
+/docs/live-input-evidence/browser-last-run.json

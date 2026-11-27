@@ -75,7 +75,7 @@ function PianoKeyComponent({ descriptor, store, expectedLabel, expectedVisible =
     descriptor.pitchClass === "C" ||
     descriptor.midiNote === 21 ||
     descriptor.midiNote === 108;
-  const marker = stateMarker(
+  const marker = snapshot.detected && snapshot.feedback === "none" && !isExpected ? "≈" : stateMarker(
     snapshot.physical,
     snapshot.isSustained,
     isExpected,
@@ -98,6 +98,7 @@ function PianoKeyComponent({ descriptor, store, expectedLabel, expectedVisible =
       data-note-name={descriptor.noteName}
       data-key-kind={descriptor.kind}
       data-physical={snapshot.physical}
+      data-detected={String(snapshot.detected)}
       data-pressed={String(snapshot.isPressed)}
       data-sustained={String(snapshot.isSustained)}
       data-sounding={String(snapshot.isSounding)}
@@ -111,7 +112,7 @@ function PianoKeyComponent({ descriptor, store, expectedLabel, expectedVisible =
       <span className={styles.stateMarker}>{marker}</span>
       {snapshot.isSustained ? <span className={styles.pedalMarker} aria-hidden="true">S</span> : null}
       <span className={styles.noteLabel}>
-        {showRestingLabel || snapshot.physical !== "idle" || isExpected || snapshot.feedback !== "none"
+        {showRestingLabel || snapshot.detected || snapshot.physical !== "idle" || isExpected || snapshot.feedback !== "none"
           ? formatWrittenNote(expectedLabel ?? descriptor.noteName, preferences) : ""}
       </span>
     </span>

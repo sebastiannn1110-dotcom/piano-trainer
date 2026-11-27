@@ -18,7 +18,7 @@ function feedbackKind(snapshot: PracticeSnapshot): string {
   if (snapshot.completed) {
     return "completed";
   }
-  return snapshot.lastResult?.type ?? "idle";
+  return snapshot.historicalExtra ? "incorrect" : snapshot.lastResult?.type ?? "idle";
 }
 
 function feedbackText(snapshot: PracticeSnapshot, noteName: (midi: number) => string): string {
@@ -27,11 +27,12 @@ function feedbackText(snapshot: PracticeSnapshot, noteName: (midi: number) => st
     return "✓ Ejercicio completado.";
   }
   if (snapshot.paused) {
-    return "Evaluación pausada. El teclado físico sigue activo.";
+    return snapshot.inputKind === "microphone" ? "Evaluación pausada. Si el micrófono está activo, puedes seguir viendo notas detectadas." : "Evaluación pausada. El teclado físico sigue activo.";
   }
+  if (snapshot.historicalExtra) return `✕ Nota adicional detectada en el ataque anterior: ${noteName(snapshot.historicalExtra.midiNumber)}.`;
   const result = snapshot.lastResult;
   if (result?.type === "incorrect") {
-    return `✕ Tocaste ${noteName(result.midiNumber)} · se esperaba ${noteList(result.missingMidiNumbers)}.`;
+    return `✕ ${snapshot.inputKind === "microphone" ? "Nota detectada:" : "Tocaste"} ${noteName(result.midiNumber)} · se esperaba ${noteList(result.missingMidiNumbers)}.`;
   }
   if (result?.type === "partial") {
     return `${result.matchedMidiNumbers.map((note) => `${noteName(note)} ✓`).join(" · ")} · falta ${noteList(result.missingMidiNumbers)}.`;
@@ -39,7 +40,8 @@ function feedbackText(snapshot: PracticeSnapshot, noteName: (midi: number) => st
   if (result?.type === "correct") {
     return `✓ Correcta: ${noteList(result.matchedMidiNumbers)}.`;
   }
-  if (!snapshot.midiConnected) {
+  if (!snapshot.inputReady) {
+    if (snapshot.inputKind === "microphone") return "Activa y calibra el micrófono para comenzar.";
     return "Conecta y selecciona Digital Piano para comenzar la evaluación.";
   }
   if (snapshot.expectedMidiNumbers.length === 0) {
@@ -85,7 +87,7 @@ export function PracticeStatus({
     >
       <div className={styles.heading}>
         <div>
-          <p className="eyebrow">Evaluación por ataques MIDI</p>
+          <p className="eyebrow">{snapshot.inputKind === "microphone" ? "Evaluación por ataques acústicos estimados" : "Evaluación por ataques MIDI"}</p>
           <h2 id="practice-mode-title">Modo: Aprendizaje</h2>
         </div>
         <span className={styles.mode}>
@@ -105,7 +107,7 @@ export function PracticeStatus({
         aria-live="polite"
         aria-atomic="true"
       >
-        {compact && !snapshot.lastResult && !snapshot.completed && snapshot.expectedMidiNumbers.length ? `${snapshot.paused ? "En pausa · " : "Toca "}${snapshot.expectedMidiNumbers.map(noteName).join(" + ")}` : feedbackText(snapshot, noteName)}
+        {compact && !snapshot.historicalExtra && !snapshot.lastResult && !snapshot.completed && snapshot.expectedMidiNumbers.length ? `${snapshot.paused ? "En pausa · " : "Toca "}${snapshot.expectedMidiNumbers.map(noteName).join(" + ")}` : feedbackText(snapshot, noteName)}
       </p>
 
       <div className={styles.controls} hidden={compact}>
@@ -139,7 +141,7 @@ export function PracticeStatus({
           <dd>{String(counters.completedEvents)} / {String(counters.totalEvents)}</dd>
         </div>
         <div>
-          <dt>Precisión</dt>
+          <dt>{snapshot.performanceEvents.some(event=>event.inputSource === "microphone") ? "Precisión de ataques · incluye estimaciones acústicas" : "Precisión"}</dt>
           <dd data-testid="practice-accuracy">{percentage(counters.accuracy)}</dd>
         </div>
       </dl>

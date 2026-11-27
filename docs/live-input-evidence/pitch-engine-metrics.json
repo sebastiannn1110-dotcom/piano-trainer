@@ -1,0 +1,3843 @@
+{
+  "version": "1.0.0",
+  "date": "2026-11-27",
+  "environment": {
+    "runtime": "v20.19.0",
+    "platform": "linux",
+    "cpu": "11th Gen Intel(R) Core(TM) i3-1115G4 @ 3.00GHz"
+  },
+  "processingMeasurement": {
+    "wallProcessingMs": "Elapsed performance.now time around incremental processing, including scheduling and harness overhead",
+    "cpuProcessingMs": "process.cpuUsage delta: user + system microseconds converted to milliseconds, including process threads and harness overhead",
+    "processWallMedianMs": "Median elapsed wall time per process block, not CPU time",
+    "processWallP95Ms": "Nearest-rank p95 elapsed wall time per process block, not CPU time"
+  },
+  "method": "Incremental PCM injected into the exact production DSP. Latency ends at DSP frame delivery and excludes physical microphone/device/Worker/UI. Real mixtures are aligned sums of individually recorded piano notes, not recordings of a pianist playing chords.",
+  "range": [
+    48,
+    84
+  ],
+  "window": {
+    "at32000": 128,
+    "at32768": 125,
+    "at44100": 185.75963718820861,
+    "at48000": 170.66666666666666
+  },
+  "footprint": {
+    "engineFileBytes": 10948,
+    "typedArrayBytesAt48k": 294912,
+    "modelsBytes": 0
+  },
+  "summary": {
+    "synthetic": {
+      "cases": 60,
+      "expected": 98,
+      "correct": 98,
+      "wrong": 0,
+      "omitted": 0,
+      "precision": 1,
+      "recall": 1,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "latencyMedianMs": 161,
+      "latencyP95Ms": 172.971,
+      "maximumLatencyMs": 172.971,
+      "worstCaseLatencyP95Ms": 172.971
+    },
+    "realDevelopment": {
+      "cases": 24,
+      "expected": 24,
+      "correct": 24,
+      "wrong": 0,
+      "omitted": 0,
+      "precision": 1,
+      "recall": 1,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "latencyMedianMs": 185.828,
+      "latencyP95Ms": 332.857,
+      "maximumLatencyMs": 373.651,
+      "worstCaseLatencyP95Ms": 373.651
+    },
+    "realHeldOut": {
+      "cases": 8,
+      "expected": 8,
+      "correct": 8,
+      "wrong": 0,
+      "omitted": 0,
+      "precision": 1,
+      "recall": 1,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "latencyMedianMs": 184.422,
+      "latencyP95Ms": 201.565,
+      "maximumLatencyMs": 201.565,
+      "worstCaseLatencyP95Ms": 201.565
+    },
+    "realMixtures": {
+      "cases": 7,
+      "expected": 20,
+      "correct": 18,
+      "wrong": 3,
+      "omitted": 2,
+      "precision": 0.8571,
+      "recall": 0.9,
+      "duplicates": 0,
+      "octaveErrors": 1,
+      "late": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 235.964,
+      "maximumLatencyMs": 235.964,
+      "worstCaseLatencyP95Ms": 235.964,
+      "completeChords": 5,
+      "groups": {
+        "2": {
+          "cases": 1,
+          "expected": 2,
+          "correct": 2,
+          "wrong": 0,
+          "omitted": 0,
+          "precision": 1,
+          "recall": 1,
+          "duplicates": 0,
+          "octaveErrors": 0,
+          "late": 0,
+          "latencyMedianMs": 172.971,
+          "latencyP95Ms": 172.971,
+          "maximumLatencyMs": 172.971,
+          "worstCaseLatencyP95Ms": 172.971
+        },
+        "3": {
+          "cases": 6,
+          "expected": 18,
+          "correct": 16,
+          "wrong": 3,
+          "omitted": 2,
+          "precision": 0.8421,
+          "recall": 0.8889,
+          "duplicates": 0,
+          "octaveErrors": 1,
+          "late": 1,
+          "latencyMedianMs": 172.971,
+          "latencyP95Ms": 235.964,
+          "maximumLatencyMs": 235.964,
+          "worstCaseLatencyP95Ms": 235.964
+        }
+      }
+    },
+    "realSequences": {
+      "cases": 2,
+      "expected": 4,
+      "correct": 4,
+      "wrong": 0,
+      "omitted": 0,
+      "precision": 1,
+      "recall": 1,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 186.893,
+      "maximumLatencyMs": 186.893,
+      "worstCaseLatencyP95Ms": 186.893
+    },
+    "noise": {
+      "minutes": 2,
+      "falseAttacks": 0
+    },
+    "sustained": {
+      "cases": 1,
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "precision": 1,
+      "recall": 1,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "maximumLatencyMs": 152,
+      "worstCaseLatencyP95Ms": 152,
+      "wallProcessingMs": 5238.61,
+      "cpuProcessingMs": 4650.87,
+      "processWallP95Ms": 3.337
+    }
+  },
+  "synthetic": [
+    {
+      "name": "synthetic-32000-48",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110
+      ],
+      "wallProcessingMs": 322.09,
+      "cpuProcessingMs": 261.31,
+      "processWallMedianMs": 4.209,
+      "processWallP95Ms": 22.373,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 48,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32000-60",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110
+      ],
+      "wallProcessingMs": 112.47,
+      "cpuProcessingMs": 88.53,
+      "processWallMedianMs": 1.487,
+      "processWallP95Ms": 6.459,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32000-61",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110
+      ],
+      "wallProcessingMs": 76.8,
+      "cpuProcessingMs": 52.8,
+      "processWallMedianMs": 1.416,
+      "processWallP95Ms": 5.192,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 61,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32000-62",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110
+      ],
+      "wallProcessingMs": 86.42,
+      "cpuProcessingMs": 52.98,
+      "processWallMedianMs": 1.393,
+      "processWallP95Ms": 4.471,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 62,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32000-64",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110
+      ],
+      "wallProcessingMs": 81.97,
+      "cpuProcessingMs": 54.6,
+      "processWallMedianMs": 1.501,
+      "processWallP95Ms": 3.29,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32000-69",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110
+      ],
+      "wallProcessingMs": 168.02,
+      "cpuProcessingMs": 53.15,
+      "processWallMedianMs": 1.406,
+      "processWallP95Ms": 10.683,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 69,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32000-72",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110
+      ],
+      "wallProcessingMs": 101.66,
+      "cpuProcessingMs": 54.19,
+      "processWallMedianMs": 1.413,
+      "processWallP95Ms": 6.754,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32000-79",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110
+      ],
+      "wallProcessingMs": 46.8,
+      "cpuProcessingMs": 43.52,
+      "processWallMedianMs": 0.873,
+      "processWallP95Ms": 1.7,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 79,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32000-84",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110
+      ],
+      "wallProcessingMs": 57.82,
+      "cpuProcessingMs": 53.57,
+      "processWallMedianMs": 1.292,
+      "processWallP95Ms": 2.063,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 84,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32000-60-64",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110,
+        110
+      ],
+      "wallProcessingMs": 88.02,
+      "cpuProcessingMs": 122.84,
+      "processWallMedianMs": 1.816,
+      "processWallP95Ms": 2.646,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        },
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32000-60-67",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110,
+        110
+      ],
+      "wallProcessingMs": 55.01,
+      "cpuProcessingMs": 54.55,
+      "processWallMedianMs": 1.222,
+      "processWallP95Ms": 1.789,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32000-60-64-67",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110,
+        110,
+        110
+      ],
+      "wallProcessingMs": 103.53,
+      "cpuProcessingMs": 65.23,
+      "processWallMedianMs": 1.432,
+      "processWallP95Ms": 5.849,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        },
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32000-64-67-72",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110,
+        110,
+        110
+      ],
+      "wallProcessingMs": 72.73,
+      "cpuProcessingMs": 66.12,
+      "processWallMedianMs": 1.735,
+      "processWallP95Ms": 2.639,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        },
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32000-67-72-76",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 110,
+      "latencyP95Ms": 110,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        110,
+        110,
+        110
+      ],
+      "wallProcessingMs": 85.25,
+      "cpuProcessingMs": 103.92,
+      "processWallMedianMs": 1.774,
+      "processWallP95Ms": 5.204,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        },
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        },
+        {
+          "midi": 76,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.21
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-48",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949
+      ],
+      "wallProcessingMs": 117.75,
+      "cpuProcessingMs": 97.96,
+      "processWallMedianMs": 2.167,
+      "processWallP95Ms": 4.685,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 48,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-60",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949
+      ],
+      "wallProcessingMs": 73.63,
+      "cpuProcessingMs": 69.98,
+      "processWallMedianMs": 1.446,
+      "processWallP95Ms": 3.029,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-61",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949
+      ],
+      "wallProcessingMs": 92.37,
+      "cpuProcessingMs": 88.45,
+      "processWallMedianMs": 1.553,
+      "processWallP95Ms": 3.029,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 61,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-62",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949
+      ],
+      "wallProcessingMs": 93.43,
+      "cpuProcessingMs": 90.55,
+      "processWallMedianMs": 1.632,
+      "processWallP95Ms": 3.007,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 62,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-64",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949
+      ],
+      "wallProcessingMs": 73.47,
+      "cpuProcessingMs": 73.49,
+      "processWallMedianMs": 1.53,
+      "processWallP95Ms": 2.774,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-69",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949
+      ],
+      "wallProcessingMs": 82.29,
+      "cpuProcessingMs": 82.37,
+      "processWallMedianMs": 1.408,
+      "processWallP95Ms": 2.848,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 69,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-72",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949
+      ],
+      "wallProcessingMs": 106.98,
+      "cpuProcessingMs": 96.09,
+      "processWallMedianMs": 1.703,
+      "processWallP95Ms": 3.888,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-79",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949
+      ],
+      "wallProcessingMs": 108.94,
+      "cpuProcessingMs": 94.81,
+      "processWallMedianMs": 1.831,
+      "processWallP95Ms": 5.24,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 79,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-84",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949
+      ],
+      "wallProcessingMs": 85.25,
+      "cpuProcessingMs": 84.33,
+      "processWallMedianMs": 1.586,
+      "processWallP95Ms": 2.882,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 84,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-60-64",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949,
+        172.949
+      ],
+      "wallProcessingMs": 91.25,
+      "cpuProcessingMs": 91.41,
+      "processWallMedianMs": 1.743,
+      "processWallP95Ms": 3.355,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        },
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-60-67",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949,
+        172.949
+      ],
+      "wallProcessingMs": 117.04,
+      "cpuProcessingMs": 105.95,
+      "processWallMedianMs": 1.949,
+      "processWallP95Ms": 4.479,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-60-64-67",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949,
+        172.949,
+        172.949
+      ],
+      "wallProcessingMs": 111.18,
+      "cpuProcessingMs": 108.01,
+      "processWallMedianMs": 1.898,
+      "processWallP95Ms": 3.64,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        },
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-64-67-72",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949,
+        172.949,
+        172.949
+      ],
+      "wallProcessingMs": 124.92,
+      "cpuProcessingMs": 108.78,
+      "processWallMedianMs": 2.605,
+      "processWallP95Ms": 4.086,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        },
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-32768-67-72-76",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.949,
+      "latencyP95Ms": 172.949,
+      "timestampErrorMedianMs": -16.016,
+      "latenciesMs": [
+        172.949,
+        172.949,
+        172.949
+      ],
+      "wallProcessingMs": 165.21,
+      "cpuProcessingMs": 105.1,
+      "processWallMedianMs": 2.25,
+      "processWallP95Ms": 10.299,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        },
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        },
+        {
+          "midi": 76,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.2729
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-48",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971
+      ],
+      "wallProcessingMs": 106.68,
+      "cpuProcessingMs": 81.69,
+      "processWallMedianMs": 1.324,
+      "processWallP95Ms": 3.545,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 48,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-60",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971
+      ],
+      "wallProcessingMs": 106.1,
+      "cpuProcessingMs": 99.16,
+      "processWallMedianMs": 1.464,
+      "processWallP95Ms": 3.019,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-61",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971
+      ],
+      "wallProcessingMs": 125.45,
+      "cpuProcessingMs": 99.99,
+      "processWallMedianMs": 1.65,
+      "processWallP95Ms": 3.91,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 61,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-62",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971
+      ],
+      "wallProcessingMs": 86.96,
+      "cpuProcessingMs": 86.83,
+      "processWallMedianMs": 1.326,
+      "processWallP95Ms": 2.71,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 62,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-64",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971
+      ],
+      "wallProcessingMs": 110.13,
+      "cpuProcessingMs": 87.21,
+      "processWallMedianMs": 1.361,
+      "processWallP95Ms": 4.68,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-69",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971
+      ],
+      "wallProcessingMs": 104.12,
+      "cpuProcessingMs": 90.8,
+      "processWallMedianMs": 1.363,
+      "processWallP95Ms": 3.28,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 69,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-72",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971
+      ],
+      "wallProcessingMs": 119.67,
+      "cpuProcessingMs": 95.21,
+      "processWallMedianMs": 1.412,
+      "processWallP95Ms": 4.311,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-79",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971
+      ],
+      "wallProcessingMs": 96.59,
+      "cpuProcessingMs": 96.03,
+      "processWallMedianMs": 1.382,
+      "processWallP95Ms": 2.773,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 79,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-84",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971
+      ],
+      "wallProcessingMs": 87.28,
+      "cpuProcessingMs": 79.48,
+      "processWallMedianMs": 1.262,
+      "processWallP95Ms": 3.015,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 84,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-60-64",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        172.971
+      ],
+      "wallProcessingMs": 109.39,
+      "cpuProcessingMs": 146.42,
+      "processWallMedianMs": 1.501,
+      "processWallP95Ms": 3.098,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-60-67",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        172.971
+      ],
+      "wallProcessingMs": 142.26,
+      "cpuProcessingMs": 107.61,
+      "processWallMedianMs": 1.732,
+      "processWallP95Ms": 5.096,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-60-64-67",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        172.971,
+        172.971
+      ],
+      "wallProcessingMs": 100.59,
+      "cpuProcessingMs": 101.69,
+      "processWallMedianMs": 1.558,
+      "processWallP95Ms": 3.09,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-64-67-72",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        172.971,
+        172.971
+      ],
+      "wallProcessingMs": 84.75,
+      "cpuProcessingMs": 82.77,
+      "processWallMedianMs": 1.134,
+      "processWallP95Ms": 2.233,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-44100-67-72-76",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        172.971,
+        172.971
+      ],
+      "wallProcessingMs": 147.93,
+      "cpuProcessingMs": 103.55,
+      "processWallMedianMs": 1.688,
+      "processWallP95Ms": 5.715,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 76,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-48",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152
+      ],
+      "wallProcessingMs": 106.87,
+      "cpuProcessingMs": 93.57,
+      "processWallMedianMs": 1.389,
+      "processWallP95Ms": 3.214,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 48,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-60",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152
+      ],
+      "wallProcessingMs": 94.84,
+      "cpuProcessingMs": 87.57,
+      "processWallMedianMs": 1.404,
+      "processWallP95Ms": 2.542,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-61",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152
+      ],
+      "wallProcessingMs": 126.49,
+      "cpuProcessingMs": 97.91,
+      "processWallMedianMs": 1.47,
+      "processWallP95Ms": 4.024,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 61,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-62",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152
+      ],
+      "wallProcessingMs": 76.62,
+      "cpuProcessingMs": 74.21,
+      "processWallMedianMs": 0.979,
+      "processWallP95Ms": 1.655,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 62,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-64",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152
+      ],
+      "wallProcessingMs": 96.26,
+      "cpuProcessingMs": 93.56,
+      "processWallMedianMs": 1.381,
+      "processWallP95Ms": 1.961,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-69",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152
+      ],
+      "wallProcessingMs": 136.42,
+      "cpuProcessingMs": 94.57,
+      "processWallMedianMs": 1.433,
+      "processWallP95Ms": 7.398,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 69,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-72",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152
+      ],
+      "wallProcessingMs": 146.15,
+      "cpuProcessingMs": 100.08,
+      "processWallMedianMs": 1.566,
+      "processWallP95Ms": 4.268,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-79",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152
+      ],
+      "wallProcessingMs": 163.1,
+      "cpuProcessingMs": 94.74,
+      "processWallMedianMs": 1.408,
+      "processWallP95Ms": 7.321,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 79,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-84",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152
+      ],
+      "wallProcessingMs": 217.57,
+      "cpuProcessingMs": 94.45,
+      "processWallMedianMs": 1.408,
+      "processWallP95Ms": 11.39,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 84,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-60-64",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152,
+        152
+      ],
+      "wallProcessingMs": 110.2,
+      "cpuProcessingMs": 104.7,
+      "processWallMedianMs": 1.583,
+      "processWallP95Ms": 2.113,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        },
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-60-67",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152,
+        152
+      ],
+      "wallProcessingMs": 97.12,
+      "cpuProcessingMs": 93.99,
+      "processWallMedianMs": 1.416,
+      "processWallP95Ms": 1.814,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-60-64-67",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152,
+        152,
+        152
+      ],
+      "wallProcessingMs": 121.02,
+      "cpuProcessingMs": 102.24,
+      "processWallMedianMs": 1.592,
+      "processWallP95Ms": 3.521,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        },
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-64-67-72",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152,
+        152,
+        152
+      ],
+      "wallProcessingMs": 112.23,
+      "cpuProcessingMs": 105.16,
+      "processWallMedianMs": 1.61,
+      "processWallP95Ms": 2.534,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        },
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "synthetic-48000-67-72-76",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 152,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152,
+        152,
+        152
+      ],
+      "wallProcessingMs": 110.14,
+      "cpuProcessingMs": 102.88,
+      "processWallMedianMs": 1.545,
+      "processWallP95Ms": 2.576,
+      "durationSeconds": 1.5,
+      "attacks": [
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        },
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        },
+        {
+          "midi": 76,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        }
+      ]
+    },
+    {
+      "name": "repeated",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 161,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152,
+        161
+      ],
+      "wallProcessingMs": 129.48,
+      "cpuProcessingMs": 123.63,
+      "processWallMedianMs": 1.381,
+      "processWallP95Ms": 1.825,
+      "durationSeconds": 2,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        },
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-2",
+          "estimatedOnset": 0.693,
+          "delivery": 0.861
+        }
+      ]
+    },
+    {
+      "name": "change",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 161,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152,
+        161
+      ],
+      "wallProcessingMs": 150.58,
+      "cpuProcessingMs": 130.3,
+      "processWallMedianMs": 1.421,
+      "processWallP95Ms": 3.363,
+      "durationSeconds": 2,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        },
+        {
+          "midi": 62,
+          "onsetGroupId": "onset-2",
+          "estimatedOnset": 0.693,
+          "delivery": 0.861
+        }
+      ]
+    },
+    {
+      "name": "octave-change",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 152,
+      "latencyP95Ms": 161,
+      "timestampErrorMedianMs": -16,
+      "latenciesMs": [
+        152,
+        161
+      ],
+      "wallProcessingMs": 113.5,
+      "cpuProcessingMs": 111.76,
+      "processWallMedianMs": 1.279,
+      "processWallP95Ms": 1.701,
+      "durationSeconds": 2,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        },
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-2",
+          "estimatedOnset": 0.693,
+          "delivery": 0.861
+        }
+      ]
+    },
+    {
+      "name": "extra-note",
+      "expected": 4,
+      "correct": 4,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 161,
+      "latencyP95Ms": 161,
+      "timestampErrorMedianMs": -7,
+      "latenciesMs": [
+        152,
+        161,
+        161,
+        161
+      ],
+      "wallProcessingMs": 191.68,
+      "cpuProcessingMs": 141.03,
+      "processWallMedianMs": 1.675,
+      "processWallP95Ms": 5.273,
+      "durationSeconds": 2,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.252
+        },
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-2",
+          "estimatedOnset": 0.693,
+          "delivery": 0.861
+        },
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-2",
+          "estimatedOnset": 0.693,
+          "delivery": 0.861
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-2",
+          "estimatedOnset": 0.693,
+          "delivery": 0.861
+        }
+      ]
+    }
+  ],
+  "real": [
+    {
+      "name": "iowa-mf-C3.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 178.662,
+      "latencyP95Ms": 178.662,
+      "timestampErrorMedianMs": -10.317,
+      "latenciesMs": [
+        178.662
+      ],
+      "wallProcessingMs": 270.95,
+      "cpuProcessingMs": 305.92,
+      "processWallMedianMs": 1.562,
+      "processWallP95Ms": 5.461,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 48,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.5459,
+          "delivery": 0.7349
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-mf-C4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 184.172,
+      "latencyP95Ms": 184.172,
+      "timestampErrorMedianMs": -4.807,
+      "latenciesMs": [
+        184.172
+      ],
+      "wallProcessingMs": 259.22,
+      "cpuProcessingMs": 187.41,
+      "processWallMedianMs": 1.512,
+      "processWallP95Ms": 5.27,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.336,
+          "delivery": 0.5249
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-mf-E4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 187.279,
+      "latencyP95Ms": 187.279,
+      "timestampErrorMedianMs": -1.701,
+      "latenciesMs": [
+        187.279
+      ],
+      "wallProcessingMs": 240.11,
+      "cpuProcessingMs": 149.86,
+      "processWallMedianMs": 1.519,
+      "processWallP95Ms": 5.945,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.294,
+          "delivery": 0.4829
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-mf-G4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 185.125,
+      "latencyP95Ms": 185.125,
+      "timestampErrorMedianMs": -3.855,
+      "latenciesMs": [
+        185.125
+      ],
+      "wallProcessingMs": 234.52,
+      "cpuProcessingMs": 190.49,
+      "processWallMedianMs": 1.52,
+      "processWallP95Ms": 3.555,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.357,
+          "delivery": 0.5459
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-mf-C5.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 182.971,
+      "latencyP95Ms": 182.971,
+      "timestampErrorMedianMs": -6.009,
+      "latenciesMs": [
+        182.971
+      ],
+      "wallProcessingMs": 189.97,
+      "cpuProcessingMs": 180.63,
+      "processWallMedianMs": 1.433,
+      "processWallP95Ms": 2.875,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.42,
+          "delivery": 0.6089
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-mf-E5.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.948,
+      "latencyP95Ms": 172.948,
+      "timestampErrorMedianMs": -16.032,
+      "latenciesMs": [
+        172.948
+      ],
+      "wallProcessingMs": 323.19,
+      "cpuProcessingMs": 171.99,
+      "processWallMedianMs": 1.444,
+      "processWallP95Ms": 7.891,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 76,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.42,
+          "delivery": 0.6089
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-pp-D4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 217.596,
+      "latencyP95Ms": 217.596,
+      "timestampErrorMedianMs": 7.619,
+      "latenciesMs": [
+        217.596
+      ],
+      "wallProcessingMs": 84.41,
+      "cpuProcessingMs": 52.61,
+      "processWallMedianMs": 0.074,
+      "processWallP95Ms": 3.674,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 62,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.168,
+          "delivery": 0.378
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-pp-F4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 184.172,
+      "latencyP95Ms": 184.172,
+      "timestampErrorMedianMs": -4.807,
+      "latenciesMs": [
+        184.172
+      ],
+      "wallProcessingMs": 103.45,
+      "cpuProcessingMs": 71.31,
+      "processWallMedianMs": 0.075,
+      "processWallP95Ms": 3.564,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 65,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.336,
+          "delivery": 0.5249
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-pp-A4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 373.651,
+      "latencyP95Ms": 373.651,
+      "timestampErrorMedianMs": 163.673,
+      "latenciesMs": [
+        373.651
+      ],
+      "wallProcessingMs": 37.61,
+      "cpuProcessingMs": 33.02,
+      "processWallMedianMs": 0.071,
+      "processWallP95Ms": 1.652,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 69,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.294,
+          "delivery": 0.5039
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-pp-Db4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 185.828,
+      "latencyP95Ms": 185.828,
+      "timestampErrorMedianMs": -3.152,
+      "latenciesMs": [
+        185.828
+      ],
+      "wallProcessingMs": 108.32,
+      "cpuProcessingMs": 90.28,
+      "processWallMedianMs": 0.073,
+      "processWallP95Ms": 2.806,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 61,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.4829,
+          "delivery": 0.6719
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-pp-C5.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 194.898,
+      "latencyP95Ms": 194.898,
+      "timestampErrorMedianMs": 5.918,
+      "latenciesMs": [
+        194.898
+      ],
+      "wallProcessingMs": 68.76,
+      "cpuProcessingMs": 65.2,
+      "processWallMedianMs": 0.048,
+      "processWallP95Ms": 1.735,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.462,
+          "delivery": 0.6509
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-pp-G5.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 185.374,
+      "latencyP95Ms": 185.374,
+      "timestampErrorMedianMs": -3.605,
+      "latenciesMs": [
+        185.374
+      ],
+      "wallProcessingMs": 44.87,
+      "cpuProcessingMs": 38.59,
+      "processWallMedianMs": 0.064,
+      "processWallP95Ms": 1.86,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 79,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.252,
+          "delivery": 0.441
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-ff-C4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 188.685,
+      "latencyP95Ms": 188.685,
+      "timestampErrorMedianMs": -0.295,
+      "latenciesMs": [
+        188.685
+      ],
+      "wallProcessingMs": 206.11,
+      "cpuProcessingMs": 166.96,
+      "processWallMedianMs": 1.433,
+      "processWallP95Ms": 3.804,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-2",
+          "estimatedOnset": 0.5459,
+          "delivery": 0.7349
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-ff-E4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 185.329,
+      "latencyP95Ms": 185.329,
+      "timestampErrorMedianMs": -3.651,
+      "latenciesMs": [
+        185.329
+      ],
+      "wallProcessingMs": 189.5,
+      "cpuProcessingMs": 175.59,
+      "processWallMedianMs": 1.418,
+      "processWallP95Ms": 3.076,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.6929,
+          "delivery": 0.8819
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-ff-G4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 174.354,
+      "latencyP95Ms": 174.354,
+      "timestampErrorMedianMs": -14.626,
+      "latenciesMs": [
+        174.354
+      ],
+      "wallProcessingMs": 177.05,
+      "cpuProcessingMs": 180.09,
+      "processWallMedianMs": 1.287,
+      "processWallP95Ms": 2.762,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-2",
+          "estimatedOnset": 0.6719,
+          "delivery": 0.8609
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-pp-C6.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 332.857,
+      "latencyP95Ms": 332.857,
+      "timestampErrorMedianMs": 122.88,
+      "latenciesMs": [
+        332.857
+      ],
+      "wallProcessingMs": 59.84,
+      "cpuProcessingMs": 88.94,
+      "processWallMedianMs": 0.061,
+      "processWallP95Ms": 2.321,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 84,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.168,
+          "delivery": 0.378
+        }
+      ],
+      "split": "development",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-mf-Db4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 187.732,
+      "latencyP95Ms": 187.732,
+      "timestampErrorMedianMs": -1.247,
+      "latenciesMs": [
+        187.732
+      ],
+      "wallProcessingMs": 146.09,
+      "cpuProcessingMs": 121.45,
+      "processWallMedianMs": 0.939,
+      "processWallP95Ms": 3.132,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 61,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.5249,
+          "delivery": 0.7139
+        }
+      ],
+      "split": "diagnostic-refinement",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-mf-Eb4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 253.379,
+      "latencyP95Ms": 253.379,
+      "timestampErrorMedianMs": 169.388,
+      "latenciesMs": [
+        253.379
+      ],
+      "wallProcessingMs": 152.07,
+      "cpuProcessingMs": 128.78,
+      "processWallMedianMs": 1.315,
+      "processWallP95Ms": 3.066,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 63,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.42,
+          "delivery": 0.5039
+        }
+      ],
+      "split": "diagnostic-refinement",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-mf-Gb4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 188.934,
+      "latencyP95Ms": 188.934,
+      "timestampErrorMedianMs": -0.045,
+      "latenciesMs": [
+        188.934
+      ],
+      "wallProcessingMs": 184.57,
+      "cpuProcessingMs": 172.88,
+      "processWallMedianMs": 1.411,
+      "processWallP95Ms": 2.878,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 66,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.441,
+          "delivery": 0.6299
+        }
+      ],
+      "split": "diagnostic-refinement",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-mf-Bb4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 169.388,
+      "latencyP95Ms": 169.388,
+      "timestampErrorMedianMs": -19.592,
+      "latenciesMs": [
+        169.388
+      ],
+      "wallProcessingMs": 197.98,
+      "cpuProcessingMs": 165.01,
+      "processWallMedianMs": 1.389,
+      "processWallP95Ms": 3.637,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 70,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.231,
+          "delivery": 0.42
+        }
+      ],
+      "split": "diagnostic-refinement",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-pp-D5.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 313.515,
+      "latencyP95Ms": 313.515,
+      "timestampErrorMedianMs": 103.537,
+      "latenciesMs": [
+        313.515
+      ],
+      "wallProcessingMs": 35.51,
+      "cpuProcessingMs": 34.66,
+      "processWallMedianMs": 0.072,
+      "processWallP95Ms": 1.64,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 74,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.294,
+          "delivery": 0.5039
+        }
+      ],
+      "split": "diagnostic-refinement",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-pp-F5.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 192.54,
+      "latencyP95Ms": 192.54,
+      "timestampErrorMedianMs": 3.56,
+      "latenciesMs": [
+        192.54
+      ],
+      "wallProcessingMs": 53.58,
+      "cpuProcessingMs": 50.67,
+      "processWallMedianMs": 0.066,
+      "processWallP95Ms": 1.528,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 77,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.189,
+          "delivery": 0.378
+        }
+      ],
+      "split": "diagnostic-refinement",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-pp-A5.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 191.587,
+      "latencyP95Ms": 191.587,
+      "timestampErrorMedianMs": 2.608,
+      "latenciesMs": [
+        191.587
+      ],
+      "wallProcessingMs": 63.7,
+      "cpuProcessingMs": 58.7,
+      "processWallMedianMs": 0.068,
+      "processWallP95Ms": 1.79,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 81,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.168,
+          "delivery": 0.357
+        }
+      ],
+      "split": "diagnostic-refinement",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-ff-A3.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 183.175,
+      "latencyP95Ms": 183.175,
+      "timestampErrorMedianMs": -5.805,
+      "latenciesMs": [
+        183.175
+      ],
+      "wallProcessingMs": 244.85,
+      "cpuProcessingMs": 224.81,
+      "processWallMedianMs": 1.446,
+      "processWallP95Ms": 4.748,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 57,
+          "onsetGroupId": "onset-2",
+          "estimatedOnset": 0.7559,
+          "delivery": 0.9449
+        }
+      ],
+      "split": "diagnostic-refinement",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-mf-D4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 182.018,
+      "latencyP95Ms": 182.018,
+      "timestampErrorMedianMs": -6.961,
+      "latenciesMs": [
+        182.018
+      ],
+      "wallProcessingMs": 168.04,
+      "cpuProcessingMs": 147.97,
+      "processWallMedianMs": 1.398,
+      "processWallP95Ms": 2.851,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 62,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.399,
+          "delivery": 0.5879
+        }
+      ],
+      "split": "held-out-evaluation",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-mf-F4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 173.9,
+      "latencyP95Ms": 173.9,
+      "timestampErrorMedianMs": -15.079,
+      "latenciesMs": [
+        173.9
+      ],
+      "wallProcessingMs": 221.62,
+      "cpuProcessingMs": 108.37,
+      "processWallMedianMs": 0.867,
+      "processWallP95Ms": 7.682,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 65,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.441,
+          "delivery": 0.6299
+        }
+      ],
+      "split": "held-out-evaluation",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-mf-A4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 184.422,
+      "latencyP95Ms": 184.422,
+      "timestampErrorMedianMs": -4.558,
+      "latenciesMs": [
+        184.422
+      ],
+      "wallProcessingMs": 303.16,
+      "cpuProcessingMs": 193.95,
+      "processWallMedianMs": 1.601,
+      "processWallP95Ms": 6.213,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 69,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.231,
+          "delivery": 0.42
+        }
+      ],
+      "split": "held-out-evaluation",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-pp-E4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 201.565,
+      "latencyP95Ms": 201.565,
+      "timestampErrorMedianMs": 12.585,
+      "latenciesMs": [
+        201.565
+      ],
+      "wallProcessingMs": 90.25,
+      "cpuProcessingMs": 61.54,
+      "processWallMedianMs": 0.071,
+      "processWallP95Ms": 4.472,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.6089,
+          "delivery": 0.7979
+        }
+      ],
+      "split": "held-out-evaluation",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-pp-G4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 184.422,
+      "latencyP95Ms": 184.422,
+      "timestampErrorMedianMs": -4.558,
+      "latenciesMs": [
+        184.422
+      ],
+      "wallProcessingMs": 150.25,
+      "cpuProcessingMs": 72.93,
+      "processWallMedianMs": 0.07,
+      "processWallP95Ms": 7.238,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.231,
+          "delivery": 0.42
+        }
+      ],
+      "split": "held-out-evaluation",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-pp-B4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 190.385,
+      "latencyP95Ms": 190.385,
+      "timestampErrorMedianMs": 1.406,
+      "latenciesMs": [
+        190.385
+      ],
+      "wallProcessingMs": 139.44,
+      "cpuProcessingMs": 109.01,
+      "processWallMedianMs": 0.101,
+      "processWallP95Ms": 4.287,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 71,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.252,
+          "delivery": 0.441
+        }
+      ],
+      "split": "held-out-evaluation",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-ff-D4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 186.281,
+      "latencyP95Ms": 186.281,
+      "timestampErrorMedianMs": -2.698,
+      "latenciesMs": [
+        186.281
+      ],
+      "wallProcessingMs": 312.13,
+      "cpuProcessingMs": 199.47,
+      "processWallMedianMs": 1.521,
+      "processWallP95Ms": 6.779,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 62,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.7139,
+          "delivery": 0.9029
+        }
+      ],
+      "split": "held-out-evaluation",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    },
+    {
+      "name": "iowa-ff-F4.wav",
+      "expected": 1,
+      "correct": 1,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 181.519,
+      "latencyP95Ms": 181.519,
+      "timestampErrorMedianMs": -7.46,
+      "latenciesMs": [
+        181.519
+      ],
+      "wallProcessingMs": 224.79,
+      "cpuProcessingMs": 186.07,
+      "processWallMedianMs": 1.447,
+      "processWallP95Ms": 4.945,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 65,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.6089,
+          "delivery": 0.7979
+        }
+      ],
+      "split": "held-out-evaluation",
+      "annotatedOnsetMethod": "5ms RMS crossing 12% of sample peak RMS, minimum .0005; approximate acoustic onset, not physical key time"
+    }
+  ],
+  "mixtures": [
+    {
+      "name": "real-recording-mixture-60-64",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        172.971
+      ],
+      "wallProcessingMs": 201.18,
+      "cpuProcessingMs": 186.54,
+      "processWallMedianMs": 1.621,
+      "processWallP95Ms": 3.341,
+      "durationSeconds": 2.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "real-recording-mixture-60-64-67",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        172.971,
+        172.971
+      ],
+      "wallProcessingMs": 272.44,
+      "cpuProcessingMs": 204.61,
+      "processWallMedianMs": 1.849,
+      "processWallP95Ms": 4.991,
+      "durationSeconds": 2.5,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "real-recording-mixture-64-67-72",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        172.971,
+        172.971
+      ],
+      "wallProcessingMs": 239.87,
+      "cpuProcessingMs": 191.49,
+      "processWallMedianMs": 1.656,
+      "processWallP95Ms": 4.83,
+      "durationSeconds": 2.5,
+      "attacks": [
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "real-recording-mixture-67-72-76",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        172.971,
+        172.971
+      ],
+      "wallProcessingMs": 264.97,
+      "cpuProcessingMs": 183.69,
+      "processWallMedianMs": 1.677,
+      "processWallP95Ms": 4.87,
+      "durationSeconds": 2.5,
+      "attacks": [
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 72,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 76,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ]
+    },
+    {
+      "name": "held-out-recording-mixture-74-77-81",
+      "expected": 3,
+      "correct": 2,
+      "wrong": 3,
+      "omitted": 1,
+      "duplicates": 0,
+      "octaveErrors": 1,
+      "late": 1,
+      "precision": 0.4,
+      "recall": 0.6666666666666666,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 235.964,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        235.964
+      ],
+      "wallProcessingMs": 459.54,
+      "cpuProcessingMs": 205.18,
+      "processWallMedianMs": 2.899,
+      "processWallP95Ms": 10.932,
+      "durationSeconds": 2.5,
+      "attacks": [
+        {
+          "midi": 77,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 74,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.252,
+          "delivery": 0.336
+        },
+        {
+          "midi": 81,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.6719,
+          "delivery": 0.7559
+        },
+        {
+          "midi": 62,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 1.9108,
+          "delivery": 2.0368
+        },
+        {
+          "midi": 53,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 1.9948,
+          "delivery": 2.0788
+        }
+      ],
+      "split": "diagnostic-refinement"
+    },
+    {
+      "name": "held-out-mf-mixture-62-65-69",
+      "expected": 3,
+      "correct": 3,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        172.971,
+        172.971
+      ],
+      "wallProcessingMs": 272.31,
+      "cpuProcessingMs": 197.78,
+      "processWallMedianMs": 1.789,
+      "processWallP95Ms": 6.112,
+      "durationSeconds": 2.5,
+      "attacks": [
+        {
+          "midi": 62,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 65,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 69,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ],
+      "split": "held-out-evaluation"
+    },
+    {
+      "name": "held-out-pp-mixture-64-67-71",
+      "expected": 3,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 1,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 0.6666666666666666,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 172.971,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        172.971
+      ],
+      "wallProcessingMs": 546.32,
+      "cpuProcessingMs": 188.78,
+      "processWallMedianMs": 3.43,
+      "processWallP95Ms": 13.701,
+      "durationSeconds": 2.5,
+      "attacks": [
+        {
+          "midi": 64,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 67,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        }
+      ],
+      "split": "held-out-evaluation"
+    }
+  ],
+  "realSequences": [
+    {
+      "name": "real-repeat-C4",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 186.893,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        186.893
+      ],
+      "wallProcessingMs": 307.68,
+      "cpuProcessingMs": 205.96,
+      "processWallMedianMs": 1.65,
+      "processWallP95Ms": 5.999,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-2",
+          "estimatedOnset": 0.7979,
+          "delivery": 0.9869
+        }
+      ]
+    },
+    {
+      "name": "real-change-C4-D4",
+      "expected": 2,
+      "correct": 2,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": 1,
+      "recall": 1,
+      "latencyMedianMs": 172.971,
+      "latencyP95Ms": 186.893,
+      "timestampErrorMedianMs": -16.009,
+      "latenciesMs": [
+        172.971,
+        186.893
+      ],
+      "wallProcessingMs": 567.63,
+      "cpuProcessingMs": 214.18,
+      "processWallMedianMs": 1.795,
+      "processWallP95Ms": 16.036,
+      "durationSeconds": 3,
+      "attacks": [
+        {
+          "midi": 60,
+          "onsetGroupId": "onset-1",
+          "estimatedOnset": 0.084,
+          "delivery": 0.273
+        },
+        {
+          "midi": 62,
+          "onsetGroupId": "onset-2",
+          "estimatedOnset": 0.7979,
+          "delivery": 0.9869
+        }
+      ]
+    }
+  ],
+  "noiseCases": [
+    {
+      "name": "silence-60s",
+      "expected": 0,
+      "correct": 0,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": null,
+      "recall": null,
+      "latencyMedianMs": null,
+      "latencyP95Ms": null,
+      "timestampErrorMedianMs": null,
+      "latenciesMs": [],
+      "wallProcessingMs": 146.99,
+      "cpuProcessingMs": 149.63,
+      "processWallMedianMs": 0.049,
+      "processWallP95Ms": 0.053,
+      "durationSeconds": 60,
+      "attacks": []
+    },
+    {
+      "name": "calibrated-noise-60s",
+      "expected": 0,
+      "correct": 0,
+      "wrong": 0,
+      "omitted": 0,
+      "duplicates": 0,
+      "octaveErrors": 0,
+      "late": 0,
+      "precision": null,
+      "recall": null,
+      "latencyMedianMs": null,
+      "latencyP95Ms": null,
+      "timestampErrorMedianMs": null,
+      "latenciesMs": [],
+      "wallProcessingMs": 198.34,
+      "cpuProcessingMs": 171.28,
+      "processWallMedianMs": 0.062,
+      "processWallP95Ms": 0.088,
+      "durationSeconds": 60,
+      "attacks": []
+    }
+  ],
+  "sustained": {
+    "name": "sustained-triad-60s",
+    "expected": 3,
+    "correct": 3,
+    "wrong": 0,
+    "omitted": 0,
+    "duplicates": 0,
+    "octaveErrors": 0,
+    "late": 0,
+    "precision": 1,
+    "recall": 1,
+    "latencyMedianMs": 152,
+    "latencyP95Ms": 152,
+    "timestampErrorMedianMs": -16,
+    "latenciesMs": [
+      152,
+      152,
+      152
+    ],
+    "wallProcessingMs": 5238.61,
+    "cpuProcessingMs": 4650.87,
+    "processWallMedianMs": 1.703,
+    "processWallP95Ms": 3.337,
+    "durationSeconds": 60,
+    "attacks": [
+      {
+        "midi": 60,
+        "onsetGroupId": "onset-1",
+        "estimatedOnset": 0.084,
+        "delivery": 0.252
+      },
+      {
+        "midi": 64,
+        "onsetGroupId": "onset-1",
+        "estimatedOnset": 0.084,
+        "delivery": 0.252
+      },
+      {
+        "midi": 67,
+        "onsetGroupId": "onset-1",
+        "estimatedOnset": 0.084,
+        "delivery": 0.252
+      }
+    ]
+  }
+}

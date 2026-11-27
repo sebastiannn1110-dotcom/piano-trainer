@@ -43,7 +43,9 @@
     ".next-e2e-dev/types/**/*.ts",
     ".next-e2e-dev/dev/types/**/*.ts",
     ".next-audio-e2e/types/**/*.ts",
-    ".next-audio-e2e/dev/types/**/*.ts"
+    ".next-audio-e2e/dev/types/**/*.ts",
+    ".next-live-validation/types/**/*.ts",
+    ".next-live-validation/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

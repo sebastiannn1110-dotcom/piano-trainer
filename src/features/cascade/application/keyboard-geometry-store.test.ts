@@ -1,3 +1,4 @@
+import {inverseHalfTurnRect} from "@/core/orientation/orientation";
 import { describe, expect, it, vi } from "vitest";
 import { KeyboardGeometryStore, projectKeyboardGeometry } from "./keyboard-geometry-store";
 
@@ -56,4 +57,16 @@ describe("the keyboard and cascade share the same white/black geometry", () => {
     expect(notify).toHaveBeenCalledTimes(2);
     stopAgain();
   });
+});
+
+
+it("projects every real key identically from a 180-degree measurement",()=>{
+ const frame={left:0,top:0,right:1366,bottom:768,width:1366,height:768};
+ const bed={left:-350,top:600,right:1730,bottom:740,width:2080,height:140};
+ const measured=inverseHalfTurnRect(bed,frame);
+ const recovered=inverseHalfTurnRect(measured,frame);
+ const expected=projectKeyboardGeometry({...measurement,bedLeft:bed.left,bedWidth:bed.width,keysTop:bed.top});
+ const actual=projectKeyboardGeometry({...measurement,bedLeft:recovered.left,bedWidth:recovered.width,keysTop:recovered.top});
+ expect(actual).toEqual(expected);
+ expect(actual.keys.map(key=>key.midiNumber)).toEqual(Array.from({length:88},(_,i)=>21+i));
 });

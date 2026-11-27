@@ -1,5 +1,7 @@
 "use client";
 
+import { logicalPointerDelta, ORIENTATION_EVENT } from "@/core/orientation/orientation";
+
 import {
   useCallback,
   useEffect,
@@ -698,6 +700,22 @@ export function OsmdScoreView({
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, [compact]);
 
+  useEffect(() => {
+    let frame = 0;
+    const onRotation = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const viewport = viewportRef.current;
+        if (!viewport || viewport.dataset.scoreFollowing !== "true") return;
+        stopScoreViewportFollow(viewport);
+        const cursor = viewport.querySelector<HTMLElement>('[data-score-render-surface="active"] [data-practice-cursor]');
+        if (cursor) keepScoreCursorVisible(cursor, true, "instant");
+      });
+    };
+    window.addEventListener(ORIENTATION_EVENT, onRotation);
+    return () => { window.removeEventListener(ORIENTATION_EVENT, onRotation); cancelAnimationFrame(frame); };
+  }, []);
+
   const renderedScore = viewState.renderedScore ?? score;
   const renderedExpected =
     expectedEvent?.scoreId === renderedScore.id ? expectedEvent : null;
@@ -766,8 +784,8 @@ export function OsmdScoreView({
         onPointerMove={event => {
           const drag = pointerDrag.current;
           if (drag?.id !== event.pointerId) return;
-          event.currentTarget.scrollLeft = drag.left + drag.x - event.clientX;
-          if (notationView === "systems") event.currentTarget.scrollTop = drag.top + drag.y - event.clientY;
+          event.currentTarget.scrollLeft = drag.left + logicalPointerDelta(drag.x - event.clientX);
+          if (notationView === "systems") event.currentTarget.scrollTop = drag.top + logicalPointerDelta(drag.y - event.clientY);
         }}
         onPointerUp={event => {pointerDrag.current=null;if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);}}
         onPointerCancel={() => {pointerDrag.current=null;}}

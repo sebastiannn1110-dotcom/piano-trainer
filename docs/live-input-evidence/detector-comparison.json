@@ -1,0 +1,515 @@
+{
+  "method": "Stable-frame comparison: normalized autocorrelation returns at most one pitch; production harmonic DSP processes the preceding PCM incrementally. Elapsed wall-time columns cover different scopes; they are not a speed ranking. No microphones or mobile hardware measured.",
+  "singleNotes": {
+    "cases": 25,
+    "autocorrelationCorrect": 25,
+    "harmonicDspCorrect": 23
+  },
+  "chords": {
+    "cases": 4,
+    "notes": 11,
+    "autocorrelationCorrect": 0,
+    "harmonicDspCorrect": 11
+  },
+  "cases": [
+    {
+      "name": "synthetic-48",
+      "expected": [
+        48
+      ],
+      "mono": [
+        48
+      ],
+      "multi": [
+        48
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 7.732,
+      "multiStreamingWallMs": 156.701,
+      "streamedSeconds": 0.428
+    },
+    {
+      "name": "synthetic-60",
+      "expected": [
+        60
+      ],
+      "mono": [
+        60
+      ],
+      "multi": [
+        60
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 7.64,
+      "multiStreamingWallMs": 76.735,
+      "streamedSeconds": 0.4066666666666667
+    },
+    {
+      "name": "synthetic-61",
+      "expected": [
+        61
+      ],
+      "mono": [
+        61
+      ],
+      "multi": [
+        61
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 7.543,
+      "multiStreamingWallMs": 58.425,
+      "streamedSeconds": 0.428
+    },
+    {
+      "name": "synthetic-62",
+      "expected": [
+        62
+      ],
+      "mono": [
+        62
+      ],
+      "multi": [
+        62
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 9.587,
+      "multiStreamingWallMs": 23.307,
+      "streamedSeconds": 0.4066666666666667
+    },
+    {
+      "name": "synthetic-64",
+      "expected": [
+        64
+      ],
+      "mono": [
+        64
+      ],
+      "multi": [
+        64
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 7.938,
+      "multiStreamingWallMs": 24.524,
+      "streamedSeconds": 0.4066666666666667
+    },
+    {
+      "name": "synthetic-67",
+      "expected": [
+        67
+      ],
+      "mono": [
+        67
+      ],
+      "multi": [
+        67
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 8.016,
+      "multiStreamingWallMs": 26.208,
+      "streamedSeconds": 0.4066666666666667
+    },
+    {
+      "name": "synthetic-72",
+      "expected": [
+        72
+      ],
+      "mono": [
+        72
+      ],
+      "multi": [
+        72
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 8.504,
+      "multiStreamingWallMs": 24.019,
+      "streamedSeconds": 0.428
+    },
+    {
+      "name": "synthetic-79",
+      "expected": [
+        79
+      ],
+      "mono": [
+        79
+      ],
+      "multi": [
+        79
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 7.463,
+      "multiStreamingWallMs": 22.537,
+      "streamedSeconds": 0.4066666666666667
+    },
+    {
+      "name": "synthetic-84",
+      "expected": [
+        84
+      ],
+      "mono": [
+        84
+      ],
+      "multi": [
+        84
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 7.595,
+      "multiStreamingWallMs": 23.146,
+      "streamedSeconds": 0.4066666666666667
+    },
+    {
+      "name": "synthetic-60-64",
+      "expected": [
+        60,
+        64
+      ],
+      "mono": [
+        63
+      ],
+      "multi": [
+        60,
+        64
+      ],
+      "monoCorrect": 0,
+      "multiCorrect": 2,
+      "monoFrameWallMedianMs": 10.063,
+      "multiStreamingWallMs": 104.635,
+      "streamedSeconds": 0.428
+    },
+    {
+      "name": "synthetic-60-64-67",
+      "expected": [
+        60,
+        64,
+        67
+      ],
+      "mono": [],
+      "multi": [
+        60,
+        64,
+        67
+      ],
+      "monoCorrect": 0,
+      "multiCorrect": 3,
+      "monoFrameWallMedianMs": 7.593,
+      "multiStreamingWallMs": 58.437,
+      "streamedSeconds": 0.428
+    },
+    {
+      "name": "synthetic-64-67-72",
+      "expected": [
+        64,
+        67,
+        72
+      ],
+      "mono": [],
+      "multi": [
+        64,
+        67,
+        72
+      ],
+      "monoCorrect": 0,
+      "multiCorrect": 3,
+      "monoFrameWallMedianMs": 13.106,
+      "multiStreamingWallMs": 32.446,
+      "streamedSeconds": 0.428
+    },
+    {
+      "name": "synthetic-67-72-76",
+      "expected": [
+        67,
+        72,
+        76
+      ],
+      "mono": [
+        48
+      ],
+      "multi": [
+        67,
+        72,
+        76
+      ],
+      "monoCorrect": 0,
+      "multiCorrect": 3,
+      "monoFrameWallMedianMs": 7.823,
+      "multiStreamingWallMs": 26.787,
+      "streamedSeconds": 0.428
+    },
+    {
+      "name": "iowa-mf-C3.wav",
+      "expected": [
+        48
+      ],
+      "mono": [
+        48
+      ],
+      "multi": [
+        48
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 7.629,
+      "multiStreamingWallMs": 146.256,
+      "streamedSeconds": 0.9269387755102041
+    },
+    {
+      "name": "iowa-mf-C4.wav",
+      "expected": [
+        60
+      ],
+      "mono": [
+        60
+      ],
+      "multi": [
+        60
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 8.775,
+      "multiStreamingWallMs": 87.741,
+      "streamedSeconds": 0.6947392290249433
+    },
+    {
+      "name": "iowa-mf-E4.wav",
+      "expected": [
+        64
+      ],
+      "mono": [
+        64
+      ],
+      "multi": [
+        64
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 12.056,
+      "multiStreamingWallMs": 66.241,
+      "streamedSeconds": 0.6482993197278911
+    },
+    {
+      "name": "iowa-mf-G4.wav",
+      "expected": [
+        67
+      ],
+      "mono": [
+        67
+      ],
+      "multi": [
+        67
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 10.807,
+      "multiStreamingWallMs": 104.824,
+      "streamedSeconds": 0.6947392290249433
+    },
+    {
+      "name": "iowa-mf-C5.wav",
+      "expected": [
+        72
+      ],
+      "mono": [
+        72
+      ],
+      "multi": [
+        72
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 19.077,
+      "multiStreamingWallMs": 33.815,
+      "streamedSeconds": 0.7643990929705216
+    },
+    {
+      "name": "iowa-mf-E5.wav",
+      "expected": [
+        76
+      ],
+      "mono": [
+        76
+      ],
+      "multi": [
+        76
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 31.132,
+      "multiStreamingWallMs": 46.366,
+      "streamedSeconds": 0.7643990929705216
+    },
+    {
+      "name": "iowa-pp-D4.wav",
+      "expected": [
+        62
+      ],
+      "mono": [
+        62
+      ],
+      "multi": [
+        62
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 7.293,
+      "multiStreamingWallMs": 41.888,
+      "streamedSeconds": 0.46253968253968253
+    },
+    {
+      "name": "iowa-pp-F4.wav",
+      "expected": [
+        65
+      ],
+      "mono": [
+        65
+      ],
+      "multi": [
+        65
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 13.16,
+      "multiStreamingWallMs": 30.479,
+      "streamedSeconds": 0.6947392290249433
+    },
+    {
+      "name": "iowa-pp-A4.wav",
+      "expected": [
+        69
+      ],
+      "mono": [
+        69
+      ],
+      "multi": [],
+      "monoCorrect": 1,
+      "multiCorrect": 0,
+      "monoFrameWallMedianMs": 5.204,
+      "multiStreamingWallMs": 25.195,
+      "streamedSeconds": 0.601859410430839
+    },
+    {
+      "name": "iowa-pp-Db4.wav",
+      "expected": [
+        61
+      ],
+      "mono": [
+        61
+      ],
+      "multi": [
+        61
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 4.914,
+      "multiStreamingWallMs": 24.33,
+      "streamedSeconds": 0.8340589569160998
+    },
+    {
+      "name": "iowa-pp-C5.wav",
+      "expected": [
+        72
+      ],
+      "mono": [
+        72
+      ],
+      "multi": [
+        72
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 7.612,
+      "multiStreamingWallMs": 22.403,
+      "streamedSeconds": 0.7876190476190477
+    },
+    {
+      "name": "iowa-pp-G5.wav",
+      "expected": [
+        79
+      ],
+      "mono": [
+        79
+      ],
+      "multi": [
+        79
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 5.014,
+      "multiStreamingWallMs": 29.111,
+      "streamedSeconds": 0.5554195011337868
+    },
+    {
+      "name": "iowa-ff-C4.wav",
+      "expected": [
+        60
+      ],
+      "mono": [
+        60
+      ],
+      "multi": [
+        60
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 6.395,
+      "multiStreamingWallMs": 44.404,
+      "streamedSeconds": 0.8804988662131519
+    },
+    {
+      "name": "iowa-ff-E4.wav",
+      "expected": [
+        64
+      ],
+      "mono": [
+        64
+      ],
+      "multi": [
+        64
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 7.212,
+      "multiStreamingWallMs": 61.641,
+      "streamedSeconds": 1.0430385487528344
+    },
+    {
+      "name": "iowa-ff-G4.wav",
+      "expected": [
+        67
+      ],
+      "mono": [
+        67
+      ],
+      "multi": [
+        67
+      ],
+      "monoCorrect": 1,
+      "multiCorrect": 1,
+      "monoFrameWallMedianMs": 4.528,
+      "multiStreamingWallMs": 38.366,
+      "streamedSeconds": 1.0198185941043083
+    },
+    {
+      "name": "iowa-pp-C6.wav",
+      "expected": [
+        84
+      ],
+      "mono": [
+        84
+      ],
+      "multi": [],
+      "monoCorrect": 1,
+      "multiCorrect": 0,
+      "monoFrameWallMedianMs": 5.445,
+      "multiStreamingWallMs": 18.875,
+      "streamedSeconds": 0.41609977324263037
+    }
+  ]
+}

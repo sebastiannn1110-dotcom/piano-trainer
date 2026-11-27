@@ -21,6 +21,20 @@ beforeEach(() => { database = new PianoTrainerDatabase(`learning-tests-${crypto.
 afterEach(async () => { await database.delete(); });
 
 describe("learning progress without destructive migrations", () => {
+  it("preserves estimated acoustic and mixed history through backup without treating older MIDI data as invalid", async () => {
+    await saveCheckpoint({...checkpoint,inputSource:"microphone",at:100},database);
+    await saveCheckpoint({...checkpoint,inputSource:"mixed",runId:"mixed-run",at:200},database);
+    const blob=await exportLearningBackup(database);
+    const text=await blob.text();
+    const restored=new PianoTrainerDatabase(`acoustic-restore-${crypto.randomUUID()}`);
+    try {
+      await restoreLearningBackup({size:blob.size,text:async()=>text},restored);
+      expect((await readLearningState(restored)).history.map(item=>item.inputSource)).toEqual(["mixed","microphone"]);
+      await saveCheckpoint({...checkpoint,runId:"legacy",at:300},restored);
+      expect((await readLearningState(restored)).last?.inputSource).toBeUndefined();
+    } finally {await restored.delete();}
+  });
+
   it("reads an empty route without inserting included songs, even on repeated visits", async () => {
     expect((await readLearningState(database)).last).toBeNull();
     await readLearningState(database);

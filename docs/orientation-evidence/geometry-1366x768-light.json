@@ -1,0 +1,389 @@
+{
+  "simulatedMidi": true,
+  "reports": [
+    {
+      "name": "Partitura",
+      "rotation": 0,
+      "music": [
+        {
+          "x": 10,
+          "y": 154.1875,
+          "width": 1346,
+          "height": 464.8125,
+          "top": 154.1875,
+          "right": 1356,
+          "bottom": 619,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 620,
+          "width": 1346,
+          "height": 140,
+          "top": 620,
+          "right": 1356,
+          "bottom": 760,
+          "left": 10
+        }
+      ],
+      "controls": [
+        {
+          "x": 10,
+          "y": 55,
+          "width": 1346,
+          "height": 44,
+          "top": 55,
+          "right": 1356,
+          "bottom": 99,
+          "left": 10
+        }
+      ],
+      "alignmentError": 0,
+      "bars": 0,
+      "pageWidth": 1366
+    },
+    {
+      "name": "Partitura",
+      "rotation": 180,
+      "music": [
+        {
+          "x": 10,
+          "y": 149,
+          "width": 1346,
+          "height": 464.8125,
+          "top": 149,
+          "right": 1356,
+          "bottom": 613.8125,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 8,
+          "width": 1346,
+          "height": 140,
+          "top": 8,
+          "right": 1356,
+          "bottom": 148,
+          "left": 10
+        }
+      ],
+      "controls": [
+        {
+          "x": 10,
+          "y": 669,
+          "width": 1346,
+          "height": 44,
+          "top": 669,
+          "right": 1356,
+          "bottom": 713,
+          "left": 10
+        }
+      ],
+      "alignmentError": 0,
+      "bars": 0,
+      "pageWidth": 1366
+    },
+    {
+      "name": "Clásica",
+      "rotation": 0,
+      "music": [
+        {
+          "x": 10,
+          "y": 127.1875,
+          "width": 1346,
+          "height": 492.8125,
+          "top": 127.1875,
+          "right": 1356,
+          "bottom": 620,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 620,
+          "width": 1346,
+          "height": 140,
+          "top": 620,
+          "right": 1356,
+          "bottom": 760,
+          "left": 10
+        }
+      ],
+      "controls": [
+        {
+          "x": 10,
+          "y": 55,
+          "width": 1346,
+          "height": 44,
+          "top": 55,
+          "right": 1356,
+          "bottom": 99,
+          "left": 10
+        }
+      ],
+      "alignmentError": 0.007812500000227374,
+      "bars": 13,
+      "pageWidth": 1366
+    },
+    {
+      "name": "Clásica",
+      "rotation": 180,
+      "music": [
+        {
+          "x": 10,
+          "y": 148,
+          "width": 1346,
+          "height": 492.8125,
+          "top": 148,
+          "right": 1356,
+          "bottom": 640.8125,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 8,
+          "width": 1346,
+          "height": 140,
+          "top": 8,
+          "right": 1356,
+          "bottom": 148,
+          "left": 10
+        }
+      ],
+      "controls": [
+        {
+          "x": 10,
+          "y": 669,
+          "width": 1346,
+          "height": 44,
+          "top": 669,
+          "right": 1356,
+          "bottom": 713,
+          "left": 10
+        }
+      ],
+      "alignmentError": 0.007812500000227374,
+      "bars": 13,
+      "pageWidth": 1366
+    },
+    {
+      "name": "Perspectiva",
+      "rotation": 0,
+      "music": [
+        {
+          "x": 10,
+          "y": 127.1875,
+          "width": 1346,
+          "height": 492.8125,
+          "top": 127.1875,
+          "right": 1356,
+          "bottom": 620,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 620,
+          "width": 1346,
+          "height": 140,
+          "top": 620,
+          "right": 1356,
+          "bottom": 760,
+          "left": 10
+        }
+      ],
+      "controls": [
+        {
+          "x": 10,
+          "y": 55,
+          "width": 1346,
+          "height": 44,
+          "top": 55,
+          "right": 1356,
+          "bottom": 99,
+          "left": 10
+        }
+      ],
+      "alignmentError": 0.007812500000227374,
+      "bars": 13,
+      "pageWidth": 1366
+    },
+    {
+      "name": "Perspectiva",
+      "rotation": 180,
+      "music": [
+        {
+          "x": 10,
+          "y": 148,
+          "width": 1346,
+          "height": 492.8125,
+          "top": 148,
+          "right": 1356,
+          "bottom": 640.8125,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 8,
+          "width": 1346,
+          "height": 140,
+          "top": 8,
+          "right": 1356,
+          "bottom": 148,
+          "left": 10
+        }
+      ],
+      "controls": [
+        {
+          "x": 10,
+          "y": 669,
+          "width": 1346,
+          "height": 44,
+          "top": 669,
+          "right": 1356,
+          "bottom": 713,
+          "left": 10
+        }
+      ],
+      "alignmentError": 0.007812500000227374,
+      "bars": 13,
+      "pageWidth": 1366
+    },
+    {
+      "name": "Manos separadas",
+      "rotation": 0,
+      "music": [
+        {
+          "x": 10,
+          "y": 127.1875,
+          "width": 668,
+          "height": 492.8125,
+          "top": 127.1875,
+          "right": 678,
+          "bottom": 620,
+          "left": 10
+        },
+        {
+          "x": 688,
+          "y": 127.1875,
+          "width": 668,
+          "height": 492.8125,
+          "top": 127.1875,
+          "right": 1356,
+          "bottom": 620,
+          "left": 688
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 620,
+          "width": 668,
+          "height": 140,
+          "top": 620,
+          "right": 678,
+          "bottom": 760,
+          "left": 10
+        },
+        {
+          "x": 688,
+          "y": 620,
+          "width": 668,
+          "height": 140,
+          "top": 620,
+          "right": 1356,
+          "bottom": 760,
+          "left": 688
+        }
+      ],
+      "controls": [
+        {
+          "x": 10,
+          "y": 55,
+          "width": 1346,
+          "height": 44,
+          "top": 55,
+          "right": 1356,
+          "bottom": 99,
+          "left": 10
+        }
+      ],
+      "alignmentError": 0.2734375,
+      "bars": 13,
+      "pageWidth": 1366
+    },
+    {
+      "name": "Manos separadas",
+      "rotation": 180,
+      "music": [
+        {
+          "x": 688,
+          "y": 148,
+          "width": 668,
+          "height": 492.8125,
+          "top": 148,
+          "right": 1356,
+          "bottom": 640.8125,
+          "left": 688
+        },
+        {
+          "x": 10,
+          "y": 148,
+          "width": 668,
+          "height": 492.8125,
+          "top": 148,
+          "right": 678,
+          "bottom": 640.8125,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 688,
+          "y": 8,
+          "width": 668,
+          "height": 140,
+          "top": 8,
+          "right": 1356,
+          "bottom": 148,
+          "left": 688
+        },
+        {
+          "x": 10,
+          "y": 8,
+          "width": 668,
+          "height": 140,
+          "top": 8,
+          "right": 678,
+          "bottom": 148,
+          "left": 10
+        }
+      ],
+      "controls": [
+        {
+          "x": 10,
+          "y": 669,
+          "width": 1346,
+          "height": 44,
+          "top": 669,
+          "right": 1356,
+          "bottom": 713,
+          "left": 10
+        }
+      ],
+      "alignmentError": 0.2734375,
+      "bars": 13,
+      "pageWidth": 1366
+    }
+  ]
+}

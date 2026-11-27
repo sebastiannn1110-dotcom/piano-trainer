@@ -28,6 +28,7 @@ export interface KeyboardKeySnapshot extends PianoKeyVisualState {
   readonly noteNumber: number;
   readonly noteName: string;
   readonly physical: KeyboardPhysicalState;
+  readonly detected: boolean;
   readonly isSounding: boolean;
   readonly pressedChannels: readonly number[];
   readonly sustainedChannels: readonly number[];
@@ -36,6 +37,8 @@ export interface KeyboardKeySnapshot extends PianoKeyVisualState {
 
 export interface KeyboardSummarySnapshot {
   readonly connected: boolean;
+  readonly inputSource: "midi" | "microphone";
+  readonly detectedNotes: readonly number[];
   readonly inputId: string | null;
   readonly expectedNotes: readonly number[];
   readonly correctNotes: readonly number[];
@@ -86,6 +89,7 @@ function createIdleKeySnapshot(noteNumber: number): KeyboardKeySnapshot {
     noteNumber,
     noteName: descriptor.noteName,
     physical: "idle",
+    detected: false,
     expected: false,
     feedback: "none",
     isPressed: false,
@@ -103,6 +107,8 @@ const SERVER_KEY_SNAPSHOTS = new Map<number, KeyboardKeySnapshot>(
 
 const SERVER_SUMMARY_SNAPSHOT: KeyboardSummarySnapshot = Object.freeze({
   connected: false,
+  inputSource: "midi",
+  detectedNotes: Object.freeze([]),
   inputId: null,
   expectedNotes: Object.freeze([]),
   correctNotes: Object.freeze([]),
@@ -159,6 +165,7 @@ function sameKeySnapshot(
   right: KeyboardKeySnapshot,
 ): boolean {
   return (
+    left.detected === right.detected &&
     left.physical === right.physical &&
     left.expected === right.expected &&
     left.feedback === right.feedback &&
@@ -176,6 +183,8 @@ function sameSummarySnapshot(
   right: KeyboardSummarySnapshot,
 ): boolean {
   return (
+    left.inputSource === right.inputSource &&
+    sameNumbers(left.detectedNotes, right.detectedNotes) &&
     left.connected === right.connected &&
     left.inputId === right.inputId &&
     left.lastActiveNote === right.lastActiveNote &&
@@ -266,6 +275,8 @@ function collectChangedNotes(
  * animation frame and only changed keys notify their own subscribers.
  */
 export class VirtualKeyboardStore {
+  private inputSource: "midi" | "microphone" = "midi";
+  private detectedNotes = new Set<number>();
   private performanceState = createInitialMidiPerformanceState();
   private expectedNotes = new Set<number>();
   private feedbackNotes = new Map<number, PianoKeyFeedback>();
@@ -409,6 +420,28 @@ export class VirtualKeyboardStore {
     this.schedulePublication();
   }
 
+  setInputSource(source: "midi" | "microphone"): void {
+    if (source === this.inputSource) return;
+    this.inputSource = source;
+    this.detectedNotes.clear();
+    this.activeInputId = null;
+    this.performanceState = createInitialMidiPerformanceState();
+    this.lastActiveNote = null;
+    if (source === "midi") this.syncControllerLifecycle();
+    this.markAllKeysDirty();this.summaryDirty = true;this.schedulePublication();
+  }
+  /** Acoustic observations are estimates, never physical key/pedal state. */
+  setDetectedNotes(notes: readonly number[]): void {
+    const next = new Set(this.inputSource === "microphone" ? notes.filter(isNoteInNpk10Range) : []);
+    let changed = false;
+    for (const note of new Set([...this.detectedNotes,...next])) {
+      if (this.detectedNotes.has(note) !== next.has(note)) {this.dirtyNotes.add(note);changed = true;}
+    }
+    if (!changed) return;
+    this.detectedNotes = next;
+    this.summaryDirty = true;this.schedulePublication();
+  }
+
   start(): void {
     if (this.started) {
       return;
@@ -435,6 +468,7 @@ export class VirtualKeyboardStore {
     this.cancelPendingFrame?.();
     this.cancelPendingFrame = null;
     this.performanceState = createInitialMidiPerformanceState();
+    this.detectedNotes.clear();
     this.activeInputId = null;
     this.lastActiveNote = null;
     this.markAllKeysDirty();
@@ -449,7 +483,7 @@ export class VirtualKeyboardStore {
   };
 
   private readonly handleMidiEvent = (event: MidiEvent): void => {
-    if (!this.started || this.activeInputId === null) {
+    if (!this.started || this.inputSource !== "midi" || this.activeInputId === null) {
       return;
     }
 
@@ -488,6 +522,7 @@ export class VirtualKeyboardStore {
   };
 
   private syncControllerLifecycle(): void {
+    if (this.inputSource !== "midi") return;
     const snapshot = this.controller.getSnapshot();
     const nextInputId =
       snapshot.status === "connected" ? (snapshot.activeInput?.id ?? null) : null;
@@ -606,6 +641,7 @@ export class VirtualKeyboardStore {
       noteNumber,
       noteName: descriptor.noteName,
       physical: isPressed ? "pressed" : isSustained ? "sustained" : "idle",
+      detected: this.detectedNotes.has(noteNumber),
       expected: this.expectedNotes.has(noteNumber),
       feedback: this.feedbackNotes.get(noteNumber) ?? "none",
       isPressed,
@@ -668,6 +704,8 @@ export class VirtualKeyboardStore {
 
     return Object.freeze({
       connected: this.activeInputId !== null,
+      inputSource: this.inputSource,
+      detectedNotes: frozenNumbers([...this.detectedNotes].sort((a,b)=>a-b)),
       inputId: this.activeInputId,
       expectedNotes: frozenNumbers(expectedNotes),
       correctNotes: frozenNumbers(correctNotes),

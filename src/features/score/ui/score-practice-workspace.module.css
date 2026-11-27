@@ -598,3 +598,17 @@
  .focused {gap:3px;padding-top:3px;}
  .positionLine {font-size:.6875rem;}
 }
+
+/* Keep the new source/rotation actions within the existing two-row mobile budget. */
+.compactControlLabel {display:none;}
+.focused[data-concentration="true"] .fullControlLabel {display:none;}
+.focused[data-concentration="true"] .compactControlLabel {display:inline;}
+.focused[data-concentration="true"] .essentialControls {gap:4px;}
+.focused[data-concentration="true"] .concentrationButton {margin-left:0;}
+.focused[data-concentration="true"] .essentialControls button {padding-inline:8px;}
+@media(max-width:600px),(max-height:450px) {
+ .essentialControls {gap:4px;}
+ .essentialControls button {padding:6px 8px;font-size:.8125rem;white-space:nowrap;}
+ .essentialControls .fullControlLabel {display:none;}
+ .essentialControls .compactControlLabel {display:inline;}
+}

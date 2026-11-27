@@ -1,5 +1,6 @@
 "use client";
 
+import { logicalPointerDelta } from "@/core/orientation/orientation";
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import styles from "./keyboard-height-divider.module.css";
 
@@ -33,7 +34,7 @@ export function KeyboardHeightDivider({ value, onChange, min = 80, max = 220 }: 
   return <div className={styles.divider} role="separator" aria-label="Altura del teclado" aria-orientation="horizontal"
     aria-valuemin={min} aria-valuemax={max} aria-valuenow={Math.round(value)} aria-valuetext={`${Math.round(value)} píxeles de teclado`}
     tabIndex={0} onKeyDown={keyDown} onPointerDown={pointerDown} onPointerMove={event => {
-      if (drag.current?.pointer === event.pointerId) change(drag.current.value + drag.current.y - event.clientY);
+      if (drag.current?.pointer === event.pointerId) change(drag.current.value + logicalPointerDelta(drag.current.y - event.clientY));
     }} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={() => { drag.current = null; }}>
     <span aria-hidden="true" />
   </div>;

@@ -1,0 +1,185 @@
+{
+  "sourcePage": "https://theremin.music.uiowa.edu/MIS.html",
+  "author": "Lawrence Fritts, University of Iowa Electronic Music Studios",
+  "permission": "Official source permits download and use in any projects without restrictions. No additional license claim.",
+  "accessed": "2026-11-27",
+  "processing": "First 3 seconds; original start retained; arithmetic mono downmix, PCM16 WAV. No synthesis, pitch shift, onset alignment or gain change.",
+  "samples": [
+    {
+      "file": "iowa-mf-C3.wav",
+      "midi": 48,
+      "dynamic": "mf",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.mf.C3.aiff",
+      "sourceSha256": "b39ff5e129df5557996dbdbadd1f2622cf33425d33714d70af16fd4f209355b5",
+      "fixtureSha256": "eb8e7323ee0be80a6d620543c7c01c41bcb3024f29bc5c9eacf49d3d27d0420c",
+      "split": "development"
+    },
+    {
+      "file": "iowa-mf-C4.wav",
+      "midi": 60,
+      "dynamic": "mf",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.mf.C4.aiff",
+      "sourceSha256": "1a7d8ddea94a3639fa58d79ebcc0b09b170b9c324811d2b705f97e278fdefac2",
+      "fixtureSha256": "efa74e3f29a29ac409bc9dc4cfe07766215cc3c303b36bcd9e054b653c643cc1",
+      "split": "development"
+    },
+    {
+      "file": "iowa-mf-E4.wav",
+      "midi": 64,
+      "dynamic": "mf",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.mf.E4.aiff",
+      "sourceSha256": "3ee2ace7fd571c8868b3582b68417b1e456ef71169b136b732804d2f4eeabd9d",
+      "fixtureSha256": "156a6346d658e046b7be69a2065f33107d889a34976002583d2ea8ba974c1952",
+      "split": "development"
+    },
+    {
+      "file": "iowa-mf-G4.wav",
+      "midi": 67,
+      "dynamic": "mf",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.mf.G4.aiff",
+      "sourceSha256": "0bf10e0279d77cec93fe3c6cc47c53c4bab6b650e342b7c4badfa9bc11b9c3e3",
+      "fixtureSha256": "fde1d150ac51f66863cbb98f361c595e6ab63a516d782ebee8f87573ba354708",
+      "split": "development"
+    },
+    {
+      "file": "iowa-mf-C5.wav",
+      "midi": 72,
+      "dynamic": "mf",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.mf.C5.aiff",
+      "sourceSha256": "68c231a437a0d54004427c723d136814358deea8f913516bee6095ea6c407937",
+      "fixtureSha256": "c0fa623bb75c94f3004c1ef792f8fe5d1309db9d900e9a2e723ed7a087e3bd0c",
+      "split": "development"
+    },
+    {
+      "file": "iowa-mf-E5.wav",
+      "midi": 76,
+      "dynamic": "mf",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.mf.E5.aiff",
+      "sourceSha256": "bdec2a371b4d4ae11ee1b425e3de87c83d944bd77e2b8f97843de3707fe0a14c",
+      "fixtureSha256": "babc66735cc387b704f8dabda52ff3977715eab83f7bef4e22202296e60277ff",
+      "split": "development"
+    },
+    {
+      "file": "iowa-pp-D4.wav",
+      "midi": 62,
+      "dynamic": "pp",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.pp.D4.aiff",
+      "sourceSha256": "e84dc5003c0341e56518334ca7afdaf2f0831affc29095b39a99d58cc322e7f7",
+      "fixtureSha256": "251aa502ce186178e999f53d7f17e891c6ea5674f1994af19bb97b55a0df3bf6",
+      "split": "development"
+    },
+    {
+      "file": "iowa-pp-F4.wav",
+      "midi": 65,
+      "dynamic": "pp",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.pp.F4.aiff",
+      "sourceSha256": "5a5bf948aa376aa7c153830aeef0c33d992e9c994e35f9038660b385ba186320",
+      "fixtureSha256": "d51e81b4e2e88636aef3be940a45203d998d76f63b020e7d9b8a03195450c6be",
+      "split": "development"
+    },
+    {
+      "file": "iowa-pp-A4.wav",
+      "midi": 69,
+      "dynamic": "pp",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.pp.A4.aiff",
+      "sourceSha256": "86d6230bfd83be9a0cbf896ca4eed2426a10a4c94909a7377c65419130e23ee1",
+      "fixtureSha256": "a282c636585d00e967c3d28e8966aaa304f949367bdf3b1d5aa123db7518d7d5",
+      "split": "development"
+    },
+    {
+      "file": "iowa-pp-Db4.wav",
+      "midi": 61,
+      "dynamic": "pp",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.pp.Db4.aiff",
+      "sourceSha256": "2f24b1a54579a45a5607f4c5f3c8a335b76e2fd15becd003148851974ec9bb7d",
+      "fixtureSha256": "ae40acb56f113da09a97cbd4c5425a04e5feaf6b722f8d69babb18f70b56ecf9",
+      "split": "development"
+    },
+    {
+      "file": "iowa-pp-C5.wav",
+      "midi": 72,
+      "dynamic": "pp",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.pp.C5.aiff",
+      "sourceSha256": "7971a111ee9ca5940327f239e5971c8c96fcf28b3a823ee80f85770d228b8862",
+      "fixtureSha256": "4c77e1cd9e68d638ccd3130d5a06b1f8ac4ba890e7fd8d95b9129e3bf0755dee",
+      "split": "development"
+    },
+    {
+      "file": "iowa-pp-G5.wav",
+      "midi": 79,
+      "dynamic": "pp",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.pp.G5.aiff",
+      "sourceSha256": "59d112635fd438f131f776a513cf048743a31d85259315b1a65f6f1c29a3e528",
+      "fixtureSha256": "8d64db059fdde67fba28ea256501235c59bb48ad6a1eb86fc92ec66ed380474a",
+      "split": "development"
+    },
+    {
+      "file": "iowa-ff-C4.wav",
+      "midi": 60,
+      "dynamic": "ff",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.ff.C4.aiff",
+      "sourceSha256": "92f65bcbfb326257869017ea88da346bda98285183f13a78394f5d1c83218e0f",
+      "fixtureSha256": "a48da334c73762a0fc197fc080aa71b295a0853c9fc8f3850d00bea37b0c5110",
+      "split": "development"
+    },
+    {
+      "file": "iowa-ff-E4.wav",
+      "midi": 64,
+      "dynamic": "ff",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.ff.E4.aiff",
+      "sourceSha256": "5fb51bb40124569e440c29cad17ed404634e63de2cee9ef80c4ba8852d221f8b",
+      "fixtureSha256": "39b95783a06f46b5cfc77c4feba1e9393b94c3bf0a486e89af09fb543840108a",
+      "split": "development"
+    },
+    {
+      "file": "iowa-ff-G4.wav",
+      "midi": 67,
+      "dynamic": "ff",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.ff.G4.aiff",
+      "sourceSha256": "069883bcdc5006b4eb80fee301ab3000f04cf2e64ec0e005bf68cf8130c38c54",
+      "fixtureSha256": "a4f37c3a8aeba25e56bcd8b74146e58fe78dda0b4b3f30afc0b1cb2aa65423f9",
+      "split": "development"
+    },
+    {
+      "file": "iowa-pp-C6.wav",
+      "midi": 84,
+      "dynamic": "pp",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.pp.C6.aiff",
+      "sourceSha256": "8bbf93badcb6ddc82ad0c6ba4681df512cc46a691f8705c129e01060e796618c",
+      "fixtureSha256": "ac8ae8f38abed9475c6351fab81381f954e65ec3dceadbc9bfb29b3a77923120",
+      "split": "development"
+    }
+  ]
+}

@@ -12,7 +12,7 @@ export function proxy(request: NextRequest) {
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "same-origin");
   response.headers.set("X-Frame-Options", "DENY");
-  response.headers.set("Permissions-Policy", "midi=(self), camera=(), microphone=()");
+  response.headers.set("Permissions-Policy", "midi=(self), camera=(), microphone=(self)");
   return response;
 }
 // These upload handlers authenticate and validate Origin themselves before reading

@@ -1,0 +1,97 @@
+{
+  "sourcePage": "https://theremin.music.uiowa.edu/MIS.html",
+  "author": "Lawrence Fritts, University of Iowa Electronic Music Studios",
+  "permission": "Official source permits download and use in any projects without restrictions. No additional license claim.",
+  "accessed": "2026-11-27",
+  "processing": "First 3 seconds; original start retained; arithmetic mono downmix, PCM16 WAV. No synthesis, pitch shift, onset alignment or gain change.",
+  "samples": [
+    {
+      "file": "iowa-mf-Db4.wav",
+      "midi": 61,
+      "dynamic": "mf",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.mf.Db4.aiff",
+      "sourceSha256": "50e3b6201c01241abdd09fd914257e8a07a3712b5d29626a3b56975ab71de836",
+      "fixtureSha256": "da28c5d0b1a2d0e05f45b947b787235818aa7c9ade3ff42fba19cd905686820c",
+      "split": "diagnostic-refinement"
+    },
+    {
+      "file": "iowa-mf-Eb4.wav",
+      "midi": 63,
+      "dynamic": "mf",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.mf.Eb4.aiff",
+      "sourceSha256": "97c2469f83e576084c3a602aa403c6fbfe259034820b48cf32b0cd159df4bf4c",
+      "fixtureSha256": "31ea386a224a13b74323c6a0fcb429b6a0ac8d705c38eeff6a05cd3052c71ba6",
+      "split": "diagnostic-refinement"
+    },
+    {
+      "file": "iowa-mf-Gb4.wav",
+      "midi": 66,
+      "dynamic": "mf",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.mf.Gb4.aiff",
+      "sourceSha256": "b96802b034a42c45cdca1af419330a03069136eb0149dbe19c6167998c71e0ea",
+      "fixtureSha256": "c0e22f82ba29b28f58c9af0ba629a8c593835dd1e7c54b2c9a9ed19c74ee7dc3",
+      "split": "diagnostic-refinement"
+    },
+    {
+      "file": "iowa-mf-Bb4.wav",
+      "midi": 70,
+      "dynamic": "mf",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.mf.Bb4.aiff",
+      "sourceSha256": "e5ed3ca8c3ed7cfb08ec58c66b497048834a9a95d3c88b0d20a56ba10863e61c",
+      "fixtureSha256": "631aeb84fa4ced4b6dcba7356c60f5c0ad87c297f4ec85a3de12c058e7c139f4",
+      "split": "diagnostic-refinement"
+    },
+    {
+      "file": "iowa-pp-D5.wav",
+      "midi": 74,
+      "dynamic": "pp",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.pp.D5.aiff",
+      "sourceSha256": "d739882608035d629810c010014894e279da254f73d8e13e4f02c698d7a2d219",
+      "fixtureSha256": "537e1255997929da6d3a6f2141451c3cfca01bbff7eb8d88dd79079f2988955b",
+      "split": "diagnostic-refinement"
+    },
+    {
+      "file": "iowa-pp-F5.wav",
+      "midi": 77,
+      "dynamic": "pp",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.pp.F5.aiff",
+      "sourceSha256": "e0cc155431b149825035265cdabe966a6c72f11ada4f3b5b46bfb7ef850008be",
+      "fixtureSha256": "5811cab2d04ddf5c95a680d7eedea7afd589da4390a1d67129f7ae97ecef33f6",
+      "split": "diagnostic-refinement"
+    },
+    {
+      "file": "iowa-pp-A5.wav",
+      "midi": 81,
+      "dynamic": "pp",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.pp.A5.aiff",
+      "sourceSha256": "e4aef0dea79abb6611f63f5416385cdc37a1974eb3839e4eff4580064077959b",
+      "fixtureSha256": "69f5ea46a4db7edaa7f174f112afc984633e5a3020ef1cae32dfd5680852e2b7",
+      "split": "diagnostic-refinement"
+    },
+    {
+      "file": "iowa-ff-A3.wav",
+      "midi": 57,
+      "dynamic": "ff",
+      "sampleRate": 44100,
+      "sourceChannels": 2,
+      "source": "https://theremin.music.uiowa.edu/sound%20files/MIS/Piano_Other/piano/Piano.ff.A3.aiff",
+      "sourceSha256": "99c1f313be9e36fa705177c804c24cc5ac6f48fd6928943f708aceb01011a4e2",
+      "fixtureSha256": "65c23fafeb30ea30b639cec2a90282a1c4f15002231d87bb5fec9a2672d9110d",
+      "split": "diagnostic-refinement"
+    }
+  ]
+}

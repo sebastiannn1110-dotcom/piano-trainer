@@ -1,5 +1,7 @@
 "use client";
 
+import { logicalClientRect, ORIENTATION_EVENT } from "@/core/orientation/orientation";
+
 import {
   memo,
   useEffect,
@@ -58,8 +60,8 @@ function revealNoteIfNeeded(scroll: HTMLDivElement, noteNumber: number): void {
     return;
   }
 
-  const scrollBounds = scroll.getBoundingClientRect();
-  const keyBounds = key.getBoundingClientRect();
+  const scrollBounds = logicalClientRect(scroll);
+  const keyBounds = logicalClientRect(key);
   const inset = 8;
   const outsideViewport =
     keyBounds.left < scrollBounds.left + inset ||
@@ -76,11 +78,11 @@ function revealNoteIfNeeded(scroll: HTMLDivElement, noteNumber: number): void {
 
 /** Keep all notes of a playable visible chord together, not only its bass. */
 function revealExpectedNotes(scroll: HTMLDivElement, notes: readonly number[]): void {
-  const boxes = notes.map(note => scroll.querySelector<HTMLElement>(`[data-midi-note='${note}']`)?.getBoundingClientRect()).filter(box => box !== undefined);
+  const boxes = notes.map(note => scroll.querySelector<HTMLElement>(`[data-midi-note='${note}']`)).filter((key): key is HTMLElement => key !== null).map(logicalClientRect);
   if (!boxes.length) return;
   const left = Math.min(...boxes.map(box => box.left));
   const right = Math.max(...boxes.map(box => box.right));
-  const viewport = scroll.getBoundingClientRect();
+  const viewport = logicalClientRect(scroll);
   const inset = 4;
   if (right - left <= viewport.width - inset * 2) {
     if (left < viewport.left + inset) scroll.scrollLeft += left - viewport.left - inset;
@@ -120,12 +122,12 @@ function KeyboardSummary({
 
   useEffect(() => {
     const scroll = scrollRef.current;
-    const lastActiveNote = summary.lastActiveNote;
+    const lastActiveNote = summary.inputSource === "microphone" ? summary.detectedNotes.at(-1) ?? null : summary.lastActiveNote;
     const noteIsStillActive =
       lastActiveNote !== null &&
       (summary.pressedNotes.includes(lastActiveNote) ||
         summary.sustainedNotes.includes(lastActiveNote) ||
-        summary.incorrectNotes.includes(lastActiveNote));
+        summary.incorrectNotes.includes(lastActiveNote) || summary.detectedNotes.includes(lastActiveNote));
     if (scroll === null || lastActiveNote === null || !noteIsStillActive || (noteScope && !noteScope.includes(lastActiveNote))) {
       return;
     }
@@ -134,7 +136,7 @@ function KeyboardSummary({
       revealNoteIfNeeded(scroll, lastActiveNote);
     });
     return () => cancelAnimationFrame(frame);
-  }, [scrollRef, noteScope, summary.lastActiveNote, summary.pressedNotes, summary.sustainedNotes, summary.incorrectNotes]);
+  }, [scrollRef, noteScope, summary.inputSource, summary.lastActiveNote, summary.pressedNotes, summary.sustainedNotes, summary.incorrectNotes, summary.detectedNotes]);
 
   useEffect(() => {
     const scroll = scrollRef.current;
@@ -160,18 +162,20 @@ function KeyboardSummary({
       }
       frame = requestAnimationFrame(() => {
         frame = null;
-        const lastActiveNote = summary.lastActiveNote;
+        const lastActiveNote = summary.inputSource === "microphone" ? summary.detectedNotes.at(-1) ?? null : summary.lastActiveNote;
         const noteIsStillActive =
           lastActiveNote !== null &&
           (summary.pressedNotes.includes(lastActiveNote) ||
-            summary.sustainedNotes.includes(lastActiveNote));
+            summary.sustainedNotes.includes(lastActiveNote) || summary.detectedNotes.includes(lastActiveNote));
         if (stableExpectedNotes.length) revealExpectedNotes(scroll, stableExpectedNotes);
         else revealNoteIfNeeded(scroll, noteIsStillActive && (!noteScope || noteScope.includes(lastActiveNote!)) ? lastActiveNote! : noteScope?.[0] ?? 60);
       });
     };
     window.addEventListener("resize", handleResize);
+    window.addEventListener(ORIENTATION_EVENT, handleResize);
     return () => {
       window.removeEventListener("resize", handleResize);
+      window.removeEventListener(ORIENTATION_EVENT, handleResize);
       if (frame !== null) {
         cancelAnimationFrame(frame);
       }
@@ -181,8 +185,10 @@ function KeyboardSummary({
     stableExpectedNotes,
     noteScope,
     summary.lastActiveNote,
+    summary.inputSource,
     summary.pressedNotes,
     summary.sustainedNotes,
+    summary.detectedNotes,
   ]);
 
   const hasPhysicalNotes =
@@ -195,7 +201,9 @@ function KeyboardSummary({
           <strong>Esperadas:</strong> {expectedNotes.map(note => expectedNoteLabels?.[note] ? formatWrittenNote(expectedNoteLabels[note]!, naming) : formatMidiNote(note, naming)).join(", ")}.
         </span>
       ) : null}{" "}
-      {!summary.connected ? (
+      {summary.inputSource === "microphone" ? (
+        summary.detectedNotes.length ? <span data-testid="detected-note-summary"><strong>Detectadas:</strong> {summary.detectedNotes.map(note => formatMidiNote(note, naming)).join(", ")}. Estimación acústica.</span> : "Esperando una nota detectada por el micrófono."
+      ) : !summary.connected ? (
         "Conecta tu piano en Ajustes."
       ) : !hasPhysicalNotes ? (
         <>

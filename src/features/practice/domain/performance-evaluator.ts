@@ -1,3 +1,4 @@
+import { MIN_ACOUSTIC_CONFIDENCE, type AcousticAttack } from '@/features/input/domain/musical-input';
 import type { MidiEvent, MidiNoteOnEvent } from "@/features/midi/domain";
 import type { ExpectedEvent } from "@/features/score/domain";
 import {
@@ -10,6 +11,12 @@ import {
   type PerformanceEvent,
   type PerformanceEventClassification,
 } from "./evaluation";
+
+type EvaluatorAttack = Pick<MidiNoteOnEvent, 'note' | 'timestamp' | 'observedAt' | 'latencyMs'> & {
+  readonly channel: number | null;
+  readonly velocity: number | null;
+  readonly acoustic?: AcousticAttack;
+};
 
 const browserPerformanceClock: PerformanceClock = {
   now: () =>
@@ -52,6 +59,7 @@ export class PerformanceEvaluator {
     fingerprint: "none",
     expectedEvent: null,
   });
+  private readonly consumedAcousticAttacks = new Set<string>();
   private readonly physicallyHeldAttacks = new Set<string>();
   private readonly matchedMidiNumbers = new Set<number>();
   private chordOpenedAt: number | null = null;
@@ -167,6 +175,39 @@ export class PerformanceEvaluator {
     }
     this.physicallyHeldAttacks.add(attackKey);
 
+    return this.evaluateAttack(event, evaluationEnabled);
+  }
+
+  isNewAcousticAttack(attack: AcousticAttack): boolean {
+    return Number.isInteger(attack.midi) && attack.midi >= 21 && attack.midi <= 108 &&
+      Number.isFinite(attack.capturedAtMs) && Number.isFinite(attack.observedAtMs) &&
+      attack.confidence >= MIN_ACOUSTIC_CONFIDENCE && attack.confidence <= 1 &&
+      !this.consumedAcousticAttacks.has(`${attack.generation}:${attack.id}`);
+  }
+
+  handleAcousticAttack(attack: AcousticAttack, evaluationEnabled = true): EvaluationResult | null {
+    if (!this.isNewAcousticAttack(attack)) return null;
+    this.consumedAcousticAttacks.add(`${attack.generation}:${attack.id}`);
+    if (this.consumedAcousticAttacks.size > 512) this.consumedAcousticAttacks.delete(this.consumedAcousticAttacks.values().next().value!);
+    return this.evaluateAttack({note:attack.midi, channel:null, velocity:null,
+      timestamp:attack.capturedAtMs, observedAt:attack.observedAtMs,
+      latencyMs:Math.max(0, attack.observedAtMs-attack.capturedAtMs), acoustic:attack}, evaluationEnabled);
+  }
+
+  /** Record an extra voice against an earlier confirmed target without touching the active chord. */
+  recordHistoricalAcousticExtra(attack: AcousticAttack, target: EvaluationTarget): PerformanceEvent | null {
+    if (!this.isNewAcousticAttack(attack)) return null;
+    // Consume the identity even when the historical context is no longer eligible.
+    this.handleAcousticAttack(attack, false);
+    const expected = target.expectedEvent;
+    if (target.runId !== this.target.runId || expected === null || expected.midiNumbers.includes(attack.midi)) return null;
+    return this.createPerformanceEvent({note:attack.midi,channel:null,velocity:null,
+      timestamp:attack.capturedAtMs,observedAt:attack.observedAtMs,
+      latencyMs:Math.max(0,attack.observedAtMs-attack.capturedAtMs),acoustic:attack},
+      expected,"extra",false,Math.max(0,attack.observedAtMs),target);
+  }
+
+  private evaluateAttack(event: EvaluatorAttack, evaluationEnabled: boolean): EvaluationResult | null {
     const expectedEvent = this.target.expectedEvent;
     if (!evaluationEnabled || this.chordPausedAt !== null || expectedEvent === null || this.completed) {
       return null;
@@ -290,7 +331,7 @@ export class PerformanceEvaluator {
     }
   }
 
-  private effectiveTimestamp(event: MidiNoteOnEvent): number {
+  private effectiveTimestamp(event: EvaluatorAttack): number {
     const fallback = finiteNonNegative(this.clock.now()) ?? this.lastEffectiveAt;
     const candidate =
       finiteNonNegative(event.timestamp) ??
@@ -334,18 +375,19 @@ export class PerformanceEvaluator {
   }
 
   private createPerformanceEvent(
-    event: MidiNoteOnEvent,
+    event: EvaluatorAttack,
     expectedEvent: ExpectedEvent,
     classification: PerformanceEventClassification,
     completesEvent: boolean,
     evaluatedAt: number,
+    target: EvaluationTarget = this.target,
   ): PerformanceEvent {
     const sequence = ++this.performanceSequence;
     return Object.freeze({
-      id: `${this.target.runId}/performance/${String(sequence)}`,
-      runId: this.target.runId,
+      id: `${target.runId}/performance/${String(sequence)}`,
+      runId: target.runId,
       sequence,
-      generation: this.target.generation,
+      generation: target.generation,
       scoreId: expectedEvent.scoreId,
       expectedEventId: expectedEvent.id,
       expectedNoteIds: Object.freeze([...expectedEvent.noteIds]),
@@ -354,7 +396,12 @@ export class PerformanceEvaluator {
       velocity: event.velocity,
       classification,
       completesEvent,
-      midiTimestamp: event.timestamp,
+      midiTimestamp: event.acoustic ? null : event.timestamp,
+      inputSource: event.acoustic ? "microphone" : "midi",
+      acousticAttackId: event.acoustic?.id ?? null,
+      confidence: event.acoustic?.confidence ?? null,
+      capturedAtMs: event.acoustic?.capturedAtMs ?? null,
+      deliveredAtMs: event.observedAt,
       observedAt: event.observedAt,
       evaluatedAt,
       latencyMs: event.latencyMs,
