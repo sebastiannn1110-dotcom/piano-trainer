@@ -490,3 +490,41 @@
 
 /* Estimated acoustic presence is separate from MIDI pressed/sustain and scoring. */
 .key[data-detected="true"][data-feedback="none"] { outline: 3px dashed var(--accent, #7657d5); outline-offset: -4px; }
+
+/* Note identity is a layer separate from evaluator results and physical input. */
+.key[data-note-colors="true"][data-note-fill="true"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--note-color) 18%, #ffffff) 0%, color-mix(in srgb, var(--note-color) 50%, #ffffff) 74%, var(--note-color) 100%);
+  color: var(--note-color-ink);
+}
+.blackKey[data-note-colors="true"][data-note-fill="true"] {
+  background: linear-gradient(100deg, #08090c 0%, color-mix(in srgb, var(--note-color) 68%, #111111) 48%, #14151b 100%);
+  border: 2px solid #08090c;
+  border-bottom: 7px solid #08090c;
+  color: #ffffff;
+}
+.key[data-note-colors="true"][data-note-fill="true"] .noteLabel {
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: var(--note-color);
+  color: var(--note-color-ink);
+}
+.key[data-note-colors="true"][data-note-color-active="true"] {
+  box-shadow: inset 0 0 0 3px var(--note-color), inset 0 0 20px var(--note-color);
+}
+.key[data-note-colors="true"][data-feedback="incorrect"] {
+  outline: 4px solid #cf233b;
+  outline-offset: -6px;
+  box-shadow: inset 0 0 0 2px #ffffff, inset 0 0 0 7px #cf233b;
+}
+.key[data-note-colors="true"][data-feedback="correct"] {
+  outline: 4px double #075638;
+  outline-offset: -6px;
+  box-shadow: inset 0 0 0 2px #ffffff, inset 0 0 0 7px #075638;
+}
+.key[data-note-colors="true"][data-physical="sustained"]::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(135deg,transparent 0 8px,#ffffff33 8px 12px);
+}
+.key[data-note-colors="true"] .stateMarker,.key[data-note-colors="true"] .pedalMarker{z-index:2}
+.key[data-note-colors="true"][data-feedback="incorrect"] .stateMarker{border-color:#ffffff;background:#bd1930;color:#ffffff}
+.key[data-note-colors="true"][data-feedback="correct"] .stateMarker{border-color:#ffffff;background:#075638;color:#ffffff}

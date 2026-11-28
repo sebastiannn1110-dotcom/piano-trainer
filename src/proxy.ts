@@ -15,7 +15,7 @@ export function proxy(request: NextRequest) {
   response.headers.set("Permissions-Policy", "midi=(self), camera=(), microphone=(self)");
   return response;
 }
-// These upload handlers authenticate and validate Origin themselves before reading
+// These bounded-body handlers authenticate and validate Origin themselves before reading
 // any body. Next 16 Proxy always awaits its cloned body in finally, even when it
 // returns an early response. Excluding only these routes avoids buffering uploads.
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|api/audio/|api/scores/convert/?$).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|api/audio/|api/scores/convert/?$|api/feedback/?$).*)"] };

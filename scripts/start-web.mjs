@@ -2,6 +2,8 @@ import { cp } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+import { loadLocalProductionEnvironment } from './load-local-env.mjs';
+loadLocalProductionEnvironment();
 const args = process.argv.slice(2);
 const option = name => {const index=args.indexOf(name);return index < 0 ? undefined : args[index+1];};
 const hostname = option('--hostname') ?? '127.0.0.1';

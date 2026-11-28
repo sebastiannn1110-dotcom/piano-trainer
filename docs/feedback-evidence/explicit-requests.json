@@ -1,0 +1,28 @@
+{
+  "provider": "mock-only",
+  "automaticPosts": 0,
+  "explicitPosts": 2,
+  "externalRequests": 0,
+  "attempts": [
+    {
+      "id": "attempt-b9eb228a-e122-40b9-83db-af71b280e431",
+      "revision": 6,
+      "metrics": {
+        "attacks": 6,
+        "correctAttacks": 5,
+        "errorAttacks": 1,
+        "extraNotes": 0,
+        "expectedEvents": 5,
+        "completedEvents": 5,
+        "missedNotes": null,
+        "incompleteChords": 0,
+        "accuracy": 0.8333333333333334,
+        "rhythmScore": null,
+        "durationScore": null,
+        "early": null,
+        "onTime": null,
+        "late": null
+      }
+    }
+  ]
+}

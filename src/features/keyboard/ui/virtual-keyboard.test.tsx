@@ -1,3 +1,6 @@
+import {noteColorPreferencesStore} from "@/features/note-colors/application/note-color-preferences";
+import {DEFAULT_NOTE_COLOR_PREFERENCES} from "@/features/note-colors/domain/note-colors";
+import {VirtualKeyboardStore} from "@/features/keyboard/application/virtual-keyboard-store";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MemorySettingsRepository } from "@/core/storage/settings-repository";
@@ -211,4 +214,20 @@ describe("VirtualKeyboard expected notes", () => {
     expect(pianoKey(60)).toHaveAttribute("data-feedback", "none");
     expect(pianoKey(62)).toHaveAttribute("data-feedback", "none");
   });
+});
+
+
+describe("Keyboard note color layers",()=>{
+ it("shows detected acoustic activity without claiming physical press or sustain and keeps an incorrect green Re explicit",async()=>{
+  const controller=createDisconnectedController(),store=new VirtualKeyboardStore(controller);
+  act(()=>noteColorPreferencesStore.setPreferences({...DEFAULT_NOTE_COLOR_PREFERENCES,enabled:true,mode:"activity"}));
+  render(<VirtualKeyboard controller={controller} store={store}/>);
+  act(()=>{store.setInputSource("microphone");store.setDetectedNotes([62]);store.setEvaluationFeedback([],[62]);});
+  await waitFor(()=>expect(pianoKey(62)).toHaveAttribute("data-detected","true"));
+  expect(pianoKey(62)).toHaveAttribute("data-note-color","#22C55E");expect(pianoKey(62)).toHaveAttribute("data-note-fill","true");
+  expect(pianoKey(62)).toHaveAttribute("data-pressed","false");expect(pianoKey(62)).toHaveAttribute("data-sustained","false");expect(pianoKey(62)).toHaveTextContent("×");
+  act(()=>store.setDetectedNotes([]));await waitFor(()=>expect(pianoKey(62)).toHaveAttribute("data-note-fill","false"));
+  expect(pianoKey(62)).toHaveAttribute("data-feedback","incorrect");expect(pianoKey(62)).toHaveTextContent("×");
+  act(()=>noteColorPreferencesStore.setPreferences(DEFAULT_NOTE_COLOR_PREFERENCES));
+ });
 });

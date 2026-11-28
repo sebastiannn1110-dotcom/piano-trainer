@@ -1,5 +1,11 @@
 "use client";
 
+import { PracticeHistoryRecorder } from "@/features/history/application/practice-history-recorder";
+import type { AttemptSummary, AttemptEvidence } from "@/features/history/domain/practice-attempt";
+import { FeedbackHistoryPanel } from "@/features/feedback/ui/feedback-history-panel";
+import { NoteColorToggle, NoteColorSettings } from "@/features/note-colors/ui/note-color-controls";
+import { resolveExpectedNoteLabels } from "@/features/note-colors/domain/note-colors";
+import { listImportedScores } from "@/features/learning/application/learning-storage";
 import { OrientationToggle } from "@/components/app-orientation-shell";
 import { MIN_ACOUSTIC_CONFIDENCE } from "@/features/input/domain/musical-input";
 import { MusicalInputRouter } from "@/features/input/application/musical-input-router";
@@ -310,6 +316,7 @@ export function ScorePracticeWorkspace({
   const [importTarget, setImportTarget] = useState(false);
   const [importedRecord, setImportedRecord] = useState<ImportedScore | null>(null);
   const [notice, setNotice] = useState("");
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [examplePlaying, setExamplePlaying] = useState(false);
   const [soundMode, setSoundMode] = useState<"example" | "accompaniment">("example");
   const [legacyLibrary] = useState(() => new SongLibrary());
@@ -358,7 +365,9 @@ export function ScorePracticeWorkspace({
         practicePreferencesRepository ??
         new IndexedDbPracticePreferencesRepository(),
     });
+    const history = new PracticeHistoryRecorder({learningController,rhythmController,runtimeController,scoreSession:session,input});
     return {
+      history,
       input,
       keyboardStore,
       learningController,
@@ -412,8 +421,10 @@ export function ScorePracticeWorkspace({
       if (practiceRuntime.input.getSnapshot().kind === "microphone") practiceRuntime.keyboardStore.setDetectedNotes(frame.uncertain ? [] : frame.pitches.filter(p => p.confidence >= MIN_ACOUSTIC_CONFIDENCE).map(p => p.midi));
     })];
     syncSource();syncPause();
+    void practiceRuntime.history.start();
     void practiceRuntime.runtimeController.start();
     return () => {
+      practiceRuntime.history.stop();
       subscriptions.forEach(unsubscribe => unsubscribe());
       practiceRuntime.runtimeController.stop();
       practiceRuntime.input.stop();
@@ -422,6 +433,9 @@ export function ScorePracticeWorkspace({
       void practiceRuntime.ownedMetronome?.release();
     };
   }, [practiceRuntime, session]);
+
+  useEffect(() => { practiceRuntime.history.setPracticeVisible(area === "practice"); }, [area, practiceRuntime]);
+  useEffect(() => { practiceRuntime.history.setSongIdentity(activeId,snapshot.document?.key); }, [activeId,snapshot.document?.key,practiceRuntime]);
 
   const handleRendererStatus = useCallback((status: ScoreRendererStatus) => {
     setRendererStatus(status);
@@ -446,7 +460,7 @@ export function ScorePracticeWorkspace({
     const notes = snapshot.visibleTimeline.flatMap(event => event.midiNumbers);
     return notes.length ? [Math.min(...notes), Math.max(...notes)] : undefined;
   }, [snapshot.visibleTimeline]);
-  const noteLabels = useMemo(() => Object.fromEntries((score?.measures[snapshot.expectedEvent?.measureIndex ?? 0]?.events ?? []).filter(n => n.kind === "note" && snapshot.expectedEvent?.noteIds.includes(n.id)).map(n => n.kind === "note" ? [n.midiNumber, n.displayName] : []) ?? []), [score, snapshot.expectedEvent]);
+  const noteLabels = useMemo(() => resolveExpectedNoteLabels((score?.measures[snapshot.expectedEvent?.measureIndex ?? 0]?.events ?? []).filter(n => n.kind === "note" && snapshot.expectedEvent?.noteIds.includes(n.id)).flatMap(n => n.kind === "note" ? [{midiNumber:n.midiNumber,displayName:n.displayName}] : [])), [score, snapshot.expectedEvent]);
   const stopExample = useCallback(() => { synth.stop(); setExamplePlaying(false); }, [synth]);
   const switchArea = useCallback((next: typeof area) => { if (next !== "practice" && next !== "settings") practiceRuntime.input.stopMicrophone(); stopExample(); practiceRuntime.learningController.setPaused(true); practiceRuntime.rhythmController.pause(); onAreaChange?.(next); }, [stopExample, practiceRuntime, onAreaChange]);
   const audioVisibility = useCallback((visible: boolean) => { if (!visible) onAreaChange?.("practice"); }, [onAreaChange]);
@@ -668,13 +682,40 @@ export function ScorePracticeWorkspace({
     setImportedRecord(record);
     practiceRuntime.learningController.setPaused(true);
   }
+  async function practiceEvidence(attempt:AttemptSummary,evidence:AttemptEvidence) {
+    if(evidence.attemptId!==attempt.id || evidence.measure===null || !Number.isInteger(evidence.measure) || evidence.measure<0) throw new Error("El fragmento no corresponde a este intento.");
+    stopExample();
+    practiceRuntime.learningController.setPaused(true);practiceRuntime.rhythmController.pause();
+    if(session.getSnapshot().document?.score.source.contentHash!==attempt.scoreVersion) {
+      if(BUILT_IN_SCORES.some(item=>item.id===attempt.scoreId)) await openSong(attempt.scoreId,{hand:attempt.hand,speedPercent:attempt.speedPercent});
+      else {
+        const imported=(await listImportedScores()).find(item=>item.id===attempt.scoreId);
+        if(imported) {
+          if(parseMusicXml(imported.xml).source.contentHash!==attempt.scoreVersion) throw new Error("La partitura cambió desde este intento. Abre su versión original para practicar este fragmento.");
+          await openImported(imported);
+        } else {
+          const song=await legacyLibrary.get(attempt.scoreId);
+          if(!song || parseMusicXml(song.musicXml).source.contentHash!==attempt.scoreVersion) throw new Error("No se encuentra esta versión de la partitura en tu biblioteca.");
+          await session.importFile(new File([song.musicXml],"fragmento.musicxml",{type:"application/xml"}));
+          activeDocument.current=session.getSnapshot().document?.key??null;setActiveId(song.id);setImportedRecord(null);
+        }
+      }
+    }
+    const document=session.getSnapshot().document;
+    if(!document || document.score.source.contentHash!==attempt.scoreVersion || evidence.measure>=document.score.measures.length) throw new Error("No se pudo validar el fragmento en la versión musical actual.");
+    practiceRuntime.runtimeController.setMode("learning");practiceRuntime.learningController.setRepeat(false);
+    session.setHandFocus(attempt.hand);session.setPracticeRange({startMeasure:evidence.measure,endMeasure:evidence.measure});session.goToMeasure(evidence.measure);
+    practiceRuntime.runtimeController.setSpeedPercent(attempt.speedPercent);practiceRuntime.learningController.setPaused(true);
+    setNotice("Fragmento listo en Espera. Pulsa Continuar cuando estés preparado.");onAreaChange?.("practice");
+  }
   function resetView() { notationPreferencesStore.resetView(); session.setZoom(100); }
   const selectedScoreDiagnostic = snapshot.requestedBuiltInId ?? snapshot.selectedBuiltInId ?? snapshot.document?.sourceName ?? "ninguna";
   const errors = <>{notice && <p role="alert">{notice}</p>}{snapshot.storageWarning && <p role="status">{snapshot.storageWarning}</p>}{runtimeSnapshot.storageWarning && <p role="status">{runtimeSnapshot.storageWarning}</p>}{snapshot.importError && <div className={styles.importError} role="alert" data-score-error-kind={snapshot.importError.kind}><AlertIcon/><div><strong>{snapshot.importError.message}</strong>{snapshot.document && <span>La partitura anterior se mantiene sin cambios.</span>}<details><summary>Ver diagnóstico</summary>{snapshot.importError.detail}</details>{snapshot.retryAvailable && <button onClick={() => void session.retry()}>Reintentar</button>}</div></div>}</>;
   return <section className={area === "practice" ? styles.focused : styles.workspace} aria-label="Piano Trainer" data-concentration={presentation.concentration} data-settings-open={presentation.settingsOpen} data-practice-view={presentation.view} data-score-session-state={snapshot.status} data-score-selection={selectedScoreDiagnostic}>
     {area !== "practice" && snapshot.document && <button className={styles.returnPractice} onClick={() => { practiceRuntime.learningController.setPaused(false); onAreaChange?.("practice"); }}>Volver a la práctica</button>}
+    {area !== "practice" && <button onClick={() => setFeedbackOpen(true)}>Historial y feedback</button>}
     {(area === "learn" || area === "library") && <LearningHub area={area} onFilterChange={setShowLegacyLibrary} onOpen={(id, options) => void openSong(id, options)} onOpenImported={record => void openImported(record)} onImportTarget={() => { setImportTarget(true); setImportBaseline(snapshot.document?.key ?? null); switchArea("create"); }} />}
-    {area === "settings" && <><h1>Ajustes</h1><p>Tu piano y tus preferencias, en un solo lugar.</p>{settingsPanel}<PersonalSessionControl/><MusicalInputControls input={practiceRuntime.input} onMidiSettings={()=>{}}/><MicrophoneStatusLine input={practiceRuntime.input}/><MicrophoneSettings input={practiceRuntime.input}/><VirtualKeyboard controller={midiController} store={practiceRuntime.keyboardStore}/><details><summary>Ver diagnóstico de partitura</summary><dl><dt>Estado</dt><dd>{snapshot.status}</dd><dt>Renderizador</dt><dd>{rendererStatus}</dd><dt>Partitura</dt><dd>{selectedScoreDiagnostic}</dd></dl></details></>}
+    {area === "settings" && <><h1>Ajustes</h1><p>Tu piano y tus preferencias, en un solo lugar.</p>{settingsPanel}<PersonalSessionControl/><NoteColorSettings/><MusicalInputControls input={practiceRuntime.input} onMidiSettings={()=>{}}/><MicrophoneStatusLine input={practiceRuntime.input}/><MicrophoneSettings input={practiceRuntime.input}/><VirtualKeyboard controller={midiController} store={practiceRuntime.keyboardStore}/><details><summary>Ver diagnóstico de partitura</summary><dl><dt>Estado</dt><dd>{snapshot.status}</dd><dt>Renderizador</dt><dd>{rendererStatus}</dd><dt>Partitura</dt><dd>{selectedScoreDiagnostic}</dd></dl></details></>}
     {(area === "create" || area === "library") && <>
       {area === "create" && <section className={styles.importPanel}><h1>{importTarget ? "Importar mi partitura · Mia & Sebastian’s Theme" : "Crear partitura"}</h1><p>{capabilities.features?.audio ? "Importa una partitura o prepara una desde audio." : "Importa una partitura MusicXML o MXL."} Conserva el archivo original y revisa sus notas.</p><BuiltInAndImportControls snapshot={snapshot} session={session} omrEnabled={capabilities.features?.omr === true} onImported={() => setImportBaseline(null)}/>{errors}{isScorePreparing(snapshot.status) && <p role="status">{preparationLabel(snapshot)}</p>}{snapshot.document && snapshot.selectedBuiltInId === null && snapshot.document.key !== importBaseline && !snapshot.importError && <button onClick={() => void keepImported()}>Guardar y revisar partitura</button>}</section>}
       {area === "create" && capabilities.features === null && <p role="status">{capabilities.failed ? <>No se pudo comprobar la disponibilidad del servidor. MusicXML y MXL siguen disponibles. <button onClick={capabilities.retry}>Reintentar comprobación</button></> : "Comprobando las funciones disponibles…"}</p>}
@@ -694,17 +735,18 @@ export function ScorePracticeWorkspace({
         <button className={styles.primaryControl} aria-label={practiceButtonLabel} disabled={!score || settingsCoverMusic || (runtimeSnapshot.mode === "rhythm" && !rhythmState.midiConnected)} onClick={togglePractice}>{running ? "Ⅱ Pausar" : "▶ Continuar"}</button>
         <button ref={settingsButton} aria-label={presentation.settingsOpen ? "Ocultar ajustes" : "Mostrar ajustes"} aria-controls="practice-settings" aria-expanded={presentation.settingsOpen} onClick={() => setSettingsOpen(!presentation.settingsOpen)}><span className={styles.fullControlLabel} aria-hidden="true">{presentation.settingsOpen ? "Ocultar ajustes" : "Mostrar ajustes"}</span><span className={styles.compactControlLabel} aria-hidden="true">{presentation.settingsOpen ? "Cerrar ajustes" : "Ajustes"}</span></button>
         <button className={styles.concentrationButton} aria-label={presentation.concentration ? "Salir de concentración" : "Concentración"} aria-pressed={presentation.concentration} onClick={() => notationPreferencesStore.setPreferences({concentration:!presentation.concentration})}><span className={styles.fullControlLabel} aria-hidden="true">{presentation.concentration ? "Salir de concentración" : "Concentración"}</span><span className={styles.compactControlLabel} aria-hidden="true">{presentation.concentration ? "Salir" : "Enfocar"}</span></button>
-        <MusicalInputControls input={practiceRuntime.input} onMidiSettings={() => switchArea("settings")}/><OrientationToggle/>
+        <NoteColorToggle/><button className={styles.historyButton} aria-label="Historial y feedback" title="Historial y feedback" onClick={() => setFeedbackOpen(true)}>≡</button><MusicalInputControls input={practiceRuntime.input} onMidiSettings={() => switchArea("settings")}/><OrientationToggle/>
       </div>
       <div className={styles.liveStatus}><MicrophoneStatusLine input={practiceRuntime.input} expectedNotes={snapshot.expectedEvent?.midiNumbers}/>{inputState.kind === "microphone" && runtimeSnapshot.mode === "rhythm" && <p>Ritmo permanece en pausa. <button onClick={()=>changeMode("learning")}>Usar Espera con micrófono</button></p>}{errors}{isScorePreparing(snapshot.status) && <p role="status">{preparationLabel(snapshot)}</p>}
         {importedRecord?.pendingReview && <div role="status">Pendiente de revisión: comprueba notas, octavas y manos. <button onClick={() => void saveImportedScore({...importedRecord,pendingReview:false}).then(record => {setImportedRecord(record); if (!settingsCoverMusic) practiceRuntime.learningController.setPaused(false);})}>He revisado las notas</button></div>}
         {runtimeSnapshot.mode === "learning" ? <PracticeStatus compact controller={practiceRuntime.learningController} onInteract={stopExample} expectedNoteLabels={noteLabels}/> : <RhythmPracticeStatus compact controller={practiceRuntime.rhythmController} expectedNoteLabels={noteLabels}/>}
         <span className={styles.positionLine} data-testid="score-position" title={currentPositionLabel(snapshot)}><span className="sr-only">{currentPositionLabel(snapshot)}</span><span aria-hidden="true">Compás {snapshot.expectedEvent?.displayMeasureNumber ?? rhythmState.displayMeasureNumber ?? "—"} · {Math.round((snapshot.position?.eventIndex ?? 0) / Math.max(1,snapshot.visibleTimeline.length) * 100)}%</span></span>
       </div>
+      {(runtimeSnapshot.mode === "learning" ? learningState.completed : rhythmState.completed) && <button className={styles.feedbackSummaryLink} onClick={() => setFeedbackOpen(true)}>Ver resumen local y pedir feedback IA</button>}
       <div className={styles.practiceBody} data-panel-layout={overlaySettings ? "overlay" : "docked"}>
         <div ref={musicColumnRef} className={styles.musicColumn} inert={settingsCoverMusic}>
           {presentation.view === "cascade" && snapshot.document ? <CascadePracticeStage session={session} learning={practiceRuntime.learningController} rhythm={practiceRuntime.rhythmController} mode={runtimeSnapshot.mode} controller={midiController} keyboardStore={practiceRuntime.keyboardStore} variant={presentation.cascadeVariant} handsLayout={presentation.handsLayout} keyboardRange={presentation.keyboardRange} keyboardScale={presentation.keyboardScale} keyboardHeight={presentation.keyboardHeight} onKeyboardHeightChange={keyboardHeight => notationPreferencesStore.setPreferences({keyboardHeight})} anticipationBeats={presentation.anticipationBeats} perspectiveIntensity={presentation.perspectiveIntensity} expectedNoteLabels={noteLabels}/> : <>
-            <div className={styles.scoreArea}>{snapshot.document ? <OsmdScoreView compact notationView={presentation.scoreLayout} score={snapshot.document.score} musicXml={snapshot.document.xml} expectedEvent={snapshot.expectedEvent} zoomPercent={snapshot.preferences.zoom} hand={snapshot.preferences.handFocus} onStatusChange={handleRendererStatus} playbackPositionSource={runtimeSnapshot.mode === "rhythm" ? practiceRuntime.rhythmController : undefined} feedbackSource={runtimeSnapshot.mode === "learning" ? practiceRuntime.learningController : rhythmFeedbackSource}/> : <div className={styles.emptyScore}><NoteIcon/><strong>Selecciona una canción para comenzar.</strong><button onClick={() => switchArea("learn")}>Explorar el recorrido</button></div>}</div>
+            <div className={styles.scoreArea}>{snapshot.document ? <OsmdScoreView keyboardStore={practiceRuntime.keyboardStore} compact notationView={presentation.scoreLayout} score={snapshot.document.score} musicXml={snapshot.document.xml} expectedEvent={snapshot.expectedEvent} zoomPercent={snapshot.preferences.zoom} hand={snapshot.preferences.handFocus} onStatusChange={handleRendererStatus} playbackPositionSource={runtimeSnapshot.mode === "rhythm" ? practiceRuntime.rhythmController : undefined} feedbackSource={runtimeSnapshot.mode === "learning" ? practiceRuntime.learningController : rhythmFeedbackSource}/> : <div className={styles.emptyScore}><NoteIcon/><strong>Selecciona una canción para comenzar.</strong><button onClick={() => switchArea("learn")}>Explorar el recorrido</button></div>}</div>
             <div className={styles.keyboardArea}><KeyboardHeightDivider max={Math.max(80, Math.min(240, musicHeight - 220))} value={displayedKeyboardHeight} onChange={keyboardHeight => notationPreferencesStore.setPreferences({keyboardHeight})}/><VirtualKeyboard compact controller={midiController} store={practiceRuntime.keyboardStore} rangeMode={presentation.keyboardRange} onRangeModeChange={keyboardRange => notationPreferencesStore.setPreferences({keyboardRange})} scale={presentation.keyboardScale} keyHeight={displayedKeyboardHeight} {...(songRange ? {songRange} : {})} expectedNoteLabels={noteLabels}/></div>
           </>}
         </div>
@@ -729,6 +771,7 @@ export function ScorePracticeWorkspace({
               {runtimeSnapshot.mode === "rhythm" && <small>Ritmo evalúa la pieza completa. Usa Espera para repetir fragmentos.</small>}
             </>}
             {settingsTab === "view" && <>
+              <NoteColorSettings/>
               <label>Nombres<select aria-label="Nombres de notas" value={presentation.names} onChange={event => notationPreferencesStore.setPreferences({names:event.target.value as "solfege"|"letters"})}><option value="solfege">Do–Re–Mi</option><option value="letters">C–D–E</option></select></label>
               <label className={styles.checkLabel}><input type="checkbox" aria-label="Mostrar octava" checked={presentation.showOctave} onChange={event => notationPreferencesStore.setPreferences({showOctave:event.target.checked})}/>Mostrar octava</label>
               <fieldset className={styles.variantChoices}><legend>Variante de cascada</legend>{([["classic","Clásica","▥"],["perspective","Perspectiva","◭"],["hands","Manos separadas","▥ ▥"]] as const).map(([cascadeVariant,label,preview])=><button key={cascadeVariant} aria-pressed={presentation.cascadeVariant===cascadeVariant} onClick={() => notationPreferencesStore.setPreferences({view:"cascade",cascadeVariant})}><span className={styles.variantPreview} aria-hidden="true">{preview}</span>{label}</button>)}</fieldset>
@@ -760,5 +803,6 @@ export function ScorePracticeWorkspace({
         </aside>}
       </div>
     </>}
+    <FeedbackHistoryPanel open={feedbackOpen} onClose={() => setFeedbackOpen(false)} recorder={practiceRuntime.history} onPracticeEvidence={practiceEvidence}/>
   </section>;
 }

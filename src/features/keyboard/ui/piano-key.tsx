@@ -5,6 +5,8 @@ import type { VirtualKeyboardStore } from "@/features/keyboard/application/virtu
 import type { PianoKeyDescriptor } from "@/features/keyboard/domain/piano-layout";
 import { formatFeedbackNote, formatWrittenNote, type NoteLabelPreferences } from "@/features/notation/domain/note-names";
 import { useNotationPreferences } from "@/features/notation/application/notation-preferences";
+import { useNoteColorPreferences } from "@/features/note-colors/application/note-color-preferences";
+import { hasNoteFill, hasActivityColor, resolveKeyColorStep, resolveNoteColor, noteColorInk } from "@/features/note-colors/domain/note-colors";
 import styles from "./virtual-keyboard.module.css";
 
 interface PianoKeyProps {
@@ -57,6 +59,7 @@ function feedbackAccessibleName(
 
 function PianoKeyComponent({ descriptor, store, expectedLabel, expectedVisible = true }: PianoKeyProps) {
   const preferences = useNotationPreferences();
+  const colors = useNoteColorPreferences();
   const subscribe = useCallback(
     (listener: () => void) => store.subscribeKey(descriptor.midiNote, listener),
     [descriptor.midiNote, store],
@@ -71,6 +74,11 @@ function PianoKeyComponent({ descriptor, store, expectedLabel, expectedVisible =
   );
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const isExpected = snapshot.expected && expectedVisible;
+  const colorStep = resolveKeyColorStep(descriptor.midiNote, expectedLabel ? [expectedLabel] : []);
+  const noteColor = resolveNoteColor(colors, colorStep);
+  const active = snapshot.isPressed || snapshot.detected;
+  const showFill = hasNoteFill(colors, active);
+  const colorfulActivity = hasActivityColor(colors) && active;
   const showRestingLabel =
     descriptor.pitchClass === "C" ||
     descriptor.midiNote === 21 ||
@@ -93,7 +101,12 @@ function PianoKeyComponent({ descriptor, store, expectedLabel, expectedVisible =
       className={`${styles.key} ${
         descriptor.kind === "white" ? styles.whiteKey : styles.blackKey
       }`}
-      style={keyPosition(descriptor)}
+      style={{...keyPosition(descriptor), "--note-color":noteColor,"--note-color-ink":noteColorInk(noteColor)} as CSSProperties}
+      data-note-colors={String(colors.enabled)}
+      data-note-color-step={colorStep}
+      data-note-color={noteColor}
+      data-note-fill={String(showFill)}
+      data-note-color-active={String(colorfulActivity)}
       data-midi-note={descriptor.midiNote}
       data-note-name={descriptor.noteName}
       data-key-kind={descriptor.kind}

@@ -11,6 +11,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import type { VirtualKeyboardStore } from "@/features/keyboard/application/virtual-keyboard-store";
+import { useNoteColorPreferences } from "@/features/note-colors/application/note-color-preferences";
 import { useTheme } from "@/components/theme-store";
 import { useNotationPreferences } from "@/features/notation/application/notation-preferences";
 import { formatFeedbackNote, formatWrittenNote, type NoteLabelPreferences } from "@/features/notation/domain/note-names";
@@ -56,7 +58,10 @@ interface ViewState {
   readonly evaluationUnmappedNoteCount: number;
 }
 
+interface NoteColorPerformance { readonly id:string; readonly midiNumber:number; readonly expectedNoteIds:readonly string[]; readonly classification:string; }
+
 export interface ScorePracticeFeedbackSnapshot {
+  readonly performanceEvents?:readonly NoteColorPerformance[];
   readonly currentExpectedEventId: string | null;
   readonly correctNoteIds: readonly string[];
   readonly hasIncorrectScoreFeedback: boolean;
@@ -92,6 +97,7 @@ export interface ScoreRendererWatchdogTimeouts {
 }
 
 export interface OsmdScoreViewProps {
+  readonly keyboardStore?: VirtualKeyboardStore;
   readonly compact?: boolean;
   readonly notationView?: "horizontal" | "systems";
   readonly score: Score;
@@ -248,9 +254,26 @@ export function OsmdScoreView({
   watchdogTimeouts,
   onStatusChange,
   feedbackSource,
-  playbackPositionSource, compact = false, notationView: controlledNotationView,
+  playbackPositionSource, keyboardStore, compact = false, notationView: controlledNotationView,
 }: OsmdScoreViewProps) {
   const theme = useTheme();
+  const noteColors = useNoteColorPreferences();
+  const noteColorsRef = useRef(noteColors);
+  noteColorsRef.current = noteColors;
+  const keyboardStoreRef = useRef(keyboardStore);
+  keyboardStoreRef.current = keyboardStore;
+  const feedbackSourceRef=useRef(feedbackSource);feedbackSourceRef.current=feedbackSource;
+  const noteAttackHistory=useRef(new WeakMap<ScoreRenderer,{count:number;lastId:string}>());
+  const syncNoteAttacks=useCallback((renderer:ScoreRenderer)=>{
+    const events=feedbackSourceRef.current?.getSnapshot().performanceEvents ?? [];
+    const previous=noteAttackHistory.current.get(renderer);
+    let index=previous && events[previous.count-1]?.id===previous.lastId ? previous.count : 0;
+    for(;index<events.length;index++){
+      const event=events[index]!;
+      renderer.recordNoteAttack?.(event.midiNumber,event.classification==="correct"?event.expectedNoteIds:[]);
+    }
+    noteAttackHistory.current.set(renderer,{count:events.length,lastId:events.at(-1)?.id ?? ""});
+  },[]);
   const preferences = useNotationPreferences();
   const titleId = useId();
   const descriptionId = useId();
@@ -454,6 +477,7 @@ export function OsmdScoreView({
         // Apply any layout changes made while OSMD was loading, then prepare
         // the expected marker before replacing the last known-good surface.
         renderer.updateLayout(layoutRef.current);
+        renderer.setNoteColors?.(noteColorsRef.current);
         renderer.setPlaybackPosition?.(playbackPositionRef.current);
         const latestExpected = expectedRef.current;
         renderer.setExpected(
@@ -464,6 +488,9 @@ export function OsmdScoreView({
           practiceFeedbackRef.current,
         );
         const initialFeedbackResult = renderer.setPracticeFeedback(initialFeedback);
+        syncNoteAttacks(renderer);
+        const keys=keyboardStoreRef.current?.getSummarySnapshot();
+        if(keys)renderer.setNoteActivity?.(keys);
         if (
           !host.isConnected ||
           !stagingSurface.isConnected ||
@@ -550,7 +577,7 @@ export function OsmdScoreView({
     notifyStatus,
     renderAttempt,
     score,
-    notationView,
+    notationView, syncNoteAttacks,
   ]);
 
   useEffect(() => {
@@ -569,6 +596,26 @@ export function OsmdScoreView({
       handleImperativeError("layout-update-failed", error);
     }
   }, [hand, handleImperativeError, theme, zoomPercent, notationView]);
+
+  useEffect(() => {
+    try { activeRendererRef.current?.renderer.setNoteColors?.(noteColors); }
+    catch(error){handleImperativeError("note-color-update-failed",error);}
+  }, [noteColors,handleImperativeError]);
+
+  useEffect(()=>{
+    if(!feedbackSource)return;
+    const update=()=>{const renderer=activeRendererRef.current?.renderer;if(renderer)syncNoteAttacks(renderer);};
+    update();return feedbackSource.subscribe(update);
+  },[feedbackSource,syncNoteAttacks]);
+
+  useEffect(() => {
+    if(!keyboardStore)return;
+    const update=()=>{
+      try{const renderer=activeRendererRef.current?.renderer;if(renderer){syncNoteAttacks(renderer);renderer.setNoteActivity?.(keyboardStore.getSummarySnapshot());}}
+      catch(error){handleImperativeError("note-activity-update-failed",error);}
+    };
+    update();return keyboardStore.subscribeSummary(update);
+  },[keyboardStore,handleImperativeError,syncNoteAttacks]);
 
   useEffect(() => {
     try {

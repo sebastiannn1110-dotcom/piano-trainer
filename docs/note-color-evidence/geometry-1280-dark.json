@@ -1,0 +1,649 @@
+{
+  "simulatedMidi": true,
+  "reports": [
+    {
+      "name": "Partitura",
+      "rotated": false,
+      "music": [
+        {
+          "x": 10,
+          "y": 154.1875,
+          "width": 1260,
+          "height": 416.8125,
+          "top": 154.1875,
+          "right": 1270,
+          "bottom": 571,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 572,
+          "width": 1260,
+          "height": 140,
+          "top": 572,
+          "right": 1270,
+          "bottom": 712,
+          "left": 10
+        }
+      ],
+      "bars": [],
+      "currentDrawing": true,
+      "alignment": 0,
+      "pageWidth": 1280,
+      "observedAlignment": [
+        0
+      ]
+    },
+    {
+      "name": "Partitura",
+      "rotated": true,
+      "music": [
+        {
+          "x": 10,
+          "y": 149,
+          "width": 1260,
+          "height": 368.015625,
+          "top": 149,
+          "right": 1270,
+          "bottom": 517.015625,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 8,
+          "width": 1260,
+          "height": 140,
+          "top": 8,
+          "right": 1270,
+          "bottom": 148,
+          "left": 10
+        }
+      ],
+      "bars": [],
+      "currentDrawing": true,
+      "alignment": 0,
+      "pageWidth": 1280,
+      "observedAlignment": [
+        0
+      ]
+    },
+    {
+      "name": "Clásica",
+      "rotated": false,
+      "music": [
+        {
+          "x": 10,
+          "y": 127.1875,
+          "width": 1260,
+          "height": 444.8125,
+          "top": 127.1875,
+          "right": 1270,
+          "bottom": 572,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 572,
+          "width": 1260,
+          "height": 140,
+          "top": 572,
+          "right": 1270,
+          "bottom": 712,
+          "left": 10
+        }
+      ],
+      "bars": [
+        {
+          "note": 50,
+          "color": "#22C55E"
+        },
+        {
+          "note": 71,
+          "color": "#FDE68A"
+        },
+        {
+          "note": 55,
+          "color": "#F97316"
+        },
+        {
+          "note": 50,
+          "color": "#22C55E"
+        },
+        {
+          "note": 74,
+          "color": "#22C55E"
+        },
+        {
+          "note": 43,
+          "color": "#F97316"
+        },
+        {
+          "note": 72,
+          "color": "#3B82F6"
+        },
+        {
+          "note": 52,
+          "color": "#D946EF"
+        },
+        {
+          "note": 74,
+          "color": "#22C55E"
+        },
+        {
+          "note": 55,
+          "color": "#F97316"
+        },
+        {
+          "note": 52,
+          "color": "#D946EF"
+        },
+        {
+          "note": 76,
+          "color": "#D946EF"
+        },
+        {
+          "note": 48,
+          "color": "#3B82F6"
+        }
+      ],
+      "currentDrawing": true,
+      "alignment": 0.21875,
+      "pageWidth": 1280,
+      "observedAlignment": [
+        0.21875,
+        0.21875
+      ]
+    },
+    {
+      "name": "Clásica",
+      "rotated": true,
+      "music": [
+        {
+          "x": 10,
+          "y": 148,
+          "width": 1260,
+          "height": 396.015625,
+          "top": 148,
+          "right": 1270,
+          "bottom": 544.015625,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 8,
+          "width": 1260,
+          "height": 140,
+          "top": 8,
+          "right": 1270,
+          "bottom": 148,
+          "left": 10
+        }
+      ],
+      "bars": [
+        {
+          "note": 50,
+          "color": "#22C55E"
+        },
+        {
+          "note": 71,
+          "color": "#FDE68A"
+        },
+        {
+          "note": 55,
+          "color": "#F97316"
+        },
+        {
+          "note": 50,
+          "color": "#22C55E"
+        },
+        {
+          "note": 74,
+          "color": "#22C55E"
+        },
+        {
+          "note": 43,
+          "color": "#F97316"
+        },
+        {
+          "note": 72,
+          "color": "#3B82F6"
+        },
+        {
+          "note": 52,
+          "color": "#D946EF"
+        },
+        {
+          "note": 74,
+          "color": "#22C55E"
+        },
+        {
+          "note": 55,
+          "color": "#F97316"
+        },
+        {
+          "note": 52,
+          "color": "#D946EF"
+        },
+        {
+          "note": 76,
+          "color": "#D946EF"
+        },
+        {
+          "note": 48,
+          "color": "#3B82F6"
+        }
+      ],
+      "currentDrawing": true,
+      "alignment": 0.21875,
+      "pageWidth": 1280,
+      "observedAlignment": [
+        0.21875,
+        0.21875
+      ]
+    },
+    {
+      "name": "Perspectiva",
+      "rotated": false,
+      "music": [
+        {
+          "x": 10,
+          "y": 127.1875,
+          "width": 1260,
+          "height": 444.8125,
+          "top": 127.1875,
+          "right": 1270,
+          "bottom": 572,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 572,
+          "width": 1260,
+          "height": 140,
+          "top": 572,
+          "right": 1270,
+          "bottom": 712,
+          "left": 10
+        }
+      ],
+      "bars": [
+        {
+          "note": 50,
+          "color": "#22C55E"
+        },
+        {
+          "note": 71,
+          "color": "#FDE68A"
+        },
+        {
+          "note": 55,
+          "color": "#F97316"
+        },
+        {
+          "note": 50,
+          "color": "#22C55E"
+        },
+        {
+          "note": 74,
+          "color": "#22C55E"
+        },
+        {
+          "note": 43,
+          "color": "#F97316"
+        },
+        {
+          "note": 72,
+          "color": "#3B82F6"
+        },
+        {
+          "note": 52,
+          "color": "#D946EF"
+        },
+        {
+          "note": 74,
+          "color": "#22C55E"
+        },
+        {
+          "note": 55,
+          "color": "#F97316"
+        },
+        {
+          "note": 52,
+          "color": "#D946EF"
+        },
+        {
+          "note": 76,
+          "color": "#D946EF"
+        },
+        {
+          "note": 48,
+          "color": "#3B82F6"
+        }
+      ],
+      "currentDrawing": true,
+      "alignment": 0.21875,
+      "pageWidth": 1280,
+      "observedAlignment": [
+        0.21875,
+        0.21875
+      ]
+    },
+    {
+      "name": "Perspectiva",
+      "rotated": true,
+      "music": [
+        {
+          "x": 10,
+          "y": 148,
+          "width": 1260,
+          "height": 396.015625,
+          "top": 148,
+          "right": 1270,
+          "bottom": 544.015625,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 8,
+          "width": 1260,
+          "height": 140,
+          "top": 8,
+          "right": 1270,
+          "bottom": 148,
+          "left": 10
+        }
+      ],
+      "bars": [
+        {
+          "note": 50,
+          "color": "#22C55E"
+        },
+        {
+          "note": 71,
+          "color": "#FDE68A"
+        },
+        {
+          "note": 55,
+          "color": "#F97316"
+        },
+        {
+          "note": 50,
+          "color": "#22C55E"
+        },
+        {
+          "note": 74,
+          "color": "#22C55E"
+        },
+        {
+          "note": 43,
+          "color": "#F97316"
+        },
+        {
+          "note": 72,
+          "color": "#3B82F6"
+        },
+        {
+          "note": 52,
+          "color": "#D946EF"
+        },
+        {
+          "note": 74,
+          "color": "#22C55E"
+        },
+        {
+          "note": 55,
+          "color": "#F97316"
+        },
+        {
+          "note": 52,
+          "color": "#D946EF"
+        },
+        {
+          "note": 76,
+          "color": "#D946EF"
+        },
+        {
+          "note": 48,
+          "color": "#3B82F6"
+        }
+      ],
+      "currentDrawing": true,
+      "alignment": 0.21875,
+      "pageWidth": 1280,
+      "observedAlignment": [
+        0.21875,
+        0.21875
+      ]
+    },
+    {
+      "name": "Manos separadas",
+      "rotated": false,
+      "music": [
+        {
+          "x": 10,
+          "y": 127.1875,
+          "width": 625,
+          "height": 444.8125,
+          "top": 127.1875,
+          "right": 635,
+          "bottom": 572,
+          "left": 10
+        },
+        {
+          "x": 645,
+          "y": 127.1875,
+          "width": 625,
+          "height": 444.8125,
+          "top": 127.1875,
+          "right": 1270,
+          "bottom": 572,
+          "left": 645
+        }
+      ],
+      "keys": [
+        {
+          "x": 10,
+          "y": 572,
+          "width": 625,
+          "height": 140,
+          "top": 572,
+          "right": 635,
+          "bottom": 712,
+          "left": 10
+        },
+        {
+          "x": 645,
+          "y": 572,
+          "width": 625,
+          "height": 140,
+          "top": 572,
+          "right": 1270,
+          "bottom": 712,
+          "left": 645
+        }
+      ],
+      "bars": [
+        {
+          "note": 50,
+          "color": "#22C55E"
+        },
+        {
+          "note": 55,
+          "color": "#F97316"
+        },
+        {
+          "note": 50,
+          "color": "#22C55E"
+        },
+        {
+          "note": 43,
+          "color": "#F97316"
+        },
+        {
+          "note": 52,
+          "color": "#D946EF"
+        },
+        {
+          "note": 55,
+          "color": "#F97316"
+        },
+        {
+          "note": 52,
+          "color": "#D946EF"
+        },
+        {
+          "note": 48,
+          "color": "#3B82F6"
+        },
+        {
+          "note": 71,
+          "color": "#FDE68A"
+        },
+        {
+          "note": 74,
+          "color": "#22C55E"
+        },
+        {
+          "note": 72,
+          "color": "#3B82F6"
+        },
+        {
+          "note": 74,
+          "color": "#22C55E"
+        },
+        {
+          "note": 76,
+          "color": "#D946EF"
+        }
+      ],
+      "currentDrawing": true,
+      "alignment": 0.19531250000022737,
+      "pageWidth": 1280,
+      "observedAlignment": [
+        0.19531250000022737,
+        0.19531250000022737
+      ]
+    },
+    {
+      "name": "Manos separadas",
+      "rotated": true,
+      "music": [
+        {
+          "x": 645,
+          "y": 148,
+          "width": 625,
+          "height": 396.015625,
+          "top": 148,
+          "right": 1270,
+          "bottom": 544.015625,
+          "left": 645
+        },
+        {
+          "x": 10,
+          "y": 148,
+          "width": 625,
+          "height": 396.015625,
+          "top": 148,
+          "right": 635,
+          "bottom": 544.015625,
+          "left": 10
+        }
+      ],
+      "keys": [
+        {
+          "x": 645,
+          "y": 8,
+          "width": 625,
+          "height": 140,
+          "top": 8,
+          "right": 1270,
+          "bottom": 148,
+          "left": 645
+        },
+        {
+          "x": 10,
+          "y": 8,
+          "width": 625,
+          "height": 140,
+          "top": 8,
+          "right": 635,
+          "bottom": 148,
+          "left": 10
+        }
+      ],
+      "bars": [
+        {
+          "note": 50,
+          "color": "#22C55E"
+        },
+        {
+          "note": 55,
+          "color": "#F97316"
+        },
+        {
+          "note": 50,
+          "color": "#22C55E"
+        },
+        {
+          "note": 43,
+          "color": "#F97316"
+        },
+        {
+          "note": 52,
+          "color": "#D946EF"
+        },
+        {
+          "note": 55,
+          "color": "#F97316"
+        },
+        {
+          "note": 52,
+          "color": "#D946EF"
+        },
+        {
+          "note": 48,
+          "color": "#3B82F6"
+        },
+        {
+          "note": 71,
+          "color": "#FDE68A"
+        },
+        {
+          "note": 74,
+          "color": "#22C55E"
+        },
+        {
+          "note": 72,
+          "color": "#3B82F6"
+        },
+        {
+          "note": 74,
+          "color": "#22C55E"
+        },
+        {
+          "note": 76,
+          "color": "#D946EF"
+        }
+      ],
+      "currentDrawing": true,
+      "alignment": 0.19531250000022737,
+      "pageWidth": 1280,
+      "observedAlignment": [
+        0.19531250000022737,
+        0.19531250000022737
+      ]
+    }
+  ]
+}

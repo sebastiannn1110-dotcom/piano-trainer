@@ -1,3 +1,4 @@
+import { DEFAULT_NOTE_COLOR_PREFERENCES, EMPTY_NOTE_COLOR_ACTIVITY, hasNoteFill, hasActivityColor, resolveNoteColor, noteColorInk, type NoteColorPreferences, type NoteColorActivity } from "@/features/note-colors/domain/note-colors";
 import { logicalClientRect } from "@/core/orientation/orientation";
 import type {
   GraphicalNote,
@@ -51,6 +52,7 @@ interface RuntimeRecord {
 interface SvgGraphicalNote extends GraphicalNote {
   readonly vfnoteIndex?: number;
   getSVGGElement?(): SVGGElement;
+  getNoteheadSVGs?(): HTMLElement[];
 }
 
 interface NoteCandidate {
@@ -259,13 +261,10 @@ function emptyExpectedResult(): ScoreExpectedRenderResult {
 function graphicalNoteheadFor(
   graphicalNote: SvgGraphicalNote,
 ): SVGGElement | null {
-  const group = graphicalNote.getSVGGElement?.();
-  if (group === undefined) {
-    return null;
-  }
-  const noteheads = group.querySelectorAll<SVGGElement>(".vf-notehead");
-  const index = graphicalNote.vfnoteIndex ?? 0;
-  return noteheads.item(index);
+  // Public adapter API in installed OSMD 2.1.2. Its VexFlow chord index is
+  // the identity mapping; no SVG class/position selector guesses note heads.
+  const heads = graphicalNote.getNoteheadSVGs?.();
+  return heads?.[graphicalNote.vfnoteIndex ?? 0] as unknown as SVGGElement ?? null;
 }
 
 function setNoteheadColor(notehead: SVGGElement, color: string): void {
@@ -344,6 +343,12 @@ export class OsmdScoreRenderer implements ScoreRenderer {
   private currentPracticeFeedback: ScorePracticeRenderFeedback | null = null;
   private readonly sourceNoteByDomainId = new Map<string, OsmdNote>();
   private highlightedSourceNotes: OsmdNote[] = [];
+  private noteColors: NoteColorPreferences = DEFAULT_NOTE_COLOR_PREFERENCES;
+  private noteActivity: NoteColorActivity = EMPTY_NOTE_COLOR_ACTIVITY;
+  private readonly domainNotes = new Map<string, ScoreNote>();
+  private readonly noteheads = new Map<string, SVGGElement>();
+  private readonly activeBindings = new Map<number, readonly string[]>();
+  private readonly presentationBadges = new Map<string, SVGTextElement>();
   private highlightedNoteheads: SVGGElement[] = [];
   private readonly cursorStepByPosition = new Map<string, number>();
   private readonly timedCursorSteps: Array<{ measureIndex: number; onsetBeats: number; step: number }> = [];
@@ -359,6 +364,7 @@ export class OsmdScoreRenderer implements ScoreRenderer {
     signal?: AbortSignal,
   ) {
     this.layout = layout;
+    for (const measure of score.measures) for (const note of measure.events) if (note.kind === "note") this.domainNotes.set(note.id,note);
     this.loadSignal = signal;
     this.osmd = new runtime.OpenSheetMusicDisplay(
       container,
@@ -409,6 +415,7 @@ export class OsmdScoreRenderer implements ScoreRenderer {
       this.decorateSvg();
       scoreLifecycleTrace("rendering", "note-mapping-start", context);
       const result = this.rebuildNoteMapping();
+      this.rebuildNoteheads();
       scoreLifecycleTrace("rendering", "note-mapping-complete", {
         ...context,
         mappedNoteCount: result.mappedNoteCount,
@@ -519,7 +526,7 @@ export class OsmdScoreRenderer implements ScoreRenderer {
         continue;
       }
 
-      graphicalNote.setColor(EXPECTED_ACCENT, {
+      if (!this.noteColors.enabled) graphicalNote.setColor(EXPECTED_ACCENT, {
         applyToFlag: true,
         applyToLedgerLines: true,
         applyToModifiers: true,
@@ -538,7 +545,7 @@ export class OsmdScoreRenderer implements ScoreRenderer {
     const entireEventCorrect =
       event.noteIds.length > 0 &&
       event.noteIds.every((noteId) => correctNoteIds.has(noteId));
-    if (entireEventCorrect) {
+    if (entireEventCorrect && !this.noteColors.enabled) {
       for (const { graphicalNote } of mappedNotes) {
         graphicalNote.setColor(CORRECT_ACCENT, {
           applyToFlag: true,
@@ -563,10 +570,8 @@ export class OsmdScoreRenderer implements ScoreRenderer {
         notehead.classList.add("osmd-correct-note");
         notehead.setAttribute("data-score-correct", "true");
       }
-      setNoteheadColor(
-        notehead,
-        correct ? CORRECT_ACCENT : EXPECTED_ACCENT,
-      );
+      if (this.noteColors.enabled) this.paintNote(noteId);
+      else setNoteheadColor(notehead, correct ? CORRECT_ACCENT : EXPECTED_ACCENT);
       this.highlightedNoteheads.push(notehead);
     }
 
@@ -575,6 +580,79 @@ export class OsmdScoreRenderer implements ScoreRenderer {
       unmappedNoteIds: Object.freeze(unmappedNoteIds),
       cursorPositioned: this.moveCursorTo(event),
     };
+  }
+
+  setNoteColors(preferences: NoteColorPreferences): void {
+    this.noteColors=preferences;
+    if(!this.loaded || this.disposed)return;
+    // Remove the legacy full-note accent before applying head-only identity.
+    this.clearExpectedHighlight();
+    for(const id of this.noteheads.keys())this.paintNote(id);
+    if(this.currentExpected)this.applyExpectedAndFeedback(this.currentExpected);
+  }
+
+  recordNoteAttack(midiNumber:number,noteIds:readonly string[]):void {
+    const affected=this.activeBindings.get(midiNumber) ?? [];
+    const ids=noteIds.filter(id=>this.domainNotes.get(id)?.midiNumber===midiNumber);
+    this.activeBindings.set(midiNumber,ids);
+    if(this.loaded && !this.disposed && this.noteColors.enabled)for(const id of new Set([...affected,...ids]))this.paintNote(id);
+  }
+
+  setNoteActivity(activity: NoteColorActivity): void {
+    const affected=new Set([...this.activeBindings.values()].flat());
+    const active=new Set([...activity.pressedNotes,...activity.detectedNotes,...activity.sustainedNotes]);
+    for(const midi of this.activeBindings.keys())if(!active.has(midi))this.activeBindings.delete(midi);
+    for(const midi of active)if(!this.activeBindings.has(midi))this.activeBindings.set(midi,this.currentExpected?.notes.filter(note=>note.midiNumber===midi).map(note=>note.noteId)??[]);
+    for(const ids of this.activeBindings.values())for(const id of ids)affected.add(id);
+    this.noteActivity=activity;
+    if(this.loaded && !this.disposed && this.noteColors.enabled)for(const id of affected)this.paintNote(id);
+  }
+
+  private rebuildNoteheads(): void {
+    this.noteheads.clear();this.presentationBadges.clear();
+    for(const [id,source] of this.sourceNoteByDomainId){
+      const graphical=this.graphicalNoteFor(source);
+      const head=graphical ? graphicalNoteheadFor(graphical as SvgGraphicalNote) : null;
+      if(head){this.noteheads.set(id,head);head.dataset.scoreDomainNote=id;this.paintNote(id);}
+    }
+  }
+
+  private paintNote(id:string, baseOnly=false):void {
+    const head=this.noteheads.get(id),note=this.domainNotes.get(id);
+    if(!head || !note)return;
+    const expected=!baseOnly && this.currentExpected?.noteIds.includes(id)===true;
+    const correct=expected && this.currentPracticeFeedback?.correctNoteIds.includes(id)===true;
+    const bound=this.activeBindings.get(note.midiNumber)?.includes(id)===true;
+    const detected=bound && this.noteActivity.detectedNotes.includes(note.midiNumber);
+    const pressed=bound && this.noteActivity.pressedNotes.includes(note.midiNumber);
+    const sustained=bound && this.noteActivity.sustainedNotes.includes(note.midiNumber);
+    const active=pressed || detected;
+    const fill=hasNoteFill(this.noteColors,active);
+    const color=fill ? resolveNoteColor(this.noteColors,note.step) : themeMusicColor(this.layout.theme);
+    this.presentationBadges.get(id)?.remove();this.presentationBadges.delete(id);
+    head.dataset.noteColorStep=note.step;
+    head.dataset.noteColor=color;
+    head.dataset.noteColors=String(this.noteColors.enabled);
+    head.dataset.noteColorActive=String(active);
+    head.dataset.noteSustained=String(sustained);
+    setNoteheadColor(head,color);
+    for(const child of head.querySelectorAll<SVGElement>("path")) {
+      child.style.stroke=fill ? noteColorInk(color) : "";
+      child.style.strokeWidth=fill ? ".45px" : "";
+      child.style.paintOrder=fill ? "stroke fill" : "";
+    }
+    head.style.filter=this.noteColors.enabled && hasActivityColor(this.noteColors) && active ? `drop-shadow(0 0 3px ${color})` : "";
+    if(!this.noteColors.enabled)return;
+    const marker=[correct?"✓":expected?"◎":"",active?(detected?"≈":"●"):"",sustained?"S":""].join("");
+    if(!marker)return;
+    let box:DOMRect;
+    try{box=head.getBBox();}catch{return;}
+    const badge=document.createElementNS("http://www.w3.org/2000/svg","text");
+    badge.setAttribute("x",String(box.x+box.width+2));badge.setAttribute("y",String(box.y+box.height/2+3));
+    badge.setAttribute("font-size","10");badge.setAttribute("font-family","system-ui,sans-serif");badge.setAttribute("font-weight","800");
+    badge.setAttribute("fill",correct?(this.layout.theme==="dark"?"#89F6C2":"#075638"):themeMusicColor(this.layout.theme));
+    badge.setAttribute("stroke",this.layout.theme==="dark"?"#191B26":"#FFFFFF");badge.setAttribute("stroke-width","2.5");badge.setAttribute("paint-order","stroke fill");
+    badge.setAttribute("data-note-color-marker",id);badge.textContent=marker;head.append(badge);this.presentationBadges.set(id,badge);
   }
 
   resize(): void {
@@ -596,6 +674,7 @@ export class OsmdScoreRenderer implements ScoreRenderer {
     }
     this.disposed = true;
     this.sourceNoteByDomainId.clear();
+    this.noteheads.clear();this.activeBindings.clear();this.presentationBadges.clear();this.domainNotes.clear();
     this.cursorStepByPosition.clear();
     this.highlightedSourceNotes = [];
     try {
@@ -752,6 +831,7 @@ export class OsmdScoreRenderer implements ScoreRenderer {
       notehead.removeAttribute("data-score-expected");
       notehead.removeAttribute("data-score-correct");
       notehead.removeAttribute("data-score-note-id");
+      const id=notehead.dataset.scoreDomainNote;if(id)this.paintNote(id,true);
     }
     this.highlightedSourceNotes = [];
     this.highlightedNoteheads = [];
@@ -813,6 +893,7 @@ export class OsmdScoreRenderer implements ScoreRenderer {
     this.assertRenderedSurface();
     this.decorateSvg();
     this.rebuildCursorIndex();
+    this.rebuildNoteheads();
     this.setExpected(expected);
     this.setPracticeFeedback(practiceFeedback);
     // Reconstructing the SVG invalidates native scroll animations. Restore

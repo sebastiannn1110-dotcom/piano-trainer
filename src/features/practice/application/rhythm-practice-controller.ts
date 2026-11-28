@@ -139,6 +139,7 @@ export interface RhythmPracticeSnapshot {
 }
 
 export interface RhythmScoreFeedbackSnapshot {
+  readonly performanceEvents: readonly PerformanceEvent[];
   readonly currentExpectedEventId: string | null;
   readonly correctNoteIds: readonly string[];
   readonly hasIncorrectScoreFeedback: boolean;
@@ -170,6 +171,7 @@ const EMPTY_COUNTERS: RhythmPracticeCounters = Object.freeze({
 });
 
 const INITIAL_FEEDBACK_SNAPSHOT: RhythmScoreFeedbackSnapshot = Object.freeze({
+  performanceEvents: EMPTY_PERFORMANCE_EVENTS,
   currentExpectedEventId: null,
   correctNoteIds: EMPTY_STRINGS,
   hasIncorrectScoreFeedback: false,
@@ -1288,6 +1290,7 @@ export class RhythmPracticeController {
   private publishFeedback(): void {
     const score = this.dependencies.scoreSession.getSnapshot();
     this.feedbackSnapshot = Object.freeze({
+      performanceEvents: Object.freeze([...this.performanceEvents]),
       currentExpectedEventId:
         this.feedbackExpectedEventId ?? score.expectedEvent?.id ?? null,
       correctNoteIds: immutableStrings(this.correctNoteFeedback.keys()),

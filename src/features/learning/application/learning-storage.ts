@@ -1,6 +1,10 @@
 import { DATABASE_SCHEMA_VERSION, getDatabase, type PianoTrainerDatabase, type StoredSetting } from "@/core/storage/database";
 import { buildExpectedTimeline } from "@/features/score/domain/expected-event";
 import { parseMusicXml } from "@/features/score/infrastructure/musicxml-parser";
+import { NOTE_COLOR_KEY, isNoteColorPreferences, normalizeNoteColorPreferences } from "@/features/note-colors/domain/note-colors";
+import { HISTORY_STORAGE_PREFIX, historySettingKey, HISTORY_CHANGED_EVENT } from "@/features/history/application/history-storage";
+import { isStoredAttempt } from "@/features/history/domain/practice-attempt";
+import { FEEDBACK_STORAGE_PREFIX, validateFeedbackSetting } from "@/features/feedback/application/feedback-client";
 import { isNotationPreferences, NOTATION_PREFERENCES_KEY } from "@/features/notation/domain/notation-preferences";
 
 const PREFIX = "learning.v1.";
@@ -241,6 +245,12 @@ function validateBackupRecord(value: unknown): StoredSetting {
   if (!isRecord(value) || !validBackupText(value.key) || !finiteNonnegative(value.updatedAt)) throw new Error("La copia contiene un registro inválido.");
   const settingKey = value.key;
   const payload = value.value;
+  if (settingKey === NOTE_COLOR_KEY && isNoteColorPreferences(payload)) return record(settingKey,normalizeNoteColorPreferences(payload),value.updatedAt);
+  if (settingKey.startsWith(HISTORY_STORAGE_PREFIX)) {
+    if (!isStoredAttempt(payload) || settingKey !== historySettingKey(payload.summary.id)) throw new Error("La copia contiene un intento de práctica inválido.");
+    return record(settingKey,payload,value.updatedAt);
+  }
+  if (settingKey.startsWith(FEEDBACK_STORAGE_PREFIX)) return validateFeedbackSetting(value);
   if (settingKey === NOTATION_PREFERENCES_KEY && isNotationPreferences(payload)) return record(settingKey, payload, value.updatedAt);
   if (settingKey.startsWith(key("imported"))) {
     if (!isImportedScore(payload) || !validBackupText(payload.id) || payload.id.startsWith("learning-") ||
@@ -277,7 +287,13 @@ function validateBackupRecord(value: unknown): StoredSetting {
 
 /** This backup intentionally excludes MIDI settings, credentials and the separate audio library. */
 export async function exportLearningBackup(database: PianoTrainerDatabase = getDatabase()): Promise<Blob> {
-  const records = (await database.settings.where("key").startsWith(PREFIX).toArray()).map(validateBackupRecord);
+  const groups = await Promise.all([
+    database.settings.where("key").startsWith(PREFIX).toArray(),
+    database.settings.where("key").startsWith(HISTORY_STORAGE_PREFIX).toArray(),
+    database.settings.where("key").startsWith(FEEDBACK_STORAGE_PREFIX).toArray(),
+    database.settings.get(NOTE_COLOR_KEY).then(value=>value?[value]:[]),
+  ]);
+  const records = groups.flat().map(validateBackupRecord);
   return new Blob([JSON.stringify({ schema: BACKUP_SCHEMA, exportedAt: Date.now(), records })], { type: "application/json" });
 }
 
@@ -304,6 +320,17 @@ export async function restoreLearningBackup(file: Pick<File, "size" | "text">, d
   if (records.some(item => item.key === NOTATION_PREFERENCES_KEY) && typeof window !== "undefined") {
     const { notationPreferencesStore } = await import("@/features/notation/application/notation-preferences");
     await notationPreferencesStore.load(true);
+  }
+  if (typeof window !== "undefined") {
+    if (records.some(item => item.key === NOTE_COLOR_KEY)) {
+      const { noteColorPreferencesStore } = await import("@/features/note-colors/application/note-color-preferences");
+      await noteColorPreferencesStore.load(true);
+    }
+    if (records.some(item => item.key.startsWith(HISTORY_STORAGE_PREFIX))) window.dispatchEvent(new Event(HISTORY_CHANGED_EVENT));
+    if (records.some(item => item.key.startsWith(FEEDBACK_STORAGE_PREFIX))) {
+      const { feedbackClient } = await import("@/features/feedback/application/feedback-client");
+      await feedbackClient.load(true);
+    }
   }
   return result;
 }

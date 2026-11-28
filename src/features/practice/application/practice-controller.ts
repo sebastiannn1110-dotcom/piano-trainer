@@ -68,6 +68,9 @@ export interface PracticeSnapshot {
   readonly hasIncorrectScoreFeedback: boolean;
   readonly performanceEvents: readonly PerformanceEvent[];
   readonly counters: PracticeCounters;
+  /** Read-only journal facts; never used to decide evaluation or advance. */
+  readonly chordExpirationCount?: number;
+  readonly lastChordExpiration?: {readonly sequence:number; readonly expectedEventId:string; readonly missingMidiNumbers:readonly number[]} | null;
 }
 
 export interface CompletedPracticeRun {
@@ -249,6 +252,8 @@ export class PracticeController {
   private readonly correctNoteIds = new Set<string>();
   private readonly completedExpectedEventIds = new Set<string>();
   private performanceEvents: PerformanceEvent[] = [];
+  private chordExpirationCount = 0;
+  private lastChordExpiration: Exclude<PracticeSnapshot["lastChordExpiration"],undefined> = null;
   private correctAttempts = 0;
   private incorrectAttempts = 0;
   private extraNotes = 0;
@@ -598,6 +603,8 @@ export class PracticeController {
     this.completedExpectedEventIds.clear();
     this.totalEvents = this.dependencies.scoreSession.getSnapshot().visibleTimeline.length;
     this.performanceEvents = [];
+    this.chordExpirationCount = 0;
+    this.lastChordExpiration = null;
     this.completed = false;
     this.lastResult = null;
     this.clearVisualFeedback();
@@ -729,6 +736,8 @@ export class PracticeController {
   private applyChordExpiration(expiration: ExpiredChordProgress): void {
     if (!this.isCurrentTarget(expiration.expectedEventId, expiration.generation, expiration.fingerprint)) return;
     this.pendingChordExpiration = null;
+    this.chordExpirationCount++;
+    this.lastChordExpiration = Object.freeze({sequence:this.chordExpirationCount,expectedEventId:expiration.expectedEventId,missingMidiNumbers:Object.freeze(expiration.missingMidiNumbers.filter(midi=>!expiration.clearedMidiNumbers.includes(midi)))});
     this.correctMidiNumbers.clear();
     this.correctNoteIds.clear();
     this.lastResult = null;
@@ -894,6 +903,8 @@ export class PracticeController {
       hasIncorrectScoreFeedback: this.incorrectMidiNumbers.size > 0,
       performanceEvents: Object.freeze([...this.performanceEvents]),
       counters,
+      chordExpirationCount: this.chordExpirationCount,
+      lastChordExpiration: this.lastChordExpiration,
     });
     this.dependencies.keyboard?.setExpectedNotes(
       scoreSnapshot.status === "ready"

@@ -17,7 +17,7 @@ describe("upload routing without Proxy body cloning", () => {
   it.each([
     "/api/audio/sources", "/api/audio/jobs", "/api/audio/health",
     "/api/audio/sources/0123456789abcdef/audio", "/api/audio/jobs/0123456789abcdef/cancel",
-    "/api/scores/convert", "/api/scores/convert/", "/api/scores/convert?test=1",
+    "/api/scores/convert", "/api/scores/convert/", "/api/scores/convert?test=1", "/api/feedback", "/api/feedback/", "/api/feedback?test=1",
   ])("routes %s directly to its authenticated handler", path => {
     for(const profile of ["full","web-only"]){
       vi.stubEnv("PIANO_SERVER_PROFILE",profile);
@@ -26,7 +26,7 @@ describe("upload routing without Proxy body cloning", () => {
   });
   it.each([
     "/", "/access", "/api/access/login", "/api/access/logout", "/api/access/status", "/api/health",
-    "/scores/learning/learning-001.musicxml", "/api/audio-other", "/api/scores/converter", "/api/scores/convert/history",
+    "/scores/learning/learning-001.musicxml", "/api/audio-other", "/api/scores/converter", "/api/scores/convert/history", "/api/feedback-other", "/api/feedback/history",
   ])("keeps Proxy on %s instead of excluding unrelated APIs or pages", path => {
     expect(unstable_doesMiddlewareMatch({config,url:`https://piano.example${path}`})).toBe(true);
   });

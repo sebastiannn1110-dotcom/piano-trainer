@@ -590,7 +590,11 @@ describe("PracticeController", () => {
       lastResult: null,
       correctMidiNumbers: [],
       counters: { correctAttempts: 1, incorrectAttempts: 0 },
+      chordExpirationCount: 1,
+      lastChordExpiration: {sequence:1,missingMidiNumbers:[64,67]},
     });
+    current.practice.restartExercise();
+    expect(current.practice.getSnapshot().chordExpirationCount).toBe(0);
   });
 
   it("preserves a partial chord through a long explicit pause and expires only its remaining time", async () => {

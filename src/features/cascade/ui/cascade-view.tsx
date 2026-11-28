@@ -3,6 +3,9 @@
 import { logicalClientRect, logicalPointerDelta, ORIENTATION_EVENT } from "@/core/orientation/orientation";
 
 import { memo, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import type { VirtualKeyboardStore } from "@/features/keyboard/application/virtual-keyboard-store";
+import { useNoteColorPreferences } from "@/features/note-colors/application/note-color-preferences";
+import { hasNoteFill, hasActivityColor, resolveNoteColor, noteColorInk } from "@/features/note-colors/domain/note-colors";
 import type { ScoreSession } from "@/features/score/application/score-session";
 import type { PracticeController } from "@/features/practice/application/practice-controller";
 import type { RhythmPracticeController } from "@/features/practice/application/rhythm-practice-controller";
@@ -20,6 +23,7 @@ export interface CascadeViewProps {
   readonly rhythm: RhythmPracticeController;
   readonly mode: "learning" | "rhythm";
   readonly geometryStore: KeyboardGeometryStore;
+  readonly keyboardStore?: VirtualKeyboardStore;
   readonly variant?: "classic" | "perspective";
   readonly hand?: CascadePanelHand;
   readonly anticipationBeats?: number;
@@ -32,6 +36,9 @@ export interface CascadeDrawnBar {
   readonly eventId: string;
   readonly midiNumber: number;
   readonly label: string;
+  readonly noteColor?: string;
+  readonly active?: boolean;
+  readonly sustained?: boolean;
   readonly hand: string;
   /** Center on the actual key at the strike line, regardless of projection. */
   readonly centerX: number;
@@ -65,11 +72,13 @@ export interface CascadeCanvasElement extends HTMLCanvasElement {
 
 const handName = (hand: string) => hand === "left" ? "I" : hand === "right" ? "D" : "?";
 
-function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
+function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore, keyboardStore,
   variant = "classic", hand = "both", anticipationBeats = 8, perspectiveIntensity = .35 }: CascadeViewProps) {
   const scoreState = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getServerSnapshot);
   const naming = useNotationPreferences();
+  const colors = useNoteColorPreferences();
   const canvasRef = useRef<CascadeCanvasElement>(null);
+  const activityBindingsRef=useRef({runId:"",performanceCount:0,notes:new Map<number,readonly string[]>()});
   const score = scoreState.document?.score ?? null;
   const timeline = useMemo(() => score === null ? null : new CascadeTimeline(score, scoreState.visibleTimeline), [score, scoreState.visibleTimeline]);
   const currentIndex = Math.max(0, scoreState.position?.eventIndex ?? 0);
@@ -101,6 +110,7 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
     let lastRun = "";
     let processedPerformances = 0;
     let processedEvaluations = 0;
+    const activeBindings = activityBindingsRef.current.notes;
     const correctNotes = new Set<string>();
     const missedNotes = new Set<string>();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -125,6 +135,7 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
     const unsubscribeSession = session.subscribe(invalidate);
     const unsubscribeLearning = learning.subscribe(invalidate);
     const unsubscribeRhythm = rhythm.subscribe(invalidate);
+    const unsubscribeKeys = keyboardStore?.subscribeSummary(invalidate);
     measure();
 
     draw = (now: number) => {
@@ -146,6 +157,7 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
         processedPerformances = 0;
         processedEvaluations = 0;
         correctNotes.clear();
+        if(activityBindingsRef.current.runId!==runId){activeBindings.clear();activityBindingsRef.current.runId=runId;activityBindingsRef.current.performanceCount=0;}
         missedNotes.clear();
         targetBeat = Number.NaN;
       }
@@ -185,6 +197,20 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
         }
       }
 
+      // Evaluation already captured the exact occurrence. Capture every new
+      // attack before reading batched key activity, even if several arrived
+      // before this frame and the musical position has advanced meanwhile.
+      const attacks=mode==="rhythm"?rhythmSnapshot.performanceEvents:learningSnapshot.performanceEvents;
+      for(let i=activityBindingsRef.current.performanceCount;i<attacks.length;i++){
+        const event=attacks[i]!;
+        activeBindings.set(event.midiNumber,event.classification==="correct"?event.expectedNoteIds.filter(id=>noteById.get(id)?.midiNumber===event.midiNumber):[]);
+      }
+      activityBindingsRef.current.performanceCount=attacks.length;
+      const activity = keyboardStore?.getSummarySnapshot();
+      const activeMidi = new Set([...(activity?.pressedNotes ?? []), ...(activity?.detectedNotes ?? []), ...(activity?.sustainedNotes ?? [])]);
+      for (const midi of activeBindings.keys()) if (!activeMidi.has(midi)) activeBindings.delete(midi);
+      for (const midi of activeMidi) if (!activeBindings.has(midi)) activeBindings.set(midi, expected?.notes.filter(note=>note.midiNumber===midi).map(note=>note.noteId) ?? []);
+      const activeNoteIds = new Set([...activeBindings.values()].flat());
       const width = bounds.width;
       const height = bounds.height;
       const strikeY = Math.max(0, height - 2);
@@ -230,7 +256,7 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
           context.fillStyle = dark ? "#cfccdf" : "#625d77";
           context.fillText(`Compás ${measure.number}`, clipLeft + 5, Math.max(13, y - 5));
         }
-        const labels: { index: number; x: number; y: number; color: string; text: string; expected: boolean }[] = [];
+        const labels: { index: number; x: number; y: number; color: string; ink: string; text: string; expected: boolean }[] = [];
         // Far notes first: attacks closer to the keyboard remain unobscured.
         for (let barIndex = visible.length - 1; barIndex >= 0; barIndex--) {
           const bar = visible[barIndex]!;
@@ -247,7 +273,13 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
           const missed = missedNotes.has(bar.noteId);
           const isExpected = expected?.noteIds.includes(bar.noteId) === true && !correct;
           const status = correct ? "correct" : missed ? "missed" : isExpected ? "expected" : "upcoming";
-          const color = correct ? "#16855c" : missed ? "#c53746" : bar.hand === "left" ? "#187c9d" : "#7355c3";
+          const active = activeNoteIds.has(bar.noteId) && Boolean(activity?.pressedNotes.includes(bar.midiNumber) || activity?.detectedNotes.includes(bar.midiNumber));
+          const sustained = activeNoteIds.has(bar.noteId) && activity?.sustainedNotes.includes(bar.midiNumber) === true;
+          const paletteFill = hasNoteFill(colors, active);
+          const activityColor = hasActivityColor(colors) && active;
+          const musicalColor = resolveNoteColor(colors, bar.note.step);
+          const color = paletteFill ? musicalColor : correct ? "#16855c" : missed ? "#c53746" : bar.hand === "left" ? "#187c9d" : "#7355c3";
+          const ink = paletteFill ? noteColorInk(color) : "#FFFFFF";
           const top = Math.max(0, vertical.top);
           const bottom = Math.min(height + 4, vertical.attackY);
           if (bottom < 0 || top > height) continue;
@@ -257,17 +289,17 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
           context.fillStyle = color;
           context.beginPath(); context.moveTo(topLeft.x, topLeft.y); context.lineTo(topRight.x, topRight.y);
           context.lineTo(bottomRight.x, bottomRight.y); context.lineTo(bottomLeft.x, bottomLeft.y); context.closePath(); context.fill();
-          context.lineWidth = isExpected ? 2 : 1;
-          context.strokeStyle = isExpected ? (dark ? "#eee6ff" : "#3b246c") : (dark ? "#bdb5d8" : "#ffffff");
+          context.lineWidth = colors.enabled && (correct || missed || activityColor) ? 3 : isExpected ? 2 : 1;
+          context.strokeStyle = colors.enabled && missed ? "#d51f3c" : colors.enabled && correct ? (dark ? "#89f6c2" : "#075638") : activityColor ? ink : isExpected ? (dark ? "#eee6ff" : "#3b246c") : paletteFill ? ink : (dark ? "#bdb5d8" : "#ffffff");
           context.setLineDash(isExpected ? [4, 3] : []); context.stroke(); context.setLineDash([]);
           // Every attack retains its own edge, including repeated pitches.
-          context.strokeStyle = "#ffffff"; context.lineWidth = 2;
+          context.strokeStyle = ink; context.lineWidth = activityColor ? 4 : 2;
           context.beginPath(); context.moveTo(bottomLeft.x + 1, bottomLeft.y - 1); context.lineTo(bottomRight.x - 1, bottomRight.y - 1); context.stroke();
           const label = formatWrittenNote(bar.note, naming);
-          labels.push({ index: drawnBars.length, x: attack.x, y: Math.min(height - 20, attack.y - 20), color,
-            text: `${label} ${handName(bar.hand)}${correct ? "✓" : missed ? "×" : isExpected ? "◎" : ""}`, expected: isExpected });
+          labels.push({ index: drawnBars.length, x: attack.x, y: Math.min(height - 20, attack.y - 20), color, ink,
+            text: `${label} ${handName(bar.hand)}${correct ? "✓" : missed ? "×" : isExpected ? "◎" : ""}${colors.enabled && active ? activity?.detectedNotes.includes(bar.midiNumber) ? "≈" : "●" : ""}${colors.enabled && sustained ? "S" : ""}`, expected: isExpected });
           drawnBars.push({ id: cascadeOccurrenceId(runId, bar), noteId: bar.noteId, eventId: bar.eventId, midiNumber: bar.midiNumber,
-            label, hand: bar.hand, centerX, ...vertical, projectedAttackX: attack.x, projectedAttackY: attack.y,
+            label, noteColor:color, active, sustained, hand: bar.hand, centerX, ...vertical, projectedAttackX: attack.x, projectedAttackY: attack.y,
             projectedTop: topLeft.y, labelBounds: null, status });
         }
         // Horizontal callouts keep narrow black keys and short notes readable.
@@ -286,7 +318,7 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
           context.strokeStyle = item.color; context.lineWidth = 1;
           context.beginPath(); context.moveTo(item.x, Math.max(0, Math.min(height, item.y + 18))); context.lineTo(rect.x + rect.width / 2, rect.y + 9); context.stroke();
           context.fillStyle = item.color; context.beginPath(); context.roundRect(rect.x, rect.y, rect.width, rect.height, 3); context.fill();
-          context.fillStyle = "#ffffff"; context.textAlign = "center"; context.fillText(item.text, rect.x + rect.width / 2, rect.y + 13);
+          context.fillStyle = item.ink; context.textAlign = "center"; context.fillText(item.text, rect.x + rect.width / 2, rect.y + 13);
         }
         context.textAlign = "left";
         context.restore();
@@ -353,11 +385,12 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
       unsubscribeSession();
       unsubscribeLearning();
       unsubscribeRhythm();
+      unsubscribeKeys?.();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("resize", measure);
       window.removeEventListener(ORIENTATION_EVENT, measure);
     };
-  }, [session, learning, rhythm, mode, geometryStore, timeline, naming, noteById, hand, variant, anticipationBeats, perspectiveIntensity]);
+  }, [session, learning, rhythm, mode, geometryStore, keyboardStore, timeline, naming, colors, noteById, hand, variant, anticipationBeats, perspectiveIntensity]);
 
   return (
     <section className={styles.view} data-testid="cascade-view" data-projection={variant} aria-label="Notas en cascada">
@@ -375,7 +408,7 @@ function CascadeViewComponent({ session, learning, rhythm, mode, geometryStore,
         </ol>
       </details>
       <canvas ref={canvasRef} className={styles.canvas} data-testid="cascade-canvas" role="img"
-        aria-label="Cascada de notas: la longitud indica su duración escrita. Abre Notas para consultar nombres y manos. Verde y ✓ indican acierto; rojo y × indican omisión. La tecla roja indica una nota equivocada." />
+        aria-label={colors.enabled ? "Cascada: el color identifica la nota; ◎ esperada, ✓ correcta, × omisión, ● pulsada, ≈ detectada y S pedal MIDI. La tecla con × y contorno rojo indica un error. Abre Notas para consultar nombres y manos." : "Cascada de notas: la longitud indica su duración escrita. Abre Notas para consultar nombres y manos. Verde y ✓ indican acierto; rojo y × indican omisión. La tecla roja indica una nota equivocada."} />
     </section>
   );
 }

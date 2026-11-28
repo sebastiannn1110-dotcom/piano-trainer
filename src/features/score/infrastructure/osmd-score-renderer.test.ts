@@ -1,3 +1,4 @@
+import { DEFAULT_NOTE_COLOR_PREFERENCES, DEFAULT_NOTE_PALETTE } from "@/features/note-colors/domain/note-colors";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -551,4 +552,51 @@ describe("OSMD score renderer", () => {
     );
     renderer.dispose();
   });
+});
+
+
+describe("OSMD note colors through mapped domain identities",()=>{
+ it("colors only mapped note heads, preserves the expected note and restores base styles without reloading XML",async()=>{
+  const score=parseMusicXml(SIMPLE_SCORE_XML),runtime=await import("opensheetmusicdisplay");
+  const container=document.createElement("div");document.body.append(container);
+  const renderer=createOsmdScoreRenderer(runtime,{container,score,layout:{zoomPercent:100,hand:"both",theme:"light"}});
+  await renderer.load(SIMPLE_SCORE_XML);
+  const events=buildExpectedTimeline(score),first=events[0]!,second=events[1]!;
+  const surface=container.querySelector("svg");
+  const nonHeads=Array.from(container.querySelectorAll(".vf-stem path, .vf-clef path")).map(path=>path.getAttribute("fill"));
+  renderer.setExpected(first);
+  renderer.setNoteColors?.({...DEFAULT_NOTE_COLOR_PREFERENCES,enabled:true});
+  expect(container.querySelector("svg")).toBe(surface);
+  const c=container.querySelector<SVGGElement>(`[data-score-domain-note="${first.noteIds[0]}"]`)!;
+  const d=container.querySelector<SVGGElement>(`[data-score-domain-note="${second.noteIds[0]}"]`)!;
+  expect(c.dataset.noteColor).toBe(DEFAULT_NOTE_PALETTE.C);expect(d.dataset.noteColor).toBe(DEFAULT_NOTE_PALETTE.D);
+  expect(Array.from(container.querySelectorAll(".vf-stem path, .vf-clef path")).map(path=>path.getAttribute("fill"))).toEqual(nonHeads);
+  renderer.setPracticeFeedback({expectedEventId:first.id,correctNoteIds:first.noteIds});
+  expect(c.dataset.noteColor).toBe(DEFAULT_NOTE_PALETTE.C);expect(c.textContent).toContain("✓");
+  renderer.setNoteColors?.(DEFAULT_NOTE_COLOR_PREFERENCES);
+  expect(container.querySelectorAll("[data-note-color-marker]")).toHaveLength(0);
+  expect(container.querySelectorAll('[data-score-expected="true"]')).toHaveLength(1);
+  renderer.dispose();container.remove();
+ });
+ it("updates press, release and sustain on the bound occurrence and reapplies colors after SVG reconstruction",async()=>{
+  const score=parseMusicXml(SIMPLE_SCORE_XML),runtime=await import("opensheetmusicdisplay");
+  const container=document.createElement("div");document.body.append(container);
+  const renderer=createOsmdScoreRenderer(runtime,{container,score,layout:{zoomPercent:100,hand:"both",theme:"light"}});
+  await renderer.load(SIMPLE_SCORE_XML);const events=buildExpectedTimeline(score),first=events[0]!,second=events[1]!;
+  renderer.setExpected(first);renderer.setNoteColors?.({...DEFAULT_NOTE_COLOR_PREFERENCES,enabled:true,mode:"activity"});
+  const head=()=>container.querySelector<SVGGElement>(`[data-score-domain-note="${first.noteIds[0]}"]`)!;
+  renderer.setNoteActivity?.({pressedNotes:[60],sustainedNotes:[],detectedNotes:[]});expect(head().dataset.noteColorActive).toBe("true");expect(head().dataset.noteColor).toBe(DEFAULT_NOTE_PALETTE.C);
+  renderer.setExpected(second);expect(head().dataset.noteColorActive).toBe("true");
+  // The input batch may already have advanced to another target. Binding is
+  // resolved from evaluated IDs, never every occurrence of the same pitch.
+  renderer.recordNoteAttack?.(60,[...first.noteIds,...second.noteIds]);
+  renderer.recordNoteAttack?.(62,second.noteIds);
+  renderer.setNoteActivity?.({pressedNotes:[60,62],sustainedNotes:[],detectedNotes:[]});
+  expect(head().dataset.noteColorActive).toBe("true");
+  expect(container.querySelector(`[data-score-domain-note="${second.noteIds[0]}"]`)).toHaveAttribute("data-note-color-active","true");
+  renderer.setNoteActivity?.({pressedNotes:[],sustainedNotes:[60],detectedNotes:[]});expect(head().dataset.noteColorActive).toBe("false");expect(head().textContent).toContain("S");
+  renderer.resize();expect(head().textContent).toContain("S");
+  renderer.setNoteActivity?.({pressedNotes:[],sustainedNotes:[],detectedNotes:[]});expect(head().textContent).not.toContain("S");
+  renderer.dispose();container.remove();
+ });
 });

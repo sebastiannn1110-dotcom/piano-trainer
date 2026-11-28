@@ -215,7 +215,7 @@ try {
   assert.equal(await docker('exec', name, 'id', '-u'), '10001');
   await docker('exec', name, 'sh', '-c', 'for tool in python python3 ffmpeg ffprobe java Audiveris; do if command -v "$tool" >/dev/null 2>&1; then exit 1; fi; done; test ! -e /opt/audio-venv; test ! -e /opt/omr');
   recordCheck('Perfil no privilegiado inicia en 0.1 CPU/512 MiB sin Python, FFmpeg, Java ni Audiveris.');
-  for (const endpoint of ['/api/access/status', '/api/audio/jobs', '/api/scores/convert']) {
+  for (const endpoint of ['/api/access/status', '/api/audio/jobs', '/api/scores/convert', '/api/feedback']) {
     const response = await request(endpoint, {anonymous: true, method: endpoint.endsWith('convert') ? 'POST' : 'GET'});
     assert.equal(response.status, 401);
   }
@@ -232,6 +232,28 @@ try {
   recordCheck('Login real y cookie Secure/HttpOnly/SameSite; capacidades audio y OMR desactivadas.');
   assert.equal((await request('/api/audio/sources', {method: 'POST', headers: {Origin: 'https://other.test'}})).status, 403);
   recordCheck('CSRF rechazado antes de procesar una carga.');
+  await docker('exec', name, 'node', '-e', 'if (process.env.OPENAI_API_KEY) process.exit(1)');
+  const feedbackConfigurationResponse = await request('/api/feedback');
+  assert.equal(feedbackConfigurationResponse.status, 200);
+  assert.equal(feedbackConfigurationResponse.headers.get('cache-control'), 'no-store');
+  const feedbackConfiguration = await feedbackConfigurationResponse.json();
+  assert.equal(feedbackConfiguration.configured, false);
+  assert.equal(typeof feedbackConfiguration.model, 'string');
+  const feedbackFixture = await readFile('src/features/feedback/domain/feedback-smoke-request.json');
+  const unavailableFeedback = await request('/api/feedback', {method: 'POST', body: feedbackFixture, headers: {'Content-Type': 'application/json', 'X-Piano-Feedback': '1'}});
+  assert.equal(unavailableFeedback.status, 503);
+  assert.equal((await unavailableFeedback.json()).code, 'NOT_CONFIGURED');
+  assert.equal((await request('/api/health', {anonymous: true})).status, 200);
+  recordCheck('Feedback opcional sin clave: GET privado informa sin configurar; POST válido responde 503 sin impedir salud ni práctica.');
+  for (const scenario of [
+    {anonymous: true, expected: 401, origin},
+    {anonymous: false, expected: 403, origin: 'https://other.test'},
+    {anonymous: false, expected: 413, origin},
+  ]) {
+    const response = await request('/api/feedback', {method: 'POST', anonymous: scenario.anonymous, unfinishedBody: true, headers: {Origin: scenario.origin, 'Content-Length': '100000000', 'Content-Type': 'application/json', 'X-Piano-Feedback': '1'}}).catch(() => {throw new Error('Feedback debe rechazar sesión/origen/tamaño antes de esperar su cuerpo.');});
+    assert.equal(response.status, scenario.expected);
+  }
+  recordCheck('Feedback rechaza cuerpos pendientes con 401/403/413 antes de recibir datos; sesión y origen siguen protegidos.');
   const included = (await readdir('public/scores/learning')).filter(file => file.endsWith('.musicxml'));
   assert.equal(included.length, 100);
   for (const file of included) {

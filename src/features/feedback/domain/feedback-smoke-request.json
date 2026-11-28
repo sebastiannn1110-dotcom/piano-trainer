@@ -1,0 +1,98 @@
+{
+  "requestId": "manual-smoke-request",
+  "snapshot": {
+    "schemaVersion": 1,
+    "id": "snapshot-smoke",
+    "createdAt": 4000,
+    "noteNaming": "solfege",
+    "showOctave": true,
+    "attempts": [
+      {
+        "schemaVersion": 1,
+        "id": "attempt-smoke",
+        "sessionId": "session-smoke",
+        "runId": "run-smoke",
+        "revision": 1,
+        "scoreId": "song-smoke",
+        "scoreVersion": "version-smoke",
+        "title": "Ejercicio sintético Do Re Mi",
+        "startedAt": 1000,
+        "updatedAt": 3000,
+        "endedAt": 3000,
+        "status": "completed",
+        "hand": "right",
+        "mode": "learning",
+        "inputSource": "midi",
+        "tempoBpm": 60,
+        "speedPercent": 100,
+        "range": null,
+        "activeMs": 2000,
+        "pausedMs": 0,
+        "pauseCount": 0,
+        "metrics": {
+          "attacks": 3,
+          "correctAttacks": 3,
+          "errorAttacks": 0,
+          "extraNotes": 0,
+          "expectedEvents": 3,
+          "completedEvents": 3,
+          "missedNotes": null,
+          "incompleteChords": 0,
+          "accuracy": 1,
+          "rhythmScore": null,
+          "durationScore": null,
+          "early": null,
+          "onTime": null,
+          "late": null
+        },
+        "capabilities": {
+          "notes": true,
+          "rhythm": false,
+          "keyDuration": false,
+          "dynamics": false,
+          "pedal": false,
+          "acousticEstimate": false
+        },
+        "evidence": [
+          {
+            "id": "evidence-smoke",
+            "attemptId": "attempt-smoke",
+            "kind": "completed",
+            "count": 3,
+            "measure": 0,
+            "expectedEventId": "event-smoke",
+            "noteIds": [
+              "note-do",
+              "note-re",
+              "note-mi"
+            ],
+            "midiNumbers": [
+              60,
+              62,
+              64
+            ],
+            "label": "Objetivos Do Re Mi completados"
+          }
+        ],
+        "detailTruncated": false,
+        "detailEventCount": 3,
+        "totalRecordedEvents": 3,
+        "limitations": [],
+        "uncertainObservations": 0,
+        "acousticConfidence": {
+          "samples": 0,
+          "minimum": null,
+          "mean": null
+        },
+        "pending": {
+          "chord": false,
+          "durations": 0,
+          "acousticDelivery": false
+        },
+        "evaluationPolicy": "notes-v1"
+      }
+    ],
+    "comparable": false,
+    "fingerprint": "summary-v1-7bbf63aa-126adc9e"
+  }
+}

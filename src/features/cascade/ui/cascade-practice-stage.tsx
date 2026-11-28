@@ -56,7 +56,7 @@ export function CascadePracticeStage({ session, learning, rhythm, mode, controll
     {panels.map(({ hand, range, scope }) => <section key={hand} className={styles.panel} data-cascade-hand={hand} aria-label={hand === "left" ? "Izquierda" : hand === "right" ? "Derecha" : "Ambas manos"}>
       {variant === "hands" ? <h3 className={styles.handLabel}><span aria-hidden="true">{hand === "left" ? "I" : "D"}</span> {hand === "left" ? "Izquierda" : "Derecha"}</h3> : null}
       <div className={styles.music}>
-        <CascadeView session={session} learning={learning} rhythm={rhythm} mode={mode} geometryStore={geometries[hand]}
+        <CascadeView session={session} learning={learning} rhythm={rhythm} mode={mode} geometryStore={geometries[hand]} keyboardStore={keyboardStore}
           variant={variant === "perspective" ? "perspective" : "classic"} hand={hand} anticipationBeats={anticipationBeats} perspectiveIntensity={perspectiveIntensity} />
       </div>
       <div className={styles.keyboard}>

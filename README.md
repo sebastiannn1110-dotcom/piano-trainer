@@ -98,3 +98,15 @@ En la barra de práctica, **Entrada musical** permite elegir **Piano MIDI** o **
 - [Validación de la versión integrada](docs/LIVE-INPUT-VALIDATION.md).
 
 El micrófono se procesa en el navegador y funciona con el perfil `web-only`; no activa transcripción Python ni OMR en Render Free. Las pruebas automatizadas no acreditan el micrófono del NUX ni Safari en un iPad físico.
+
+## Profesor a petición y colores por nota
+
+**Historial y feedback** (≡ en la barra) reúne las pasadas locales con sus ataques, errores, fragmento, mano y fuente. Selecciona hasta tres intentos y pulsa **Pedir feedback IA** únicamente si deseas enviar ese resumen a OpenAI. Terminar la pieza, abrir el panel o leer un informe guardado no invoca la API. La práctica funciona sin clave.
+
+**Colores por nota** activa la paleta opcional en el teclado, OSMD y las tres cascadas. En **Mostrar ajustes → Vista** puedes elegir notas coloreadas, actividad o ambas, cambiar los siete colores y restaurarlos. El relleno identifica la nota; ✓, ×, contornos y sustain siguen indicando resultados y actividad por separado.
+
+- [Configuración privada de OpenAI, límites y alcance del análisis](docs/AI-FEEDBACK.md).
+- [Paleta, alteraciones y estados visuales](docs/NOTE-COLORS.md).
+- [Pruebas, capturas y estado de esta entrega](docs/AI-FEEDBACK-COLORS-VALIDATION.md).
+
+Las copias **Mis partituras y progreso** incluyen los intentos, informes guardados y colores. No incluyen credenciales. La IA es opcional y su consumo es independiente del alojamiento Render Free; no se añadieron servicios ni bases de pago.

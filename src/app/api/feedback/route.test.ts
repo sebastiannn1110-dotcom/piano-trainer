@@ -1,0 +1,25 @@
+// @vitest-environment node
+import { beforeEach,afterEach,describe,it,expect,vi } from "vitest";
+import { GET,POST } from "./route";
+import { createSession } from "@/core/security/personal-access";
+import { feedbackService } from "@/features/feedback/server/feedback-service";
+import { feedbackSnapshot } from "@/features/feedback/domain/feedback-fixtures";
+import smokeRequest from "@/features/feedback/domain/feedback-smoke-request.json";
+import { parseFeedbackRequest } from "@/features/feedback/server/feedback-request";
+import { FeedbackError } from "@/features/feedback/server/feedback-errors";
+vi.mock("@/features/feedback/server/feedback-service",()=>({feedbackService:{request:vi.fn()}}));
+beforeEach(()=>{vi.stubEnv("OPENAI_API_KEY","");vi.stubEnv("PIANO_PUBLIC_ORIGIN","");vi.stubEnv("NODE_ENV","test");vi.mocked(feedbackService.request).mockReset();});
+afterEach(()=>{vi.unstubAllEnvs();});
+const body=()=>JSON.stringify({requestId:"manual-request-one",snapshot:feedbackSnapshot()});
+function request(payload=body(),headers:Record<string,string>={}){return new Request("http://localhost/api/feedback",{method:"POST",headers:{origin:"http://localhost","x-piano-feedback":"1","content-type":"application/json",...headers},body:payload});}
+function privateEnvironment(){vi.stubEnv("NODE_ENV","production");vi.stubEnv("PIANO_PUBLIC_ORIGIN","https://piano.example");vi.stubEnv("PIANO_SESSION_SECRET","synthetic-personal-session-secret-for-tests");vi.stubEnv("PIANO_ACCESS_PASSWORD_HASH",`scrypt:${"a".repeat(32)}:${"b".repeat(128)}`);}
+describe("private on-demand feedback route",()=>{
+  it("keeps the public Docker fixture compatible with the actual snapshot contract",()=>{expect(parseFeedbackRequest(smokeRequest).snapshot.attempts[0]?.metrics.attacks).toBe(3);});
+  it("reports unconfigured status without calling any provider",async()=>{const result=await GET(new Request("http://localhost/api/feedback"));expect(result.status).toBe(200);expect(await result.json()).toMatchObject({configured:false,model:"gpt-6-luna"});expect(feedbackService.request).not.toHaveBeenCalled();});
+  it("rejects missing session, origin and explicit header before body consumption",async()=>{privateEnvironment();let req=new Request("https://piano.example/api/feedback",{method:"POST",headers:{origin:"https://piano.example"}});let read=vi.spyOn(req,"body","get");expect((await POST(req)).status).toBe(401);expect(read).not.toHaveBeenCalled();req=new Request("https://piano.example/api/feedback",{method:"POST",headers:{origin:"https://other.example",cookie:`piano_session=${createSession()}`}});read=vi.spyOn(req,"body","get");expect((await POST(req)).status).toBe(403);expect(read).not.toHaveBeenCalled();vi.stubEnv("PIANO_PUBLIC_ORIGIN","");vi.stubEnv("NODE_ENV","test");expect((await POST(request(body(),{"x-piano-feedback":""}))).status).toBe(403);expect(feedbackService.request).not.toHaveBeenCalled();});
+  it("validates body size, syntax, content type and schema before processing",async()=>{expect((await POST(request(body(),{"content-type":"text/plain"}))).status).toBe(415);expect((await POST(request(body(),{"content-length":"9999999"}))).status).toBe(413);expect((await POST(request("not json"))).status).toBe(400);expect((await POST(request(JSON.stringify({model:"evil",snapshot:feedbackSnapshot()})))).status).toBe(400);expect(feedbackService.request).not.toHaveBeenCalled();});
+  it("limits chunked bodies without relying on declared length",async()=>{const stream=new ReadableStream({start(controller){controller.enqueue(new Uint8Array(65537));controller.close();}});const req=new Request("http://localhost/api/feedback",{method:"POST",headers:{origin:"http://localhost","content-type":"application/json","x-piano-feedback":"1"},body:stream,duplex:"half"} as RequestInit);expect((await POST(req)).status).toBe(413);expect(feedbackService.request).not.toHaveBeenCalled();});
+  it("returns a curated configuration error without key values",async()=>{vi.mocked(feedbackService.request).mockRejectedValue(new FeedbackError("NOT_CONFIGURED","IA sin configurar",503));const result=await POST(request());expect(result.status).toBe(503);expect(await result.json()).toEqual({code:"NOT_CONFIGURED",message:"IA sin configurar"});expect(result.headers.get("cache-control")).toBe("no-store");});
+  it("accepts a private web-only request and never requires Python",async()=>{privateEnvironment();vi.stubEnv("PIANO_SERVER_PROFILE","web-only");vi.mocked(feedbackService.request).mockResolvedValue({requestId:"manual-request-one"} as never);const result=await POST(new Request("https://piano.example/api/feedback",{method:"POST",headers:{origin:"https://piano.example",cookie:`piano_session=${createSession()}`,"content-type":"application/json","x-piano-feedback":"1"},body:body()}));expect(result.status).toBe(200);expect(feedbackService.request).toHaveBeenCalledOnce();});
+  it("does not echo unexpected exception content",async()=>{vi.mocked(feedbackService.request).mockRejectedValue(Error("DO-NOT-ECHO-PRIVATE-KEY"));const result=await POST(request());expect(result.status).toBe(500);expect(await result.text()).not.toContain("DO-NOT-ECHO");});
+});

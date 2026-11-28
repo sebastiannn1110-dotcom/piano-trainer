@@ -1,3 +1,4 @@
+import type { NoteColorPreferences, NoteColorActivity } from "@/features/note-colors/domain/note-colors";
 import type {
   ExpectedEvent,
   Score,
@@ -55,6 +56,10 @@ export interface ScoreRenderer {
   ): ScoreExpectedRenderResult;
   /** Optional clock position, including rests; never starts a renderer clock. */
   setPlaybackPosition?(position: ScorePlaybackPosition | null): void;
+  setNoteColors?(preferences: NoteColorPreferences): void;
+  setNoteActivity?(activity: NoteColorActivity): void;
+  /** Bind activity to evaluated domain identities before the next visual frame. */
+  recordNoteAttack?(midiNumber: number, noteIds: readonly string[]): void;
   resize(): void;
   dispose(): void;
 }

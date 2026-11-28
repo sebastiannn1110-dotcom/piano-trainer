@@ -612,3 +612,6 @@
  .essentialControls .fullControlLabel {display:none;}
  .essentialControls .compactControlLabel {display:inline;}
 }
+
+.historyButton{width:44px;min-width:44px;padding:0!important;font-size:1.25rem;line-height:1;}
+.feedbackSummaryLink{align-self:flex-start;font-size:.8rem;padding:5px 10px;min-height:32px;}
