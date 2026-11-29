@@ -1,4 +1,7 @@
 import type { AcousticAttack, MusicalInputSource, MusicalInputEvent, MusicalInputKind } from '@/features/input/domain/musical-input';
+import { WaitSilenceTransport,type WaitPosition } from "./wait-silence-transport";
+import type { SilenceMetrics } from "../domain/silence-timeline";
+import type { PracticePreferences } from "./practice-preferences";
 import type {
   MidiController,
   MidiSnapshot,
@@ -45,6 +48,9 @@ export interface PracticeCounters {
 }
 
 export interface PracticeSnapshot {
+  readonly attemptArmed?:boolean;
+  readonly silenceMetrics?: SilenceMetrics;
+  readonly waitPosition?: WaitPosition;
   readonly mode: "learning";
   readonly paused: boolean;
   readonly rendererReady: boolean;
@@ -105,6 +111,7 @@ type PracticeScoreSource = Pick<
 >;
 
 export interface PracticeControllerDependencies {
+  readonly requireExplicitStart?: boolean;
   readonly midiController: PracticeMidiSource;
   readonly musicalInput?: MusicalInputSource;
   readonly scoreSession: PracticeScoreSource;
@@ -297,8 +304,15 @@ export class PracticeController {
   private unsubscribeMidiSnapshot: (() => void) | null = null;
   private unsubscribeScore: (() => void) | null = null;
   private started = false;
+  private armed = true;
+  private armedAtMs = -Infinity;
+  private wait:WaitSilenceTransport;
+  private practicePreferences:PracticePreferences|null=null;
+  private playbackSnapshot:WaitPosition={status:"idle",measureIndex:0,scoreBeat:0,beatInMeasure:1,remainingMs:0,silence:false,restarting:false};
+  readonly getPlaybackSnapshot=()=>this.playbackSnapshot;
 
   constructor(private readonly dependencies: PracticeControllerDependencies) {
+    this.armed = !dependencies.requireExplicitStart;
     this.clock = dependencies.clock ?? browserClock;
     this.scheduler = dependencies.scheduler ?? browserScheduler;
     this.feedbackPolicy = Object.freeze({
@@ -314,6 +328,7 @@ export class PracticeController {
       ),
     });
     this.evaluator = dependencies.evaluator ?? new PerformanceEvaluator({}, this.clock);
+    this.wait=new WaitSilenceTransport(()=>this.clock.now(),()=>this.publish());
   }
 
   readonly getSnapshot = (): PracticeSnapshot => this.snapshot;
@@ -356,6 +371,7 @@ export class PracticeController {
   }
 
   stop(): void {
+    this.wait.stop();
     if (!this.started) {
       return;
     }
@@ -385,6 +401,7 @@ export class PracticeController {
       return;
     }
     this.paused = paused;
+    this.wait.pause(paused);
     if (paused) {
       this.invalidateAcousticHistory();
       this.cancelChordExpirationTimer();
@@ -414,6 +431,23 @@ export class PracticeController {
     this.setPaused(!this.paused);
   }
 
+  setPracticePreferences(preferences:PracticePreferences):void {this.practicePreferences=preferences;}
+  setMetronome(metronome:import("../infrastructure/web-audio-metronome").Metronome):void {this.wait.setMetronome(metronome,this.inputKind==="midi"&&this.practicePreferences?.metronomeEnabled?this.practicePreferences.metronomeVolume:0);}
+  startAttempt():void {
+    this.restartExercise();this.armed=true;this.armedAtMs=this.clock.now();this.setPaused(false);
+    const state=this.dependencies.scoreSession.getSnapshot(),score=state.document?.score,prefs=this.practicePreferences;
+    if(score&&prefs){
+      this.wait.configure(score,state.preferences.handFocus,prefs.speedPercent,prefs.respectRests!==false,this.inputKind==="midi",prefs.restToleranceMs??80);
+      this.wait.seed(this.dependencies.midiController.getSnapshot().pressedNotes);
+      const from=score.measures.slice(0,state.range?.startMeasure??0).reduce((sum,m)=>sum+m.durationBeats,0);
+      const end=score.measures.slice(0,(state.range?.endMeasure??score.measures.length-1)+1).reduce((sum,m)=>sum+m.durationBeats,0);
+      const to=state.expectedEvent?.onsetBeats??end;
+      if(to>from&&this.wait.hasRest(from,to))this.wait.start(from,to,()=>{if(!state.expectedEvent)this.completed=true;this.publish();});
+    }
+    this.publish();
+  }
+  disarm():void {this.armed=false;this.setPaused(true);this.publish();}
+
   restartExercise(): void {
     if (this.dependencies.scoreSession.getSnapshot().document === null) {
       return;
@@ -439,17 +473,20 @@ export class PracticeController {
     if (!this.started) {
       return;
     }
+    if(event.type==="note-on"||event.type==="note-off")this.wait.key(event.type==="note-on"&&event.velocity>0?"on":"off",event.channel,event.note,event.timestamp??event.observedAt??this.clock.now());
     // Green is a visual grace period, never an input lock. Commit the accepted
     // target before classifying a genuinely new attack. The physical latch is
     // preserved by setTarget, so one press cannot complete two occurrences.
-    if (!this.paused && this.inputReady && this.pendingCorrectAdvance !== null &&
-        this.evaluator.isNewAttack(event)) {
+    if (this.armed && !this.wait.active && !this.paused && this.inputReady && this.pendingCorrectAdvance !== null &&
+        (event.timestamp??event.observedAt??this.clock.now())>=this.armedAtMs && this.evaluator.isNewAttack(event)) {
       this.cancelCorrectTimer?.();
       this.cancelCorrectTimer = null;
       this.commitCorrectAdvance(this.pendingCorrectAdvance);
     }
     const scoreSnapshot = this.dependencies.scoreSession.getSnapshot();
     const evaluationEnabled =
+      !this.wait.active &&
+      this.armed && (event.timestamp ?? event.observedAt ?? this.clock.now()) >= this.armedAtMs &&
       !this.paused &&
       !this.completed &&
       this.inputReady &&
@@ -479,12 +516,12 @@ export class PracticeController {
         for (const attack of attacks) this.handleHistoricalAcousticExtra(attack,boundTarget);
         continue;
       }
-      if (!this.paused && this.inputReady && boundTarget === undefined && this.pendingCorrectAdvance) {
+      if (!this.wait.active && !this.paused && this.inputReady && boundTarget === undefined && this.pendingCorrectAdvance) {
         this.cancelCorrectTimer?.();this.cancelCorrectTimer = null;
         this.commitCorrectAdvance(this.pendingCorrectAdvance);
       }
       const score = this.dependencies.scoreSession.getSnapshot();
-      const enabled = !this.paused && !this.completed && this.inputReady && score.status === "ready" && !score.isPlaying && score.expectedEvent !== null;
+      const enabled = !this.wait.active && this.armed && attacks.every(attack=>attack.capturedAtMs>=this.armedAtMs) && !this.paused && !this.completed && this.inputReady && score.status === "ready" && !score.isPlaying && score.expectedEvent !== null;
       if (enabled && boundTarget === undefined) {
         this.acousticTargets.set(key,{target:this.evaluationTarget(score.expectedEvent,this.activeFingerprint),historyEpoch:this.acousticHistoryEpoch,inputGeneration:this.inputGeneration,extraMidiNumbers:new Set()});
         if (this.acousticTargets.size > 512) this.acousticTargets.delete(this.acousticTargets.keys().next().value!);
@@ -594,6 +631,8 @@ export class PracticeController {
   }
 
   private beginRun(): void {
+    this.wait?.stop();
+    if(this.dependencies.requireExplicitStart)this.armed=false;
     this.invalidateAcousticHistory();
     this.runId = `practice-${String(++this.runSequence)}`;
     this.correctAttempts = 0;
@@ -754,6 +793,17 @@ export class PracticeController {
       expectedEventId,
     });
     this.pendingCorrectAdvance = pending;
+    const state=this.dependencies.scoreSession.getSnapshot(),score=state.document?.score,expected=state.expectedEvent;
+    if(this.practicePreferences&&score&&expected){
+      const next=state.visibleTimeline[(state.position?.eventIndex??0)+1];
+      const end=score.measures.slice(0,(state.range?.endMeasure??score.measures.length-1)+1).reduce((sum,measure)=>sum+measure.durationBeats,0);
+      const to=next?.onsetBeats??end;
+      if(!next||this.wait.hasRest(expected.onsetBeats,to)){
+        this.cancelCorrectTimer=()=>this.wait.stop();
+        this.wait.start(expected.onsetBeats,to,()=>{this.cancelCorrectTimer=null;if(!this.paused)this.commitCorrectAdvance(pending);},result.performanceEvent.capturedAtMs??result.performanceEvent.midiTimestamp??result.performanceEvent.evaluatedAt);
+        return;
+      }
+    }
     this.cancelCorrectTimer = this.scheduler.schedule(() => {
       this.cancelCorrectTimer = null;
       if (!this.isCurrentTarget(expectedEventId, generation, fingerprint)) {
@@ -811,7 +861,7 @@ export class PracticeController {
       // Same synchronous path as normal auto-advance. No extra musical clock
       // or delay: a fresh attack may already be waiting after the last note.
       if (this.started && this.repeating && !this.paused && this.runId === completedRunId && this.completed) {
-        this.restartExercise();
+        if(this.dependencies.requireExplicitStart)this.startAttempt();else this.restartExercise();
       }
       return;
     }
@@ -869,7 +919,11 @@ export class PracticeController {
 
   private publish(): void {
     const scoreSnapshot = this.dependencies.scoreSession.getSnapshot();
+    const event=scoreSnapshot.expectedEvent;
+    this.playbackSnapshot=(this.wait.active||this.completed)?{...this.wait.getPosition(),status:this.completed?"completed":this.paused?"paused":"running"}:{status:this.completed?"completed":this.paused?"paused":this.armed?"running":"idle",measureIndex:event?.measureIndex??0,scoreBeat:event?.onsetBeats??0,beatInMeasure:event?.beat??1,remainingMs:0,silence:false,restarting:false};
     const canEvaluate =
+      !this.wait.active &&
+      this.armed &&
       this.started &&
       !this.paused &&
       !this.completed &&
@@ -879,6 +933,8 @@ export class PracticeController {
       scoreSnapshot.expectedEvent !== null;
     const counters = this.currentCounters();
     this.snapshot = Object.freeze({
+      ...(this.practicePreferences?{silenceMetrics:this.wait.metrics(),waitPosition:this.playbackSnapshot}:{}),
+      attemptArmed:this.armed,
       mode: "learning" as const,
       paused: this.paused,
       rendererReady: this.rendererReady,

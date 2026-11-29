@@ -262,3 +262,11 @@ describe("PracticeClock", () => {
     });
   });
 });
+
+it("projects capture timestamps through historical pauses",()=>{
+ const time=new FakeMonotonicTime(),clock=new PracticeClock(buildRhythmTimeline(scoreFixture(3),[],{countIn:false}),time);
+ clock.start();time.advance(500);clock.pause();time.advance(3000);clock.resume();time.advance(500);
+ expect(clock.scoreTimeAt(10250).scoreElapsedMs).toBe(250);
+ expect(clock.scoreTimeAt(12000).scoreElapsedMs).toBe(500);expect(clock.wasPausedAt(12000)).toBe(true);
+ expect(clock.scoreTimeAt(13750).scoreElapsedMs).toBe(750);expect(clock.wasPausedAt(13750)).toBe(false);
+});

@@ -14,6 +14,7 @@ import {
 const databases: PianoTrainerDatabase[] = [];
 
 const rhythmPreferences: PracticePreferences = {
+  ...DEFAULT_PRACTICE_PREFERENCES,
   mode: "rhythm",
   speedPercent: 75,
   metronomeEnabled: true,
@@ -36,8 +37,9 @@ function createDatabase(): PianoTrainerDatabase {
 }
 
 describe("practice preferences", () => {
-  it("defaults to the unchanged learning experience", () => {
+  it("defaults to explicit preparation with independent visual and audio guides", () => {
     expect(DEFAULT_PRACTICE_PREFERENCES).toEqual({
+      preparationSeconds:3,resumePreparation:false,visualCounter:true,respectRests:true,restToleranceMs:80,followOnAdvance:false,hideSettingsOnStart:true,
       mode: "learning",
       speedPercent: 100,
       metronomeEnabled: false,
@@ -76,6 +78,7 @@ describe("practice preferences", () => {
         timingPreset: "unknown",
       }),
     ).toEqual({
+      ...DEFAULT_PRACTICE_PREFERENCES,
       mode: "rhythm",
       speedPercent: 150,
       metronomeEnabled: true,
@@ -123,6 +126,7 @@ describe("practice preferences", () => {
 
     const repository = new IndexedDbPracticePreferencesRepository(database);
     expect(await repository.get()).toEqual({
+      ...DEFAULT_PRACTICE_PREFERENCES,
       mode: "rhythm",
       speedPercent: 25,
       metronomeEnabled: true,

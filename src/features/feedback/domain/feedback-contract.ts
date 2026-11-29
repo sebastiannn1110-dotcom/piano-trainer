@@ -1,7 +1,7 @@
 import type { AnalysisSnapshot } from "@/features/history/domain/practice-attempt";
 
 export const FEEDBACK_SCHEMA_VERSION = 1 as const;
-export const FEEDBACK_PROMPT_VERSION = "piano-coach-1";
+export const FEEDBACK_PROMPT_VERSION = "piano-coach-2";
 export type FeedbackDimension = "notes" | "rhythm" | "keyDuration" | "general";
 export interface FeedbackStatement {
   readonly type: "observation" | "suggestion";

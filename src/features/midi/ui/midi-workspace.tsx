@@ -597,7 +597,7 @@ export function MidiWorkspace({
     controller.getServerSnapshot,
   );
   const listening = isListeningSnapshot(snapshot);
-  const [area, setArea] = useState<"learn" | "library" | "create" | "settings" | "practice">("learn");
+  const [area, setArea] = useState<"learn" | "library" | "progress" | "create" | "settings" | "practice">("learn");
 
   useEffect(() => {
     void controller.initialize();
@@ -618,7 +618,7 @@ export function MidiWorkspace({
             <small>Estudio personal</small>
           </span>
         </a>
-        <nav className="main-nav" aria-label="Navegación principal">{([["learn", "Aprender"], ["library", "Biblioteca"], ["create", "Crear partitura"], ["settings", "Ajustes"]] as const).map(([id, label]) => <button key={id} aria-current={area === id ? "page" : undefined} onClick={() => setArea(id)}>{label}</button>)}</nav>
+        <nav className="main-nav" aria-label="Navegación principal">{([["learn", "Aprender"], ["library", "Biblioteca"], ["progress", "Progreso"], ["create", "Crear partitura"], ["settings", "Ajustes"]] as const).map(([id, label]) => <button key={id} aria-current={area === id ? "page" : undefined} onClick={() => setArea(id)}>{label}</button>)}</nav>
         <div className="header-actions">
           <button onClick={() => setArea("settings")} className={`phase-pill ${listening ? "is-live" : ""}`}>
             <span aria-hidden="true" /> {listening ? "Piano conectado" : "Conectar piano"}

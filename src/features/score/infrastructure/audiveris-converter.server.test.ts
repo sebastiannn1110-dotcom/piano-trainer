@@ -7,7 +7,8 @@ import { convertScanToMusicXml } from "./audiveris-converter.server";
 
 afterEach(() => vi.unstubAllEnvs());
 
-test("stops a converter exceeding temporary storage and removes its workspace", async () => {
+// This fixture is a POSIX executable with a Python shebang.
+test.skipIf(process.platform === "win32")("stops a converter exceeding temporary storage and removes its workspace", async () => {
   const fixture = await mkdtemp(join(tmpdir(), "piano-converter-fixture-"));
   vi.stubEnv("TMPDIR", fixture);
   const before = new Set((await readdir(tmpdir())).filter(name => name.startsWith("piano-omr-")));

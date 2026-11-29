@@ -97,6 +97,7 @@ export interface ScoreRendererWatchdogTimeouts {
 }
 
 export interface OsmdScoreViewProps {
+  readonly followOnAdvance?: boolean;
   readonly keyboardStore?: VirtualKeyboardStore;
   readonly compact?: boolean;
   readonly notationView?: "horizontal" | "systems";
@@ -254,7 +255,7 @@ export function OsmdScoreView({
   watchdogTimeouts,
   onStatusChange,
   feedbackSource,
-  playbackPositionSource, keyboardStore, compact = false, notationView: controlledNotationView,
+  playbackPositionSource, keyboardStore, compact = false, notationView: controlledNotationView, followOnAdvance = false,
 }: OsmdScoreViewProps) {
   const theme = useTheme();
   const noteColors = useNoteColorPreferences();
@@ -281,7 +282,7 @@ export function OsmdScoreView({
   const viewportRef = useRef<HTMLDivElement>(null);
   const [localNotationView, setNotationView] = useState<"horizontal" | "systems">("horizontal");
   const notationView = controlledNotationView ?? localNotationView;
-  const pointerDrag = useRef<{ id: number; x: number; y: number; left: number; top: number } | null>(null);
+  const pointerDrag = useRef<{ id: number; x: number; y: number; left: number; top: number; moved: boolean; mouse: boolean } | null>(null);
   const [following, setFollowing] = useState(true);
   const playback = useSyncExternalStore(
     playbackPositionSource?.subscribe ?? subscribeToNoPracticeFeedback,
@@ -631,6 +632,10 @@ export function OsmdScoreView({
       return;
     }
     try {
+      if (followOnAdvance && viewportRef.current) {
+        viewportRef.current.dataset.scoreFollowing = "true";
+        setFollowing(true);
+      }
       active.renderer.setExpected(
         expectedEvent?.scoreId === active.scoreId ? expectedEvent : null,
       );
@@ -643,7 +648,7 @@ export function OsmdScoreView({
     } catch (error) {
       handleImperativeError("expected-marker-update-failed", error);
     }
-  }, [expectedEvent, handleImperativeError]);
+  }, [expectedEvent, handleImperativeError, followOnAdvance]);
 
   useEffect(() => {
     const active = activeRendererRef.current;
@@ -763,6 +768,19 @@ export function OsmdScoreView({
     return () => { window.removeEventListener(ORIENTATION_EVENT, onRotation); cancelAnimationFrame(frame); };
   }, []);
 
+  useEffect(() => {
+    const resume = () => {
+      const viewport=viewportRef.current;
+      if(!viewport)return;
+      stopScoreViewportFollow(viewport);
+      viewport.dataset.scoreFollowing="true";setFollowing(true);
+      const cursor=viewport.querySelector<HTMLElement>('[data-score-render-surface="active"] [data-practice-cursor]');
+      if(cursor)keepScoreCursorVisible(cursor,true,"instant");
+    };
+    window.addEventListener("piano-trainer-follow-practice",resume);
+    return()=>window.removeEventListener("piano-trainer-follow-practice",resume);
+  },[]);
+
   const renderedScore = viewState.renderedScore ?? score;
   const renderedExpected =
     expectedEvent?.scoreId === renderedScore.id ? expectedEvent : null;
@@ -791,6 +809,7 @@ export function OsmdScoreView({
   function resumeFollowing() {
     setFollowing(true);
     if (viewportRef.current) {
+      stopScoreViewportFollow(viewportRef.current);
       viewportRef.current.dataset.scoreFollowing = "true";
       const cursor = viewportRef.current.querySelector<HTMLElement>('[data-score-render-surface="active"] [data-practice-cursor]');
       if (cursor) keepScoreCursorVisible(cursor, true);
@@ -818,21 +837,16 @@ export function OsmdScoreView({
         data-score-scroll="true"
         data-score-following={following}
         onPointerDown={event => {
-          if (event.pointerType === "mouse" && event.button === 0) {
-            pointerDrag.current = { id:event.pointerId, x:event.clientX, y:event.clientY, left:event.currentTarget.scrollLeft, top:event.currentTarget.scrollTop };
-            event.currentTarget.setPointerCapture(event.pointerId);
-          }
-          setFollowing(false);
-          if (viewportRef.current !== null) {
-            stopScoreViewportFollow(viewportRef.current);
-            viewportRef.current.dataset.scoreFollowing = "false";
-          }
+          if (event.button !== 0) return;
+          pointerDrag.current = { id:event.pointerId, x:event.clientX, y:event.clientY, left:event.currentTarget.scrollLeft, top:event.currentTarget.scrollTop, moved:false, mouse:event.pointerType==="mouse" };
         }}
         onPointerMove={event => {
           const drag = pointerDrag.current;
           if (drag?.id !== event.pointerId) return;
-          event.currentTarget.scrollLeft = drag.left + logicalPointerDelta(drag.x - event.clientX);
-          if (notationView === "systems") event.currentTarget.scrollTop = drag.top + logicalPointerDelta(drag.y - event.clientY);
+          if (!drag.moved && Math.hypot(drag.x-event.clientX,drag.y-event.clientY)<5) return;
+          if(!drag.moved){drag.moved=true;stopScoreViewportFollow(event.currentTarget);setFollowing(false);event.currentTarget.dataset.scoreFollowing="false";if(drag.mouse)event.currentTarget.setPointerCapture(event.pointerId);}
+          if(drag.mouse){event.currentTarget.scrollLeft = drag.left + logicalPointerDelta(drag.x - event.clientX);
+          if (notationView === "systems") event.currentTarget.scrollTop = drag.top + logicalPointerDelta(drag.y - event.clientY);}
         }}
         onPointerUp={event => {pointerDrag.current=null;if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);}}
         onPointerCancel={() => {pointerDrag.current=null;}}

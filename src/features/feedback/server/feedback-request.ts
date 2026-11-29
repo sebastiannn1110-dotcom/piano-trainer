@@ -1,18 +1,18 @@
-import { analysisFingerprint, attemptAccuracy, comparableAttempts, isAttemptSummary, type AnalysisSnapshot } from "@/features/history/domain/practice-attempt";
+import { analysisFingerprint, isAnalysisContext, attemptAccuracy, comparableAttempts, isAttemptSummary, type AnalysisSnapshot } from "@/features/history/domain/practice-attempt";
 import type { FeedbackRequest } from "../domain/feedback-contract";
 import { FeedbackError, invalidRequest } from "./feedback-errors";
 const object=(v:unknown):v is Record<string,unknown>=>typeof v==="object"&&v!==null&&!Array.isArray(v);
 const keys=(v:object,allowed:readonly string[])=>Object.keys(v).every(key=>allowed.includes(key));
 const id=(v:unknown)=>typeof v==="string"&&v.length>=1&&v.length<=300&&!/[\u0000-\u001f]/u.test(v);
-const SUMMARY_KEYS=["schemaVersion","id","sessionId","runId","revision","scoreId","scoreVersion","title","startedAt","updatedAt","endedAt","status","hand","mode","inputSource","tempoBpm","speedPercent","range","activeMs","pausedMs","pauseCount","metrics","capabilities","evidence","detailTruncated","detailEventCount","totalRecordedEvents","limitations","uncertainObservations","acousticConfidence","pending","evaluationPolicy"];
+const SUMMARY_KEYS=["silences","schemaVersion","id","sessionId","runId","revision","scoreId","scoreVersion","title","startedAt","updatedAt","endedAt","status","hand","mode","inputSource","tempoBpm","speedPercent","range","activeMs","pausedMs","pauseCount","metrics","capabilities","evidence","detailTruncated","detailEventCount","totalRecordedEvents","limitations","uncertainObservations","acousticConfidence","pending","evaluationPolicy"];
 export function parseFeedbackRequest(value:unknown):FeedbackRequest {
   if(!object(value)||!keys(value,["requestId","snapshot","regenerate"])||typeof value.requestId!=="string"||!/^[-\w]{8,100}$/.test(value.requestId)||(value.regenerate!==undefined&&typeof value.regenerate!=="boolean")||!object(value.snapshot))throw invalidRequest();
   const s=value.snapshot;
-  if(!keys(s,["schemaVersion","id","createdAt","noteNaming","showOctave","attempts","comparable","fingerprint"])||s.schemaVersion!==1||!id(s.id)||typeof s.createdAt!=="number"||!Number.isFinite(s.createdAt)||s.createdAt<0||!["solfege","letters"].includes(String(s.noteNaming))||typeof s.showOctave!=="boolean"||typeof s.comparable!=="boolean"||!id(s.fingerprint)||!Array.isArray(s.attempts)||s.attempts.length<1||s.attempts.length>3)throw invalidRequest();
+  if(!keys(s,["schemaVersion","id","createdAt","noteNaming","showOctave","attempts","comparable","fingerprint","context"])||s.schemaVersion!==1||!id(s.id)||typeof s.createdAt!=="number"||!Number.isFinite(s.createdAt)||s.createdAt<0||!["solfege","letters"].includes(String(s.noteNaming))||typeof s.showOctave!=="boolean"||typeof s.comparable!=="boolean"||!id(s.fingerprint)||!Array.isArray(s.attempts)||s.attempts.length<1||s.attempts.length>3)throw invalidRequest();
   const seen=new Set<string>();
   for(const a of s.attempts){
     if(!isAttemptSummary(a)||!keys(a,SUMMARY_KEYS)||a.evidence.length>48||seen.has(a.id))throw invalidRequest();seen.add(a.id);
-    if(!keys(a.metrics,["attacks","correctAttacks","errorAttacks","extraNotes","expectedEvents","completedEvents","missedNotes","incompleteChords","accuracy","rhythmScore","durationScore","early","onTime","late"])||!keys(a.capabilities,["notes","rhythm","keyDuration","dynamics","pedal","acousticEstimate"])||!keys(a.pending,["chord","durations","acousticDelivery"])||!keys(a.acousticConfidence,["samples","minimum","mean"]))throw invalidRequest();
+    if(!keys(a.metrics,["rhythmSamples","durationSamples","attacks","correctAttacks","errorAttacks","extraNotes","expectedEvents","completedEvents","missedNotes","incompleteChords","accuracy","rhythmScore","durationScore","early","onTime","late"])||!keys(a.capabilities,["notes","rhythm","keyDuration","dynamics","pedal","acousticEstimate"])||!keys(a.pending,["chord","durations","acousticDelivery"])||!keys(a.acousticConfidence,["samples","minimum","mean"]))throw invalidRequest();
     if(a.range!==null&&!keys(a.range,["startMeasure","endMeasure"]))throw invalidRequest();
     if(a.evaluationPolicy!==undefined&&(typeof a.evaluationPolicy!=="string"||a.evaluationPolicy.length<1||a.evaluationPolicy.length>80))throw invalidRequest();
     if(a.tempoBpm<=0||a.tempoBpm>1000||a.speedPercent<1||a.speedPercent>400||a.updatedAt<a.startedAt||a.activeMs>604800000||a.pausedMs>604800000||a.metrics.attacks>1_000_000||a.metrics.expectedEvents>100_000)throw invalidRequest();
@@ -26,9 +26,10 @@ export function parseFeedbackRequest(value:unknown):FeedbackRequest {
     }
     if(a.pending.durations>0||a.pending.acousticDelivery)throw new FeedbackError("PENDING_RESULTS","Espera a que termine el resultado pendiente y vuelve a pedir feedback. No se ha enviado ninguna consulta.",409);
   }
+  if(s.context!==undefined&&!isAnalysisContext(s.context))throw invalidRequest();
   const snapshot=s as unknown as AnalysisSnapshot;
-  if(snapshot.comparable!==comparableAttempts(snapshot.attempts)||snapshot.fingerprint!==analysisFingerprint(snapshot.attempts,snapshot.noteNaming,snapshot.showOctave))throw invalidRequest();
-  if(!snapshot.attempts.some(a=>a.metrics.attacks>0 || a.mode==="rhythm"&&a.capabilities.rhythm&&(a.metrics.missedNotes??0)>0&&a.evidence.some(e=>e.kind==="missed")))throw new FeedbackError("INSUFFICIENT_EVIDENCE","Practica primero para recibir feedback",422);
+  if(snapshot.comparable!==comparableAttempts(snapshot.attempts)||snapshot.fingerprint!==analysisFingerprint(snapshot.attempts,snapshot.noteNaming,snapshot.showOctave,snapshot.context))throw invalidRequest();
+  if(!snapshot.attempts.some(a=>a.metrics.attacks>0 || (a.silences?.evaluated??0)>0 || a.mode==="rhythm"&&a.capabilities.rhythm&&(a.metrics.missedNotes??0)>0&&a.evidence.some(e=>e.kind==="missed")))throw new FeedbackError("INSUFFICIENT_EVIDENCE","Practica primero para recibir feedback",422);
   const all=snapshot.attempts.flatMap(a=>a.evidence.map(e=>e.id));if(new Set(all).size!==all.length)throw invalidRequest();
   return {requestId:value.requestId,snapshot,regenerate:value.regenerate===true};
 }

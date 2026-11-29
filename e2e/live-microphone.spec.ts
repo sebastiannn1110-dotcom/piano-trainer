@@ -1,12 +1,17 @@
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
-import {chromium,expect,test,type BrowserContext} from "@playwright/test";
+import {chromium,expect,test,type BrowserContext,type Page} from "@playwright/test";
 import {writeLiveAudioFixture,installLiveAudioDiagnostics,readLiveAudioMetrics,timingSummary,observeBrowserHeap,type LiveAudioMetrics} from "./helpers/live-audio";
-import {installCascadeMidi,cascadeMidiStatus,emitCascadeMidi} from "./helpers/cascade-midi";
+import {installCascadeMidi,cascadeMidiStatus,emitCascadeMidi,expectedCascadeNotes} from "./helpers/cascade-midi";
 import {showPracticeSettings,closePracticeOptions} from "./helpers/navigation";
 
 test.describe.configure({timeout:90_000});
+async function startPractice(page:Page){
+ const button=page.getByRole("button",{name:/^(Empezar|Reanudar)$/});
+ if(await button.isVisible())await button.click();
+ await expect(page.getByTestId("attempt-state")).toHaveAttribute("data-phase","running");
+}
 async function startNativeTrace(context:BrowserContext) {
   try {await context.tracing.start({screenshots:true,snapshots:true});}
   catch(error) {if(!(error instanceof Error)||!error.message.includes("already started"))throw error;}
@@ -35,7 +40,7 @@ test("real getUserMedia → Worklet → Worker → acoustic evaluator, privacy a
   await expect(page.locator('[data-microphone-status]')).toHaveAttribute("data-microphone-calibration","ready",{timeout:20_000});
   expect(workers.filter(url=>url.includes("live-pitch-worker"))).toHaveLength(1);
   await expect(page.getByTestId("score-position")).toHaveText(position!);
-  await page.getByRole("button",{name:"Activar evaluación",exact:true}).click();
+  await startPractice(page);
   await expect(page.locator('[data-midi-note="61"]').first()).toHaveAttribute("data-feedback","incorrect",{timeout:12_000});
   await expect(page.getByTestId("score-position")).toHaveText(position!);
   await expect(page.locator('[data-midi-note="61"]').first()).toHaveAttribute("data-pressed","false");
@@ -43,7 +48,7 @@ test("real getUserMedia → Worklet → Worker → acoustic evaluator, privacy a
   await expect(page.getByTestId("score-position")).not.toHaveText(position!,{timeout:10_000});
   await page.getByRole("button",{name:"Cascada",exact:true}).click();await page.getByRole("button",{name:"Girar 180°",exact:true}).click();
   const second=await page.getByTestId("score-position").textContent();await expect(page.getByTestId("score-position")).not.toHaveText(second!,{timeout:8_000});
-  await page.getByRole("button",{name:"Pausar evaluación",exact:true}).click();const paused=await page.getByTestId("score-position").textContent();
+  await page.getByRole("button",{name:"Pausar",exact:true}).click();const paused=await page.getByTestId("score-position").textContent();
   await page.screenshot({path:"docs/live-input-evidence/microphone-cascade-180-1366x768.png"});
   await expect(page.getByRole("button",{name:"■ Detener micrófono",exact:true})).toBeVisible();
   await showPracticeSettings(page,"Práctica");await page.getByRole("button",{name:"Escuchar ejemplo",exact:true}).click();await closePracticeOptions(page);
@@ -51,7 +56,7 @@ test("real getUserMedia → Worklet → Worker → acoustic evaluator, privacy a
   await page.getByLabel("Entrada musical",{exact:true}).selectOption("midi");
   await expect(page.getByTestId("score-position")).toHaveText(paused!);expect((await cascadeMidiStatus(page)).listeners).toBe(1);
   const tracksStopped=await page.locator('[data-microphone-status]').count();expect(tracksStopped).toBe(0);
-  await page.getByRole("button",{name:"Activar evaluación",exact:true}).click();await emitCascadeMidi(page,[[0x90,64,90]]);
+  await startPractice(page);await emitCascadeMidi(page,(await expectedCascadeNotes(page)).map(note=>[0x90,note,90]));
   await expect(page.getByTestId("score-position")).not.toHaveText(paused!);
   capturedMetrics=await readLiveAudioMetrics(page);
   expect(capturedMetrics.maxInFlight).toBeLessThanOrEqual(1);expect(capturedMetrics.workletDropped).toBe(0);expect(capturedMetrics.tracks).toEqual(["ended"]);
@@ -80,7 +85,7 @@ test("real acoustic partial chord survives view and orientation changes, then a 
   await page.goto(baseURL??"http://127.0.0.1:3200");await page.getByRole("button",{name:"Biblioteca",exact:true}).click();await page.getByText("Ejercicios técnicos anteriores · práctica libre",{exact:true}).click();await page.getByRole("button",{name:"Ejercicio de prueba — Do Mi Sol",exact:true}).click();
   await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-render-state","ready");
   await page.getByLabel("Entrada musical",{exact:true}).selectOption("microphone");await page.getByRole("button",{name:"Activar micrófono",exact:true}).click();
-  await expect(page.locator('[data-microphone-status]')).toHaveAttribute("data-microphone-calibration","ready",{timeout:20_000});await page.getByRole("button",{name:"Activar evaluación",exact:true}).click();
+  await expect(page.locator('[data-microphone-status]')).toHaveAttribute("data-microphone-calibration","ready",{timeout:20_000});await startPractice(page);
   const position=await page.getByTestId("score-position").textContent();
   await expect(page.getByTestId("practice-feedback")).toContainText("falta",{timeout:12_000});await expect(page.getByTestId("score-position")).toHaveText(position!);
   await page.getByRole("button",{name:"Cascada",exact:true}).click();await page.getByRole("button",{name:"Girar 180°",exact:true}).click();
@@ -93,7 +98,7 @@ test("real acoustic partial chord survives view and orientation changes, then a 
   await expect(page.getByTestId("practice-correct-attempts")).toHaveText("3");await expect(page.getByTestId("practice-incorrect-attempts")).toHaveText("0");
   const metrics=await readLiveAudioMetrics(page);expect(metrics.workerCount).toBe(1);expect(metrics.captureRequests).toBe(1);expect(metrics.workletDropped).toBe(0);expect(metrics.maxInFlight).toBeLessThanOrEqual(1);
   await page.getByLabel("Entrada musical",{exact:true}).selectOption("midi");await page.getByRole("button",{name:"Practicar de nuevo",exact:true}).click();
-  const activateMidi=page.getByRole("button",{name:"Activar evaluación",exact:true});if(await activateMidi.isVisible())await activateMidi.click();
+  await startPractice(page);
   await emitCascadeMidi(page,[[0x90,60,90]]);
   await expect(page.getByTestId("practice-feedback")).toContainText("falta");await page.getByLabel("Entrada musical",{exact:true}).selectOption("microphone");
   await expect(page.getByRole("button",{name:"Activar micrófono",exact:true})).toBeVisible();await expect(page.getByTestId("practice-status")).toHaveAttribute("data-practice-state","paused");
@@ -135,7 +140,7 @@ test("other-hand accompaniment pauses microphone attempts, cancels native sound 
   await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-render-state","ready");await page.getByRole("radio",{name:"Derecha",exact:true}).check();
   await page.getByLabel("Entrada musical",{exact:true}).selectOption("microphone");await page.getByRole("button",{name:"Activar micrófono",exact:true}).click();
   await expect(page.locator('[data-microphone-status]')).toHaveAttribute("data-microphone-calibration","ready",{timeout:20_000});
-  await page.getByRole("button",{name:"Activar evaluación",exact:true}).click();const position=await page.getByTestId("score-position").textContent();
+  await startPractice(page);const position=await page.getByTestId("score-position").textContent();
   await showPracticeSettings(page,"Práctica");await page.getByRole("combobox",{name:"Velocidad",exact:true}).selectOption("100");await page.getByRole("button",{name:"Escuchar la otra mano",exact:true}).click();
   await expect(page.getByRole("button",{name:"Detener acompañamiento",exact:true})).toBeVisible();await expect(page.getByTestId("practice-status")).toHaveAttribute("data-practice-state","paused");
   await expect.poll(async()=> (await readLiveAudioMetrics(page)).attacks.some(attack=>attack.midi===52),{timeout:12_000}).toBe(true);
@@ -147,7 +152,7 @@ test("other-hand accompaniment pauses microphone attempts, cancels native sound 
   await expect(page.getByRole("button",{name:"Escuchar ejemplo",exact:true})).toBeVisible();await expect.poll(async()=> (await output()).active).toBe(0);
   const startsAfterCancellation=(await output()).started.length;
   await closePracticeOptions(page);await expect(page.getByRole("button",{name:"■ Detener micrófono",exact:true})).toBeVisible();
-  await page.getByRole("button",{name:"Activar evaluación",exact:true}).click();const resumedAt=await page.evaluate(()=>performance.now());
+  await startPractice(page);const resumedAt=await page.evaluate(()=>performance.now());
   await expect.poll(async()=> (await readLiveAudioMetrics(page)).attacks.some(attack=>attack.midi===60&&attack.audioTime>17),{timeout:4000}).toBe(true);
   await expect(page.getByTestId("score-position")).toHaveText(position!);await expect(page.getByTestId("practice-correct-attempts")).toHaveText("0");
   await expect(page.getByTestId("score-position")).not.toHaveText(position!,{timeout:8000});await expect(page.getByTestId("practice-correct-attempts")).toHaveText("1");

@@ -6,7 +6,7 @@ import type { PerformanceEvent } from "@/features/practice/domain/evaluation";
 import type { ExpectedEvent } from "@/features/score/domain";
 import type { MusicalInputRouter } from "@/features/input/application/musical-input-router";
 import type { AcousticFrame } from "@/features/microphone/application/types";
-import { ANALYSIS_ATTEMPT_LIMIT, ANALYSIS_EVIDENCE_LIMIT, HISTORY_ATTEMPT_LIMIT, HISTORY_DETAIL_LIMIT, analysisFingerprint, attemptAccuracy, comparableAttempts, immutableCopy, type AnalysisSnapshot, type AttemptEvidence, type AttemptEvidenceKind, type AttemptSummary, type StoredAttempt } from "../domain/practice-attempt";
+import { ANALYSIS_ATTEMPT_LIMIT, ANALYSIS_EVIDENCE_LIMIT, HISTORY_DETAIL_LIMIT, analysisFingerprint, attemptAccuracy, comparableAttempts, immutableCopy, type AnalysisSnapshot, type AttemptEvidence, type AttemptEvidenceKind, type AttemptSummary, type StoredAttempt } from "../domain/practice-attempt";
 import { HISTORY_CHANGED_EVENT, IndexedDbHistoryRepository, type HistoryRepository } from "./history-storage";
 
 type LearningSource = Pick<PracticeController,"getSnapshot"|"subscribe">;
@@ -14,6 +14,7 @@ type RhythmSource = Pick<RhythmPracticeController,"getSnapshot"|"subscribe">;
 type RuntimeSource = Pick<PracticeRuntimeController,"getSnapshot"|"subscribe">;
 type ScoreSource = Pick<ScoreSession,"getSnapshot"|"subscribe">;
 export interface HistoryRecorderDependencies {
+  readonly explicitStarts?: boolean;
   readonly learningController: LearningSource;
   readonly rhythmController: RhythmSource;
   readonly runtimeController: RuntimeSource;
@@ -55,7 +56,7 @@ interface WorkingAttempt {
   fullControllerRun: boolean;
 }
 function newId(): string { return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`; }
-function active(snapshot: PracticeSnapshot | RhythmPracticeSnapshot): boolean { return snapshot.mode === "learning" ? snapshot.canEvaluate : snapshot.status === "running"; }
+function active(snapshot: PracticeSnapshot | RhythmPracticeSnapshot): boolean { return snapshot.mode === "learning" ? snapshot.canEvaluate || !!snapshot.waitPosition && snapshot.waitPosition.status==="running" && !snapshot.paused && snapshot.inputReady : snapshot.status === "running"; }
 function rank(evidence: AttemptEvidence): number { return evidence.kind === "completed" ? 0 : evidence.kind === "uncertain" ? 1 : evidence.count+2; }
 /** A local observer, never a second evaluator or a caller of an AI endpoint. */
 export class PracticeHistoryRecorder {
@@ -65,6 +66,7 @@ export class PracticeHistoryRecorder {
   private readonly id: () => string;
   readonly sessionId: string;
   private started = false;
+  private armed = false;
   private lifecycle = 0;
   private visible = false;
   private cleanups: (()=>void)[] = [];
@@ -126,6 +128,10 @@ export class PracticeHistoryRecorder {
     this.tick();this.visible=visible;
     this.observe();
   }
+  beginAttempt():void {this.armed=true;this.observe();}
+  endAttempt(status:"partial"|"interrupted"="partial"):void {
+    this.observe();this.armed=false;this.closeCurrent(status);void this.flush();
+  }
   setSongIdentity(id: string|null,documentKey = this.dependencies.scoreSession.getSnapshot().document?.key): void {
     this.identity=id && documentKey ? {id,documentKey} : null;
     if(id && this.current && documentKey===this.dependencies.scoreSession.getSnapshot().document?.key && this.current.summary.scoreId!==id){this.current.summary={...this.current.summary,scoreId:id};this.current.dirty=true;}
@@ -134,7 +140,7 @@ export class PracticeHistoryRecorder {
   async refresh(): Promise<void> {try{await this.loadAll();this.publish();}catch{this.storageError();}}
   private async loadAll(): Promise<void> {
     const collected:StoredAttempt[]=[];
-    for(let page=0;page<5;page++){
+    for(let page=0;page<5000;page++){
       const result=await this.repository.list(page,20);collected.push(...result.entries);
       if(collected.length>=result.total)break;
     }
@@ -153,7 +159,9 @@ export class PracticeHistoryRecorder {
     return this.dependencies.runtimeController.getSnapshot().mode === "learning" ? this.dependencies.learningController.getSnapshot() : this.dependencies.rhythmController.getSnapshot();
   }
   private evaluationPolicy(practice:PracticeSnapshot|RhythmPracticeSnapshot):string {
-    return practice.mode === "rhythm" ? `rhythm-v1:${this.dependencies.runtimeController.getSnapshot().preferences.timingPreset}` : "notes-v1";
+    const preferences=this.dependencies.runtimeController.getSnapshot().preferences;
+    const base=practice.mode === "rhythm" ? `rhythm-v1:${preferences.timingPreset}` : "notes-v1";
+    return this.dependencies.explicitStarts ? `${base}:rests-v1:${preferences.respectRests!==false}:${preferences.restToleranceMs??80}` : base;
   }
   private contextFingerprint(score:ScoreSessionSnapshot,practice:PracticeSnapshot|RhythmPracticeSnapshot):string {
     const preferences=this.dependencies.runtimeController.getSnapshot().preferences;
@@ -170,8 +178,10 @@ export class PracticeHistoryRecorder {
   }
   private readonly observe = ():void => {
     if(!this.started)return;
+    if(this.dependencies.explicitStarts&&!this.armed)return;
     const score=this.dependencies.scoreSession.getSnapshot(),practice=this.practiceSnapshot();
     this.tick();
+    if(this.dependencies.explicitStarts&&practice.mode==="learning"&&practice.attemptArmed===false){this.closeCurrent();this.schedule();return;}
     if(!score.document || score.status!=="ready"){if(this.current)this.closeCurrent();this.schedule();return;}
     if(practice.mode==="rhythm"&&!practice.started){this.closeCurrent();this.schedule();return;}
     const fingerprint=this.contextFingerprint(score,practice);
@@ -261,11 +271,27 @@ export class PracticeHistoryRecorder {
     current.evidence.set(key,{id:`${current.summary.id}:e${++current.evidenceSequence}`,attemptId:current.summary.id,kind,count,measure:target?.measureIndex??null,expectedEventId:target?.id??null,noteIds:target?[...target.noteIds]:[],midiNumbers:midis.length?[...midis]:target?[...target.midiNumbers]:[],label});
   }
   private refreshFacts(current:WorkingAttempt,practice:PracticeSnapshot|RhythmPracticeSnapshot):void {
+    if(practice.silenceMetrics){
+      const {policy,evaluated,satisfied,violated,notEvaluated}=practice.silenceMetrics;
+      if(JSON.stringify(current.summary.silences)!==JSON.stringify({policy,evaluated,satisfied,violated,notEvaluated}))current.dirty=true;
+      current.summary={...current.summary,silences:{policy,evaluated,satisfied,violated,notEvaluated}};
+      for(const result of practice.silenceMetrics.results){
+        const key=`silence:${result.id}`;
+        if(result.state==="pending"||result.state==="not-evaluated")continue;
+        const previous=current.evidence.get(key);
+        const attacks=result.violations.filter(item=>item.kind==="attack").length;
+        const held=result.violations.filter(item=>item.kind==="held-key").length;
+        const duration=Math.round(Math.max(0,...result.violations.map(item=>item.durationMs)));
+        const label=result.state==="satisfied"?"Silencio escrito respetado según teclas MIDI físicas":`Silencio total escrito: ${attacks} ataques indebidos; ${held} teclas mantenidas. Duración máxima de infracción: ${duration} ms.`;
+        if(previous?.label===label||!previous&&current.evidence.size>=1000)continue;
+        current.evidence.set(key,{id:previous?.id??`${current.summary.id}:e${++current.evidenceSequence}`,attemptId:current.summary.id,kind:"silence",count:1,measure:result.measureIndex,expectedEventId:null,noteIds:[],midiNumbers:[...new Set(result.violations.map(v=>v.midi))],label});current.dirty=true;
+      }
+    }
     const inputSource=current.sources.size>1?"mixed":current.sources.values().next().value??current.summary.inputSource;
     const metrics=current.summary.metrics,hasRhythm=practice.mode==="rhythm"&&inputSource==="midi";
     const pending={chord:practice.mode==="learning"&&practice.lastResult?.type==="partial",durations:practice.mode==="rhythm"?current.pendingEventIndexes.size:0,acousticDelivery:!practice.completed&&inputSource!=="midi"&&this.clock()-current.lastAcousticAt<1000};
-    const limitations=[...(practice.mode==="rhythm"?["La puntuación de duración usa el sonido MIDI efectivo, incluido sustain; no demuestra por sí sola cuándo se soltó una tecla."]:[]),...(practice.mode==="learning"?["Espera evalúa notas; no acredita ritmo ni duración física. Llegar al final no demuestra una interpretación perfecta."]:[]),...(inputSource!=="midi"?["El micrófono es experimental. Una omisión o error puede proceder del detector; no se infieren pedal, dedos, postura, dinámica ni liberación física.","La confianza acústica es una medida heurística, no una probabilidad calibrada."]:[]),...(current.summary.uncertainObservations?["Las observaciones inciertas cuentan bloques de análisis, no ataques ni errores musicales."]:[]),...(current.summary.detailTruncated?["Detalle limitado; los contadores agregados conservan todos los eventos observados de este intento."]:[]),...(pending.chord?["Hay un acorde parcial pendiente; no se cuenta como omisión."]:[]),...(pending.durations?["Hay duraciones sonoras MIDI pendientes de cierre."]:[]),...(current.summary.status!=="completed"?["Es un intento parcial; lo que aún no se ha tocado no se atribuye como error en Espera."]:[]),"El tempo es el configurado y el tiempo activo es duración de práctica, no duración de cada tecla."];
-    current.summary={...current.summary,inputSource,metrics:{...metrics,accuracy:attemptAccuracy(metrics),rhythmScore:hasRhythm&&current.fullControllerRun?practice.counters.rhythmScore:null,durationScore:hasRhythm&&current.fullControllerRun?practice.counters.durationScore:null},capabilities:{notes:true,rhythm:hasRhythm,keyDuration:hasRhythm,dynamics:false,pedal:false,acousticEstimate:inputSource!=="midi"},pending,limitations};
+    const limitations=[...(practice.silenceMetrics?["Los silencios totales escritos se evalúan con teclas físicas MIDI, sin penalizar resonancia del pedal. Los descansos parciales de voz/mano y el micrófono no acreditan silencio acústico."]:[]),...(practice.mode==="rhythm"?["La puntuación de duración usa el sonido MIDI efectivo, incluido sustain; no demuestra por sí sola cuándo se soltó una tecla."]:[]),...(practice.mode==="learning"?["Espera evalúa notas; no acredita ritmo ni duración física. Llegar al final no demuestra una interpretación perfecta."]:[]),...(inputSource!=="midi"?["El micrófono es experimental. Una omisión o error puede proceder del detector; no se infieren pedal, dedos, postura, dinámica ni liberación física.","La confianza acústica es una medida heurística, no una probabilidad calibrada."]:[]),...(current.summary.uncertainObservations?["Las observaciones inciertas cuentan bloques de análisis, no ataques ni errores musicales."]:[]),...(current.summary.detailTruncated?["Detalle limitado; los contadores agregados conservan todos los eventos observados de este intento."]:[]),...(pending.chord?["Hay un acorde parcial pendiente; no se cuenta como omisión."]:[]),...(pending.durations?["Hay duraciones sonoras MIDI pendientes de cierre."]:[]),...(current.summary.status!=="completed"?["Es un intento parcial; lo que aún no se ha tocado no se atribuye como error en Espera."]:[]),"El tempo es el configurado y el tiempo activo es duración de práctica, no duración de cada tecla."];
+    current.summary={...current.summary,inputSource,metrics:{...metrics,...(hasRhythm&&current.fullControllerRun?{rhythmSamples:practice.evaluations.reduce((n,e)=>n+(e.type==="missed"?e.midiNumbers.length:e.pitchResult==="correct"&&e.timingOffsetMs!==null?1:0),0),durationSamples:practice.durations.filter(e=>e.expectedDurationMs!==null).length+(metrics.missedNotes??0)}:{}),accuracy:attemptAccuracy(metrics),rhythmScore:hasRhythm&&current.fullControllerRun?practice.counters.rhythmScore:null,durationScore:hasRhythm&&current.fullControllerRun?practice.counters.durationScore:null},capabilities:{notes:true,rhythm:hasRhythm,keyDuration:hasRhythm,dynamics:false,pedal:false,acousticEstimate:inputSource!=="midi"},pending,limitations};
   }
   private tick():void {
     const current=this.current;if(!current)return;
@@ -279,18 +305,18 @@ export class PracticeHistoryRecorder {
     current.summary={...current.summary,uncertainObservations:current.summary.uncertainObservations+1};current.dirty=true;
     // A counter in memory only: no React publication or storage work for each audio frame.
   };
-  private meaningful(current:WorkingAttempt):boolean {return current.summary.metrics.attacks>0 || (current.summary.metrics.missedNotes??0)>0;}
+  private meaningful(current:WorkingAttempt):boolean {return this.dependencies.explicitStarts===true || current.summary.metrics.attacks>0 || (current.summary.metrics.missedNotes??0)>0;}
   private materialize(current:WorkingAttempt):StoredAttempt {
     if(current.dirty){current.summary={...current.summary,revision:current.summary.revision+1,updatedAt:this.wall(),evidence:[...current.evidence.values()]};current.dirty=false;}
     return immutableCopy({summary:current.summary,events:current.events});
   }
-  private closeCurrent():void {
+  private closeCurrent(status:"partial"|"interrupted"="interrupted"):void {
     const current=this.current;if(!current)return;
     this.tick();
     const interruptedDurations=current.pendingEventIndexes.size;
     current.events=current.events.map(event=>event.durationResult==="pending"?{...event,durationResult:"not-evaluated" as const}:event);
     current.pendingEventIndexes.clear();
-    current.summary={...current.summary,status:current.summary.status==="completed"?"completed":"interrupted",endedAt:current.summary.status==="completed"?current.summary.endedAt:this.wall(),pending:{...current.summary.pending,durations:0,acousticDelivery:false},metrics:{...current.summary.metrics,durationScore:interruptedDurations?null:current.summary.metrics.durationScore},limitations:interruptedDurations?[...current.summary.limitations,"Las duraciones pendientes al cerrar el intento no se evaluaron."]:current.summary.limitations};
+    current.summary={...current.summary,status:current.summary.status==="completed"?"completed":status,endedAt:current.summary.status==="completed"?current.summary.endedAt:this.wall(),pending:{...current.summary.pending,durations:0,acousticDelivery:false},metrics:{...current.summary.metrics,durationScore:interruptedDurations?null:current.summary.metrics.durationScore},limitations:interruptedDurations?[...current.summary.limitations,"Las duraciones pendientes al cerrar el intento no se evaluaron."]:current.summary.limitations};
     current.dirty=true;
     if(this.meaningful(current)){const item=this.materialize(current);this.retained.set(item.summary.id,item);this.writes.set(item.summary.id,item);}
     this.current=null;
@@ -320,13 +346,12 @@ export class PracticeHistoryRecorder {
     await this.persistence;
   }
   private publish():void {
-    const entries=[...this.retained.values()].map(item=>item.summary).sort((a,b)=>b.startedAt-a.startedAt||b.updatedAt-a.updatedAt).slice(0,HISTORY_ATTEMPT_LIMIT);
-    const ids=new Set(entries.map(item=>item.id));for(const id of this.retained.keys())if(!ids.has(id))this.retained.delete(id);
+    const entries=[...this.retained.values()].map(item=>item.summary).sort((a,b)=>b.startedAt-a.startedAt||b.updatedAt-a.updatedAt);
     this.snapshot={...this.snapshot,entries,activeId:this.current&&this.meaningful(this.current)?this.current.summary.id:null};
     for(const listener of this.listeners)listener();
   }
   private storageError():void {this.snapshot={...this.snapshot,error:"No pudimos guardar el historial local. La práctica continúa; conserva una copia cuando el almacenamiento vuelva a estar disponible."};this.publish();}
-  snapshotForAnalysis(ids:readonly string[],noteNaming:AnalysisSnapshot["noteNaming"],showOctave:boolean):Promise<AnalysisSnapshot> {
+  snapshotForAnalysis(ids:readonly string[],noteNaming:AnalysisSnapshot["noteNaming"],showOctave:boolean,question?:string):Promise<AnalysisSnapshot> {
     if(this.preparing)return this.preparing;
     if(ids.length<1||ids.length>ANALYSIS_ATTEMPT_LIMIT||new Set(ids).size!==ids.length)return Promise.reject(new Error("Selecciona entre uno y tres intentos diferentes."));
     this.snapshot={...this.snapshot,preparingAnalysis:true};this.publish();
@@ -343,12 +368,19 @@ export class PracticeHistoryRecorder {
       const attempts:AttemptSummary[]=[];
       for(const id of ids){
         const item=this.retained.get(id)??await this.repository.get(id);
-        if(!item || item.summary.metrics.attacks+(item.summary.metrics.missedNotes??0)===0)throw new Error("Practica primero para recibir feedback");
+        if(!item || item.summary.metrics.attacks+(item.summary.metrics.missedNotes??0)+(item.summary.silences?.evaluated??0)===0)throw new Error("Practica primero para recibir feedback");
         if(item.summary.pending.acousticDelivery||item.summary.pending.durations>0)throw new Error("Espera a que termine el último ataque o suelta las teclas pendientes y vuelve a pedir feedback.");
         const evidence=[...item.summary.evidence].sort((a,b)=>rank(b)-rank(a)||a.id.localeCompare(b.id)).slice(0,ANALYSIS_EVIDENCE_LIMIT);
         attempts.push({...item.summary,evidence,limitations:evidence.length<item.summary.evidence.length?[...item.summary.limitations,"El análisis incluye las evidencias más relevantes; los contadores abarcan todo el intento."]:item.summary.limitations});
       }
-      const snapshot:AnalysisSnapshot={schemaVersion:1,id:`analysis-${this.id()}`,createdAt:this.wall(),noteNaming,showOctave,attempts,comparable:comparableAttempts(attempts),fingerprint:analysisFingerprint(attempts,noteNaming,showOctave)};
+      const relevant=[...this.retained.values()].map(item=>item.summary).filter(item=>item.scoreId===attempts[0]!.scoreId);
+      if(!relevant.length)relevant.push(...attempts);
+      if(question!==undefined&&attempts.length===1){
+        const peers=relevant.filter(item=>item.id!==attempts[0]!.id&&comparableAttempts([attempts[0]!,item])).sort((a,b)=>b.startedAt-a.startedAt).slice(0,2);
+        for(const peer of peers)attempts.push({...peer,evidence:[...peer.evidence].sort((a,b)=>rank(b)-rank(a)).slice(0,ANALYSIS_EVIDENCE_LIMIT)});
+      }
+      const context=question===undefined?undefined:{question:question.trim().slice(0,600),scoreId:attempts[0]!.scoreId,totalAttempts:relevant.length,activeMs:relevant.reduce((sum,item)=>sum+item.activeMs,0),activeDays:new Set(relevant.map(item=>new Date(item.startedAt).toLocaleDateString("en-CA"))).size,periodStart:Math.min(...relevant.map(item=>item.startedAt)),periodEnd:this.wall(),coverage:"Actividad local de esta canción en todo el historial conservado. Se adjuntan hasta tres intentos; los agregados no prueban mejora."};
+      const snapshot:AnalysisSnapshot={schemaVersion:1,id:`analysis-${this.id()}`,createdAt:this.wall(),noteNaming,showOctave,attempts,comparable:comparableAttempts(attempts),...(context?{context}:{}),fingerprint:analysisFingerprint(attempts,noteNaming,showOctave,context)};
       return immutableCopy(snapshot);
     })().finally(()=>{this.preparing=null;this.snapshot={...this.snapshot,preparingAnalysis:false};this.publish();});
     return this.preparing;

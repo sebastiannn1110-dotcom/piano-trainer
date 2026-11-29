@@ -615,3 +615,11 @@
 
 .historyButton{width:44px;min-width:44px;padding:0!important;font-size:1.25rem;line-height:1;}
 .feedbackSummaryLink{align-self:flex-start;font-size:.8rem;padding:5px 10px;min-height:32px;}
+.attemptStrip {display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex:0 0 auto;padding:.25rem .7rem;font-size:.8rem;color:var(--text);}
+.attemptStrip strong {color:var(--accent,#6256d9);}
+
+.chatButton { position:relative; display:inline-grid; place-items:center; border-radius:50% !important; width:44px; height:44px; min-width:44px; min-height:44px; flex-shrink:0; }
+.unreadDot { position:absolute; top:1px; right:1px; width:10px; height:10px; background:#d52d42; border:2px solid var(--surface,#fff); border-radius:50%; }
+.silenceLine { padding:.45rem .8rem; border-radius:.6rem; background:var(--surface-muted,#e9f3ed); font-size:.88rem; }
+
+.workspace > .chatButton { justify-self: end; margin-inline-end: 1rem; }

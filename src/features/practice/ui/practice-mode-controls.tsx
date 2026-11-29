@@ -17,8 +17,9 @@ function bpm(value: number | null): string {
 export function PracticeModeControls({
   runtime,
   rhythm,
-  onModeChange,
+  onModeChange,preparationInSeconds=false,
 }: {
+  readonly preparationInSeconds?:boolean;
   readonly runtime: PracticeRuntimeController;
   readonly rhythm: RhythmPracticeController;
   readonly onModeChange?: (mode: "learning" | "rhythm") => void;
@@ -137,7 +138,7 @@ export function PracticeModeControls({
                 }
               />
             </label>
-            <label className={styles.switchLabel}>
+            <label className={styles.switchLabel} hidden={preparationInSeconds}>
               <input
                 type="checkbox"
                 checked={preferences.countInEnabled}

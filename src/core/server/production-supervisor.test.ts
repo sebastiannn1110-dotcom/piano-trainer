@@ -14,7 +14,8 @@ function environment(root: string): NodeJS.ProcessEnv {
     PIANO_PYTHON:path.join(root,"absent-python"),PIANO_AUDIO_DATA:path.join(root,"audio"),TMPDIR:path.join(root,"temporary")};
 }
 describe("production supervisor profile", () => {
-  it("starts only web without Python or data directories and forwards SIGTERM", async () => {
+  // Windows terminates processes without POSIX signal forwarding; exercise this in Linux/container CI.
+  it.skipIf(process.platform === "win32")("starts only web without Python or data directories and forwards SIGTERM", async () => {
     const root=await mkdtemp(path.join(tmpdir(),"piano-web-supervisor-"));
     await writeFile(path.join(root,"server.js"),`process.on("SIGTERM",()=>{console.log("WEB_STOPPED");process.exit(0)});console.log("WEB_STARTED:"+process.env.HOSTNAME+":"+process.env.PORT);setInterval(()=>{},1000);`);
     const child=spawn(process.execPath,[script],{cwd:root,env:environment(root),stdio:["ignore","pipe","pipe"]});

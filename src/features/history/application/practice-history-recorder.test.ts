@@ -26,13 +26,13 @@ function performance(sequence:number,overrides:Partial<PerformanceEvent>={}):Per
 }
 const cleanups:(()=>void)[]=[];
 let globalIds=0;
-async function setup(repository=new MemoryHistoryRepository(),input?:HistoryRecorderDependencies["input"]){
+async function setup(repository=new MemoryHistoryRepository(),input?:HistoryRecorderDependencies["input"],explicitStarts=false){
   let clock=0;
   const learning=new Source<PracticeSnapshot>({...INITIAL_PRACTICE_SNAPSHOT,runId:'practice-1',inputReady:true,midiConnected:true,canEvaluate:true,currentExpectedEventId:timeline[0]!.id,counters:{...INITIAL_PRACTICE_SNAPSHOT.counters,totalEvents:timeline.length}});
   const rhythm=new Source({...INITIAL_RHYTHM_PRACTICE_SNAPSHOT});
   const runtime=new Source({...INITIAL_PRACTICE_RUNTIME_SNAPSHOT,restoring:false});
   const session=new Source<ScoreSessionSnapshot>({status:'ready',document:{key:'built-in:do-re-mi',sourceName:'do-re-mi.musicxml',xml:'original fixture',score,timeline},selectedBuiltInId:'do-re-mi',requestedBuiltInId:null,visibleTimeline:timeline,range:null,position:{eventIndex:0,measureIndex:0,eventId:timeline[0]!.id,beat:timeline[0]!.beat,onsetBeats:timeline[0]!.onsetBeats},expectedEvent:timeline[0]!,navigationRevision:1,preferences:{zoom:100,viewMode:'score-keyboard',handFocus:'both'},importError:null,storageWarning:null,isPlaying:false,retryAvailable:false});
-  const recorder=new PracticeHistoryRecorder({learningController:learning,rhythmController:rhythm,runtimeController:runtime,scoreSession:session,repository,...(input?{input}:{}),now:()=>1_000_000+clock,monotonicNow:()=>clock,id:()=>`test-${++globalIds}`});
+  const recorder=new PracticeHistoryRecorder({learningController:learning,rhythmController:rhythm,runtimeController:runtime,scoreSession:session,repository,explicitStarts,...(input?{input}:{}),now:()=>1_000_000+clock,monotonicNow:()=>clock,id:()=>`test-${++globalIds}`});
   recorder.setPracticeVisible(true);await recorder.start();cleanups.push(()=>recorder.stop());
   const advance=async(ms:number)=>{clock+=ms;await vi.advanceTimersByTimeAsync(ms);};
   const emit=(events:PerformanceEvent[])=>learning.set({...learning.value,performanceEvents:events,counters:{correctAttempts:events.filter(e=>e.classification==='correct').length,incorrectAttempts:events.filter(e=>e.classification!=='correct').length,extraNotes:events.filter(e=>e.classification==='extra').length,completedEvents:new Set(events.filter(e=>e.completesEvent).map(e=>e.expectedEventId)).size,totalEvents:timeline.length,accuracy:null}});
@@ -265,4 +265,11 @@ describe('local practice attempt journal',()=>{
     expect(h.learning.value.paused).toBe(false);
   });
 
+});
+
+it("creates summaries only for explicitly begun attempts, not a source transition",async()=>{
+ const h=await setup(new MemoryHistoryRepository(),undefined,true);await h.recorder.flush();expect(h.recorder.getSnapshot().entries).toHaveLength(0);
+ h.learning.set({...h.learning.value,attemptArmed:true});h.recorder.beginAttempt();h.emit([performance(1)]);await h.recorder.flush();expect(h.recorder.getSnapshot().entries).toHaveLength(1);
+ h.learning.set({...h.learning.value,attemptArmed:false,canEvaluate:false,runId:"practice-2",performanceEvents:[]});await h.recorder.flush();expect(h.recorder.getSnapshot().entries).toHaveLength(1);expect(h.recorder.getSnapshot().entries[0]?.status).toBe("interrupted");
+ h.recorder.endAttempt();h.learning.set({...h.learning.value,attemptArmed:true});h.recorder.beginAttempt();await h.recorder.flush();expect(h.recorder.getSnapshot().entries).toHaveLength(2);
 });

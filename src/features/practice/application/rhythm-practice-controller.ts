@@ -40,6 +40,7 @@ import {
   type PracticeClockStatus,
 } from "./practice-clock";
 import type { Metronome } from "../infrastructure/web-audio-metronome";
+import {buildSilenceTimeline,SilenceEvaluator,type SilenceMetrics} from "../domain/silence-timeline";
 
 const WAKE_INTERVAL_MS = 50;
 const AUDIO_LOOKAHEAD_MS = 120;
@@ -106,6 +107,7 @@ export type RhythmLiveFeedback =
   | Readonly<{ readonly kind: "duration"; readonly result: DurationMeasurement }>;
 
 export interface RhythmPracticeSnapshot {
+  readonly silenceMetrics?: SilenceMetrics;
   readonly mode: "rhythm";
   readonly status: PracticeClockStatus;
   readonly started: boolean;
@@ -428,6 +430,7 @@ export class RhythmPracticeController {
   private feedbackSnapshot = INITIAL_FEEDBACK_SNAPSHOT;
   private timeline: RhythmTimeline | null = null;
   private clock: PracticeClock | null = null;
+  private silenceEvaluator:SilenceEvaluator|null=null;
   private evaluator: RhythmEvaluator | null = null;
   private durationTracker: DurationTracker;
   private evaluations: RhythmEvaluation[] = [];
@@ -581,13 +584,13 @@ export class RhythmPracticeController {
     return this.metronomeReady;
   }
 
-  async startExercise(): Promise<boolean> {
+  async startExercise(prepared = false): Promise<boolean> {
     const requestSequence = ++this.startRequestSequence;
     if (!this.started || !this.canStart()) {
       this.publish();
       return false;
     }
-    if (this.preferences.metronomeEnabled) {
+    if (this.preferences.metronomeEnabled && !prepared) {
       await this.prepareMetronomeFromUserGesture();
     }
     if (
@@ -600,11 +603,17 @@ export class RhythmPracticeController {
     }
     this.dependencies.scoreSession.restart();
     this.configureFromScore();
+    if(prepared && this.timeline){
+      const score=this.dependencies.scoreSession.getSnapshot();
+      if(score.document){this.timeline=buildRhythmTimeline(score.document.score,score.visibleTimeline,{speedPercent:this.preferences.speedPercent,countIn:false,completionTailMs:this.timeline.completionTailMs});this.clock=new PracticeClock(this.timeline,this.timeSource);}
+    }
     const clock = this.clock;
     if (clock === null || this.timeline === null || this.evaluator === null) {
       return false;
     }
     this.runSequence += 1;
+    const scoreState=this.dependencies.scoreSession.getSnapshot();
+    this.silenceEvaluator=scoreState.document?new SilenceEvaluator(buildSilenceTimeline(scoreState.document.score,scoreState.preferences.handFocus).spans.map(span=>({id:span.id,measureIndex:span.measureIndex,total:span.total,startMs:elapsedMsAtScoreBeat(this.timeline!,span.startBeat)-this.timeline!.scoreStartElapsedMs,endMs:elapsedMsAtScoreBeat(this.timeline!,span.endBeat)-this.timeline!.scoreStartElapsedMs})),this.preferences.respectRests!==false,true,this.preferences.restToleranceMs??80):null;
     this.evaluations = [];
     this.performanceEvents = [];
     this.durations = [];
@@ -612,6 +621,7 @@ export class RhythmPracticeController {
     this.durationTracker.reset();
     this.seedDurationPedalState();
     this.heldPhysicalKeys.clear();
+    for(const key of this.dependencies.midiController.getSnapshot().pressedNotes){this.heldPhysicalKeys.add(physicalKey(key.channel-1,key.noteNumber));this.silenceEvaluator?.key("on",key.channel-1,key.noteNumber,-1);}
     this.clearFeedback(false);
     this.scheduledAudioTicks.clear();
     this.logicalTickIndex = -1;
@@ -630,6 +640,8 @@ export class RhythmPracticeController {
     if (clock === null || !["running", "count-in"].includes(clock.snapshot().status)) {
       return;
     }
+    const at=clock.snapshot().position.scoreElapsedMs;
+    for(const key of this.heldPhysicalKeys){const [channel,note]=key.split(":").map(Number);this.silenceEvaluator?.key("off",channel!,note!,at);}
     clock.pause();
     this.cancelWakeLoop();
     this.dependencies.metronome.silence();
@@ -643,6 +655,10 @@ export class RhythmPracticeController {
       return;
     }
     this.autoPausedByDisconnect = false;
+    const at=clock.snapshot().elapsedMs-(this.timeline?.scoreStartElapsedMs??0);
+    for(const key of this.heldPhysicalKeys){const [channel,note]=key.split(":").map(Number);this.silenceEvaluator?.key("off",channel!,note!,at);}
+    this.heldPhysicalKeys.clear();
+    for(const key of this.dependencies.midiController.getSnapshot().pressedNotes){this.heldPhysicalKeys.add(physicalKey(key.channel-1,key.noteNumber));this.silenceEvaluator?.key("on",key.channel-1,key.noteNumber,at);}
     clock.resume();
     this.scheduledAudioTicks.clear();
     this.processWake();
@@ -697,9 +713,11 @@ export class RhythmPracticeController {
     const position = this.clock.scoreTimeAt(midiAt);
     const musicalTimeMs = Math.max(0, position.scoreElapsedMs);
     const activeEvaluation =
+      midiAt >= (clockSnapshot.startedAtMs ?? Infinity) && !this.clock.wasPausedAt(midiAt) &&
       (clockSnapshot.status === "running" ||
         clockSnapshot.status === "completed") &&
       position.phase === "score";
+    if(activeEvaluation&&(event.type==="note-on"||event.type==="note-off"))this.silenceEvaluator?.key(event.type==="note-on"&&event.velocity>0?"on":"off",event.channel,event.note,musicalTimeMs);
 
     if (event.type === "system-realtime" && event.realtimeType === "reset") {
       this.markAbortedDurations(this.durationTracker.reset());
@@ -1213,7 +1231,7 @@ export class RhythmPracticeController {
       this.rendererReady &&
       score.status === "ready" &&
       score.document !== null &&
-      score.visibleTimeline.length > 0
+      (score.visibleTimeline.length > 0 || buildSilenceTimeline(score.document.score,score.preferences.handFocus).written.length > 0)
     );
   }
 
@@ -1328,6 +1346,7 @@ export class RhythmPracticeController {
         : 0;
     const status = clockSnapshot?.status ?? "idle";
     this.snapshot = Object.freeze({
+      ...(this.silenceEvaluator?{silenceMetrics:this.silenceEvaluator.evaluate(position?.scoreElapsedMs??0)}:{}),
       mode: "rhythm" as const,
       status,
       started: this.started,

@@ -9,7 +9,7 @@
       {
         "hand": "both",
         "width": 1284,
-        "musicHeight": 314.8125,
+        "musicHeight": 284.8125,
         "keyboardHeight": 140,
         "keyboardBottom": 582,
         "strikeGap": 2,
@@ -33,7 +33,7 @@
       {
         "hand": "both",
         "width": 1284,
-        "musicHeight": 314.8125,
+        "musicHeight": 284.8125,
         "keyboardHeight": 140,
         "keyboardBottom": 582,
         "strikeGap": 2,
@@ -57,7 +57,7 @@
       {
         "hand": "left",
         "width": 637,
-        "musicHeight": 314.8125,
+        "musicHeight": 284.8125,
         "keyboardHeight": 140,
         "keyboardBottom": 582,
         "strikeGap": 2,
@@ -71,7 +71,7 @@
       {
         "hand": "right",
         "width": 637,
-        "musicHeight": 314.8125,
+        "musicHeight": 284.8125,
         "keyboardHeight": 140,
         "keyboardBottom": 582,
         "strikeGap": 2,
@@ -95,7 +95,7 @@
       {
         "hand": "both",
         "width": 800,
-        "musicHeight": 904.8125,
+        "musicHeight": 825.8125,
         "keyboardHeight": 140,
         "keyboardBottom": 1172,
         "strikeGap": 2,
@@ -119,7 +119,7 @@
       {
         "hand": "both",
         "width": 800,
-        "musicHeight": 904.8125,
+        "musicHeight": 825.8125,
         "keyboardHeight": 140,
         "keyboardBottom": 1172,
         "strikeGap": 2,
@@ -143,9 +143,9 @@
       {
         "hand": "left",
         "width": 800,
-        "musicHeight": 377.40625,
+        "musicHeight": 337.90625,
         "keyboardHeight": 140,
-        "keyboardBottom": 644.59375,
+        "keyboardBottom": 684.09375,
         "strikeGap": 2,
         "expectedOutside": false,
         "maxHorizontalError": 0.07872587119993568,
@@ -157,7 +157,7 @@
       {
         "hand": "right",
         "width": 800,
-        "musicHeight": 377.40625,
+        "musicHeight": 337.90625,
         "keyboardHeight": 140,
         "keyboardBottom": 1172,
         "strikeGap": 2,
@@ -181,7 +181,7 @@
       {
         "hand": "both",
         "width": 1160,
-        "musicHeight": 544.8125,
+        "musicHeight": 466.015625,
         "keyboardHeight": 140,
         "keyboardBottom": 812,
         "strikeGap": 2,
@@ -205,7 +205,7 @@
       {
         "hand": "both",
         "width": 1160,
-        "musicHeight": 544.8125,
+        "musicHeight": 466.015625,
         "keyboardHeight": 140,
         "keyboardBottom": 812,
         "strikeGap": 2,
@@ -229,7 +229,7 @@
       {
         "hand": "left",
         "width": 575,
-        "musicHeight": 544.8125,
+        "musicHeight": 466.015625,
         "keyboardHeight": 140,
         "keyboardBottom": 812,
         "strikeGap": 2,
@@ -243,7 +243,7 @@
       {
         "hand": "right",
         "width": 575,
-        "musicHeight": 544.8125,
+        "musicHeight": 466.015625,
         "keyboardHeight": 140,
         "keyboardBottom": 812,
         "strikeGap": 2,

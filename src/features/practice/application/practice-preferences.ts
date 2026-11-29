@@ -17,6 +17,13 @@ export type PracticeMode = (typeof PRACTICE_MODES)[number];
 export type TimingPreset = (typeof TIMING_PRESETS)[number];
 
 export interface PracticePreferences {
+  readonly preparationSeconds?: number;
+  readonly resumePreparation?: boolean;
+  readonly visualCounter?: boolean;
+  readonly respectRests?: boolean;
+  readonly restToleranceMs?: number;
+  readonly followOnAdvance?: boolean;
+  readonly hideSettingsOnStart?: boolean;
   readonly mode: PracticeMode;
   readonly speedPercent: number;
   readonly metronomeEnabled: boolean;
@@ -30,6 +37,8 @@ export interface PracticePreferences {
  * validated Phase 4 interaction. The selected mode is persisted deliberately.
  */
 export const DEFAULT_PRACTICE_PREFERENCES: PracticePreferences = Object.freeze({
+  preparationSeconds: 3, resumePreparation: false, visualCounter: true,
+  respectRests: true, restToleranceMs: 80, followOnAdvance: false, hideSettingsOnStart: true,
   mode: "learning",
   speedPercent: 100,
   metronomeEnabled: false,
@@ -64,6 +73,9 @@ export function isPracticePreferences(
 
   const candidate = value as Record<string, unknown>;
   return (
+    ["resumePreparation","visualCounter","respectRests","followOnAdvance","hideSettingsOnStart"].every(key=>candidate[key]===undefined||typeof candidate[key]==="boolean") &&
+    (candidate.preparationSeconds===undefined||typeof candidate.preparationSeconds==="number"&&Number.isInteger(candidate.preparationSeconds)&&candidate.preparationSeconds>=0&&candidate.preparationSeconds<=60) &&
+    (candidate.restToleranceMs===undefined||typeof candidate.restToleranceMs==="number"&&Number.isInteger(candidate.restToleranceMs)&&candidate.restToleranceMs>=0&&candidate.restToleranceMs<=250) &&
     includes(PRACTICE_MODES, candidate.mode) &&
     typeof candidate.speedPercent === "number" &&
     Number.isFinite(candidate.speedPercent) &&
@@ -92,6 +104,13 @@ export function normalizePracticePreferences(
       : {};
 
   return Object.freeze({
+    preparationSeconds: Math.round(clamp(finiteNumberOr(candidate.preparationSeconds,3),0,60)),
+    resumePreparation: candidate.resumePreparation === true,
+    visualCounter: candidate.visualCounter !== false,
+    respectRests: candidate.respectRests !== false,
+    restToleranceMs: Math.round(clamp(finiteNumberOr(candidate.restToleranceMs,80),0,250)),
+    followOnAdvance: candidate.followOnAdvance === true,
+    hideSettingsOnStart: candidate.hideSettingsOnStart !== false,
     mode: includes(PRACTICE_MODES, candidate.mode)
       ? candidate.mode
       : DEFAULT_PRACTICE_PREFERENCES.mode,

@@ -165,7 +165,7 @@ export class PracticeRuntimeController {
     this.updatePreferences({ metronomeVolume });
   }
 
-  private updatePreferences(
+  updatePreferences(
     patch: Partial<Omit<PracticePreferences, "mode">>,
   ): void {
     const preferences = normalizePracticePreferences({

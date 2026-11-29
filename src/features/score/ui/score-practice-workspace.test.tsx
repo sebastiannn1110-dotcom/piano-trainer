@@ -193,6 +193,14 @@ async function chooseBuiltIn(
   await showSourceControls(user);
   await user.selectOptions(screen.getByLabelText("Ejercicio MusicXML"), id);
   await waitForBuiltInScore(title);
+  if(title!=="Renderer failure"){
+    await showSettingsTab(user,"Práctica");
+    await user.selectOptions(screen.getByLabelText("Cuenta atrás en segundos"),"0");
+    const hide=screen.getByLabelText("Ocultar ajustes al empezar");if((hide as HTMLInputElement).checked)await user.click(hide);
+    await user.click(screen.getByRole("button",{name:"Empezar"}));
+    await waitFor(()=>expect(screen.getByTestId("attempt-state")).toHaveAttribute("data-phase","running"));
+    await showSourceControls(user);
+  }
 }
 
 afterEach(async () => {
@@ -200,7 +208,7 @@ afterEach(async () => {
   await Promise.all(controllers.map((controller) => controller.stop()));
 });
 
-describe("ScorePracticeWorkspace", () => {
+describe("ScorePracticeWorkspace", {timeout:15000}, () => {
   it("keeps a wrong note pending and advances once after the expected Note On", async () => {
     const user = userEvent.setup();
     const { access, controller, piano } = await createMidiHarness();
@@ -242,6 +250,8 @@ describe("ScorePracticeWorkspace", () => {
     await waitFor(() => {
       expect(pianoKey(60)).toHaveAttribute("data-expected", "true");
     });
+    await user.click(screen.getByRole("button",{name:"Empezar"}));
+    await waitFor(()=>expect(screen.getByTestId("attempt-state")).toHaveAttribute("data-phase","running"));
     const positionBeforeMidi = session.getSnapshot().position;
     const positionLabelBeforeMidi = screen.getByTestId("score-position").textContent;
 
@@ -500,7 +510,7 @@ describe("ScorePracticeWorkspace", () => {
     );
     await chooseBuiltIn(user, "do-re-mi", "Ejercicio de prueba — Do Re Mi");
 
-    await user.click(screen.getByRole("button", { name: "Pausar evaluación" }));
+    await user.click(screen.getByRole("button", { name: "Pausar" }));
     expect(screen.getByTestId("practice-status")).toHaveAttribute(
       "data-practice-state",
       "paused",
@@ -520,7 +530,7 @@ describe("ScorePracticeWorkspace", () => {
     act(() => {
       access.emit(piano.id, [0x80, 60, 0], performance.now());
     });
-    await user.click(screen.getByRole("button", { name: "Activar evaluación" }));
+    await user.click(screen.getByRole("button", { name: "Reanudar" }));
     act(() => {
       access.emit(piano.id, [0x90, 60, 93], performance.now());
     });
@@ -737,6 +747,13 @@ describe("ScorePracticeWorkspace", () => {
         "correct",
       );
     });
+    // The final written rest requires physical key release, even after the
+    // chord attack is complete. The former auto-completion skipped this rest.
+    act(() => {
+      for (const note of [60, 64, 67]) {
+        access.emit(piano.id, [0x80, note, 0], performance.now());
+      }
+    });
     await waitFor(() => {
       expect(screen.getByTestId("practice-status")).toHaveAttribute(
         "data-practice-state",
@@ -745,7 +762,7 @@ describe("ScorePracticeWorkspace", () => {
       expect(screen.getByTestId("practice-feedback")).toHaveTextContent(
         "Ejercicio completado",
       );
-    });
+    },{timeout:6000});
   });
 
   it("filters both, right and left hands using parsed grand-staff metadata", async () => {

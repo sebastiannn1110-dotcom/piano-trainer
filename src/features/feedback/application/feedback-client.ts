@@ -1,5 +1,5 @@
 import { DATABASE_SCHEMA_VERSION, getDatabase, type PianoTrainerDatabase, type StoredSetting } from "@/core/storage/database";
-import { analysisFingerprint, comparableAttempts, immutableCopy, isAttemptSummary, type AnalysisSnapshot } from "@/features/history/domain/practice-attempt";
+import { analysisFingerprint, isAnalysisContext, comparableAttempts, immutableCopy, isAttemptSummary, type AnalysisSnapshot } from "@/features/history/domain/practice-attempt";
 import { FEEDBACK_PROMPT_VERSION, type FeedbackConfiguration, type FeedbackResult } from "../domain/feedback-contract";
 import { parseFeedbackResult } from "../domain/feedback-validation";
 
@@ -22,8 +22,9 @@ export function canonicalSavedFeedback(value:unknown): SavedFeedback|null {
   if(!object(value) || !object(value.snapshot) || typeof value.configurationKey!=="string" || value.configurationKey.length>200) return null;
   const s=value.snapshot;
   if(s.schemaVersion!==1 || typeof s.id!=="string" || s.id.length>300 || typeof s.createdAt!=="number" || !Number.isFinite(s.createdAt) || !["solfege","letters"].includes(String(s.noteNaming)) || typeof s.showOctave!=="boolean" || !Array.isArray(s.attempts) || s.attempts.length<1 || s.attempts.length>3 || !s.attempts.every(isAttemptSummary)) return null;
+  if(s.context!==undefined&&!isAnalysisContext(s.context))return null;
   const snapshot=s as unknown as AnalysisSnapshot;
-  if(snapshot.fingerprint!==analysisFingerprint(snapshot.attempts,snapshot.noteNaming,snapshot.showOctave) || snapshot.comparable!==comparableAttempts(snapshot.attempts)) return null;
+  if(snapshot.fingerprint!==analysisFingerprint(snapshot.attempts,snapshot.noteNaming,snapshot.showOctave,snapshot.context) || snapshot.comparable!==comparableAttempts(snapshot.attempts)) return null;
   const result=parseFeedbackResult(value.result,snapshot);
   return result?immutableCopy({snapshot,result,configurationKey:value.configurationKey}):null;
 }
@@ -43,7 +44,7 @@ export function feedbackPersistence(database:PianoTrainerDatabase=getDatabase())
         await database.settings.put({key:FEEDBACK_STORAGE_PREFIX+value.result.requestId,value,updatedAt:value.result.createdAt,schemaVersion:DATABASE_SCHEMA_VERSION});
         const rows=await database.settings.where("key").startsWith(FEEDBACK_STORAGE_PREFIX).toArray();
         rows.sort((a,b)=>b.updatedAt-a.updatedAt);
-        await database.settings.bulkDelete(rows.slice(FEEDBACK_HISTORY_LIMIT).map(row=>row.key));
+        // Saved feedback is user history, never evicted to enforce a detail limit.
       });
     },
   };
@@ -74,7 +75,7 @@ export class FeedbackClient {
     this.loading=this.storage.read().then(records=>{
       const all=new Map(this.state.records.map(item=>[item.result.requestId,item]));
       records.forEach(item=>{const canonical=canonicalSavedFeedback(item);if(canonical)all.set(canonical.result.requestId,canonical);});
-      this.publish({records:[...all.values()].sort((a,b)=>b.result.createdAt-a.result.createdAt).slice(0,FEEDBACK_HISTORY_LIMIT),loading:false});
+      this.publish({records:[...all.values()].sort((a,b)=>b.result.createdAt-a.result.createdAt),loading:false});
     }).catch(()=>this.publish({loading:false,storageError:"No se pudo leer el feedback guardado de este navegador."}));
     return this.loading;
   };
@@ -95,7 +96,7 @@ export class FeedbackClient {
   }
   private configurationKey(model=this.state.configuration?.model??"unconfigured"){return `${FEEDBACK_PROMPT_VERSION}:${model}:${this.state.configuration?.limits.outputTokens??"unknown"}`;}
   request(snapshotInput:AnalysisSnapshot,regenerate=false):Promise<SavedFeedback> {
-    if(!snapshotInput.attempts.some(item=>item.metrics.attacks>0 || (item.metrics.missedNotes??0)>0))return Promise.reject(new Error("Practica primero para recibir feedback"));
+    if(!snapshotInput.attempts.some(item=>item.metrics.attacks>0 || (item.metrics.missedNotes??0)>0 || (item.silences?.evaluated??0)>0))return Promise.reject(new Error("Practica primero para recibir feedback"));
     const key=`${snapshotInput.fingerprint}:${this.configurationKey()}`;
     const pending=this.inFlight.get(key);if(pending)return pending;
     const cached=!regenerate&&this.cached(snapshotInput);if(cached)return Promise.resolve(cached);
@@ -116,7 +117,7 @@ export class FeedbackClient {
         const result=parseFeedbackResult(value,snapshot);
         if(!result || result.requestId!==requestId)throw new Error("La respuesta no corresponde a este intento. El resumen local se conserva.");
         const saved=immutableCopy({snapshot,result,configurationKey:result.model===this.state.configuration?.model?configurationKey:this.configurationKey(result.model)});
-        this.publish({records:[saved,...this.state.records.filter(item=>item.result.requestId!==result.requestId)].slice(0,FEEDBACK_HISTORY_LIMIT)});
+        this.publish({records:[saved,...this.state.records.filter(item=>item.result.requestId!==result.requestId)]});
         try{await this.storage.save(saved);}catch{this.publish({storageError:"El feedback está disponible, pero no se pudo guardarlo en este navegador. Conserva una copia antes de cerrar."});}
         return saved;
       }catch(error){

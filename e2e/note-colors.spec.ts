@@ -12,7 +12,7 @@ async function open(page:Page,theme:"light"|"dark"="light",title="Ejercicio de p
  await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-render-state","ready");
 }
 async function enable(page:Page){const button=page.getByRole("button",{name:"Colores por nota",exact:true});if(await button.getAttribute("aria-pressed")==="false")await button.click();}
-async function resume(page:Page){const button=page.getByRole("button",{name:"Activar evaluación",exact:true});if(await button.isVisible())await button.click();}
+async function resume(page:Page){const button=page.getByRole("button",{name:/^(Empezar|Reanudar)$/});if(await button.isVisible())await button.click();await expect(page.getByTestId("attempt-state")).toHaveAttribute("data-phase","running");}
 async function view(page:Page,name:"Partitura"|"Clásica"|"Perspectiva"|"Manos separadas"){
  if(name==="Partitura"){await page.getByRole("button",{name,exact:true}).click();await expect(page.getByTestId("score-renderer")).toHaveAttribute("data-render-state","ready");}
  else{await showPracticeSettings(page,"Vista");await page.getByRole("button",{name,exact:true}).click();await closePracticeOptions(page);await expect.poll(()=>page.getByTestId("cascade-canvas").first().evaluate(canvas=>(canvas as CascadeCanvasElement).cascadeMetrics?.visibleBars??0)).toBeGreaterThan(0);}

@@ -42,6 +42,7 @@ const systemMonotonicTime: MonotonicTimeSource = Object.freeze({
  * accumulated drift.
  */
 export class PracticeClock {
+  private projections:{at:number;elapsed:number;active:boolean}[]=[];
   private timelineValue: RhythmTimeline;
   private readonly timeSource: MonotonicTimeSource;
   private transportState: InternalTransportState = "idle";
@@ -74,6 +75,7 @@ export class PracticeClock {
     this.accumulatedElapsedMs = 0;
     this.activeSinceMs = nowMs;
     this.startedAtMs = nowMs;
+    this.projections=[{at:nowMs,elapsed:0,active:true}];
     this.completedAtMs = null;
     this.transportState =
       this.timelineValue.totalDurationMs <= 0 ? "completed" : "active";
@@ -84,6 +86,7 @@ export class PracticeClock {
     const nowMs = this.readNow();
     this.synchronize(nowMs);
     if (this.transportState === "active") {
+      this.projections.push({at:nowMs,elapsed:this.accumulatedElapsedMs,active:false});
       this.transportState = "paused";
     }
     return this.snapshotAt(nowMs);
@@ -92,6 +95,7 @@ export class PracticeClock {
   resume(): PracticeClockSnapshot {
     const nowMs = this.readNow();
     if (this.transportState === "paused") {
+      this.projections.push({at:nowMs,elapsed:this.accumulatedElapsedMs,active:true});
       this.activeSinceMs = nowMs;
       this.transportState = "active";
     }
@@ -104,6 +108,7 @@ export class PracticeClock {
     this.accumulatedElapsedMs = 0;
     this.activeSinceMs = nowMs;
     this.startedAtMs = null;
+    this.projections=[];
     this.completedAtMs = null;
     return this.snapshotAt(nowMs);
   }
@@ -113,6 +118,7 @@ export class PracticeClock {
     this.accumulatedElapsedMs = 0;
     this.activeSinceMs = nowMs;
     this.startedAtMs = nowMs;
+    this.projections=[{at:nowMs,elapsed:0,active:true}];
     this.completedAtMs = null;
     this.transportState =
       this.timelineValue.totalDurationMs <= 0 ? "completed" : "active";
@@ -171,6 +177,7 @@ export class PracticeClock {
     } else if (this.transportState === "active") {
       this.activeSinceMs = nowMs;
     }
+    this.projections.push({at:nowMs,elapsed:this.accumulatedElapsedMs,active:this.transportState==="active"});
     return this.snapshotAt(nowMs);
   }
 
@@ -182,11 +189,15 @@ export class PracticeClock {
     return this.configure(timeline, options);
   }
 
+  wasPausedAt(at:number):boolean {return [...this.projections].reverse().find(segment=>segment.at<=at)?.active===false;}
+
   /** Projects an incoming monotonic MIDI timestamp onto musical score time. */
   scoreTimeAt(monotonicTimeMs: number): RhythmPosition {
     if (!Number.isFinite(monotonicTimeMs)) {
       throw new RangeError("Monotonic timestamp must be finite");
     }
+    const segment=[...this.projections].reverse().find(item=>item.at<=monotonicTimeMs);
+    if(segment)return locateRhythmPosition(this.timelineValue,segment.elapsed+(segment.active?monotonicTimeMs-segment.at:0));
     let elapsedMs = this.accumulatedElapsedMs;
     if (this.transportState === "active") {
       elapsedMs += monotonicTimeMs - this.activeSinceMs;

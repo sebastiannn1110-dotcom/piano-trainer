@@ -26,7 +26,8 @@ export default defineConfig({
   ],
   webServer: {
     command:
-      "PIANO_E2E_DIST_DIR=.next-e2e-dev npm run dev -- --hostname 127.0.0.1 --port 3200",
+      "npm run dev -- --hostname 127.0.0.1 --port 3200",
+    env:{PIANO_E2E_DIST_DIR:".next-e2e-dev",PIANO_LOCAL_ONLY:"1"},
     url: DEV_BASE_URL,
     reuseExistingServer: false,
     timeout: 120_000,

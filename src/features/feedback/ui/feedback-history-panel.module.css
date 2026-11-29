@@ -11,3 +11,7 @@
 @media(max-width:600px){.backdrop{padding:5px;}.panel{border-radius:10px;}.content{padding:12px;}.heading{padding:12px;}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));}.heading h2{font-size:1.1rem;}}
 
 .panel button{border:1px solid var(--border);border-radius:8px;padding:8px 12px;background:var(--surface-solid,#fff);color:var(--text,#172033);font:inherit;cursor:pointer;}.panel button:focus-visible{outline:3px solid #7160ef;outline-offset:2px;}.panel button:disabled{opacity:.55;cursor:default;}.panel button.primary{background:#5140ce;color:white;border-color:#5140ce;}
+
+.quickQuestions { display:flex; flex-wrap:wrap; gap:.4rem; }
+.question { display:grid; gap:.4rem; margin:.7rem 0; }
+.question textarea { width:100%; min-height:6rem; padding:.6rem; color:inherit; background:var(--surface); border:1px solid var(--border); border-radius:.5rem; resize:vertical; }

@@ -1,3 +1,5 @@
+import { CHAT_INBOX_KEY,isChatInbox,chatInbox,type ChatMessage } from "@/features/feedback/application/chat-inbox";
+import { PRACTICE_PREFERENCES_KEY,isPracticePreferences,normalizePracticePreferences } from "@/features/practice/application/practice-preferences";
 import { DATABASE_SCHEMA_VERSION, getDatabase, type PianoTrainerDatabase, type StoredSetting } from "@/core/storage/database";
 import { buildExpectedTimeline } from "@/features/score/domain/expected-event";
 import { parseMusicXml } from "@/features/score/infrastructure/musicxml-parser";
@@ -117,7 +119,7 @@ function record(settingKey: string, value: unknown, now = Date.now()) {
 function importedScoreFacts(xml: string, sourceName: string) {
   if (!xml.trim() || xml.length > 10_000_000) throw new Error("La partitura está vacía o supera el tamaño permitido.");
   const score = parseMusicXml(xml, { sourceName });
-  if (buildExpectedTimeline(score).length === 0) throw new Error("La partitura importada no contiene notas practicables.");
+  if (buildExpectedTimeline(score).length === 0 && !score.measures.some(m=>m.events.some(e=>e.kind==="rest"))) throw new Error("La partitura importada no contiene notas practicables.");
   return {
     title: score.title,
     contentHash: score.source.contentHash,
@@ -245,6 +247,8 @@ function validateBackupRecord(value: unknown): StoredSetting {
   if (!isRecord(value) || !validBackupText(value.key) || !finiteNonnegative(value.updatedAt)) throw new Error("La copia contiene un registro inválido.");
   const settingKey = value.key;
   const payload = value.value;
+  if (settingKey === CHAT_INBOX_KEY && isChatInbox(payload)) return record(settingKey,payload,value.updatedAt);
+  if (settingKey === PRACTICE_PREFERENCES_KEY && isPracticePreferences(payload)) return record(settingKey,normalizePracticePreferences(payload),value.updatedAt);
   if (settingKey === NOTE_COLOR_KEY && isNoteColorPreferences(payload)) return record(settingKey,normalizeNoteColorPreferences(payload),value.updatedAt);
   if (settingKey.startsWith(HISTORY_STORAGE_PREFIX)) {
     if (!isStoredAttempt(payload) || settingKey !== historySettingKey(payload.summary.id)) throw new Error("La copia contiene un intento de práctica inválido.");
@@ -291,6 +295,8 @@ export async function exportLearningBackup(database: PianoTrainerDatabase = getD
     database.settings.where("key").startsWith(PREFIX).toArray(),
     database.settings.where("key").startsWith(HISTORY_STORAGE_PREFIX).toArray(),
     database.settings.where("key").startsWith(FEEDBACK_STORAGE_PREFIX).toArray(),
+    database.settings.get(CHAT_INBOX_KEY).then(value=>value?[value]:[]),
+    database.settings.get(PRACTICE_PREFERENCES_KEY).then(value=>value?[value]:[]),
     database.settings.get(NOTE_COLOR_KEY).then(value=>value?[value]:[]),
   ]);
   const records = groups.flat().map(validateBackupRecord);
@@ -304,18 +310,28 @@ export async function restoreLearningBackup(file: Pick<File, "size" | "text">, d
   let backup: unknown;
   try { backup = JSON.parse(await file.text()); }
   catch { throw new Error("No se pudo leer la copia JSON de partituras y progreso."); }
-  if (!isRecord(backup) || backup.schema !== BACKUP_SCHEMA || !Array.isArray(backup.records) || backup.records.length > 5000) throw new Error("Formato de copia de partituras y progreso no compatible.");
+  if (!isRecord(backup) || backup.schema !== BACKUP_SCHEMA || !Array.isArray(backup.records) || backup.records.length > 100000) throw new Error("Formato de copia de partituras y progreso no compatible.");
   const records = backup.records.map(validateBackupRecord);
   if (new Set(records.map(item => item.key)).size !== records.length) throw new Error("La copia contiene registros duplicados.");
   const result = await database.transaction("rw", database.settings, async () => {
     let added = 0;
+    const oldInbox=await database.settings.get(CHAT_INBOX_KEY);
+    const messages=new Map((isChatInbox(oldInbox?.value)?oldInbox.value:[]).map(message=>[message.id,message]));
+    for(const setting of records){
+      const imported:ChatMessage[]=setting.key===CHAT_INBOX_KEY&&isChatInbox(setting.value)?[...setting.value]:setting.key.startsWith(HISTORY_STORAGE_PREFIX)&&isStoredAttempt(setting.value)?[{id:`local:${setting.value.summary.id}`,attemptId:setting.value.summary.id,kind:"local",createdAt:setting.value.summary.endedAt??setting.updatedAt,read:true}]:[];
+      if(setting.key.startsWith(FEEDBACK_STORAGE_PREFIX)){const saved=validateFeedbackSetting(setting).value as import("@/features/feedback/application/feedback-client").SavedFeedback;imported.push({id:`ai:${saved.result.requestId}`,attemptId:saved.snapshot.attempts[0]!.id,kind:"ai",createdAt:saved.result.createdAt,read:true});}
+      for(const message of imported)if(!messages.has(message.id))messages.set(message.id,{...message,read:true});
+    }
     for (const setting of records) {
+      if(setting.key===CHAT_INBOX_KEY)continue;
       if (await database.settings.get(setting.key)) continue;
       await database.settings.add(setting);
       added++;
     }
+    if(messages.size)await database.settings.put(record(CHAT_INBOX_KEY,[...messages.values()]));
     return { added, preserved: records.length - added };
   });
+  await chatInbox.load(true);
   // Imported preferences refresh the current view, but never start a session.
   if (records.some(item => item.key === NOTATION_PREFERENCES_KEY) && typeof window !== "undefined") {
     const { notationPreferencesStore } = await import("@/features/notation/application/notation-preferences");

@@ -11,6 +11,10 @@ export interface HistoryRepository {
 }
 function notify() { if (typeof window !== "undefined") window.dispatchEvent(new Event(HISTORY_CHANGED_EVENT)); }
 export function historySettingKey(id: string): string { return HISTORY_STORAGE_PREFIX + encodeURIComponent(id); }
+/** Detail is bounded; historical facts and stable identities are never discarded. */
+export function compactAttempt(attempt:StoredAttempt):StoredAttempt {
+  return {summary:{...attempt.summary,detailEventCount:0,detailTruncated:attempt.summary.totalRecordedEvents>0||attempt.summary.detailTruncated},events:[]};
+}
 /** Additive migration: uses the existing settings store; leaves legacy progress and songs untouched. */
 export class IndexedDbHistoryRepository implements HistoryRepository {
   constructor(private readonly database: PianoTrainerDatabase = getDatabase()) {}
@@ -18,7 +22,7 @@ export class IndexedDbHistoryRepository implements HistoryRepository {
     const safeSize = Math.max(1,Math.min(20,Math.trunc(pageSize)));
     const safePage = Math.max(0,Math.trunc(page));
     const records = await this.database.settings.where("key").startsWith(HISTORY_STORAGE_PREFIX).toArray();
-    const entries = records.map(item=>item.value).filter(isStoredAttempt).sort((a,b)=>b.summary.startedAt-a.summary.startedAt || b.summary.updatedAt-a.summary.updatedAt).slice(0,HISTORY_ATTEMPT_LIMIT);
+    const entries = records.map(item=>item.value).filter(isStoredAttempt).sort((a,b)=>b.summary.startedAt-a.summary.startedAt || b.summary.updatedAt-a.summary.updatedAt);
     return {entries:entries.slice(safePage*safeSize,(safePage+1)*safeSize),total:entries.length,page:safePage,pageSize:safeSize};
   }
   async get(id: string): Promise<StoredAttempt | null> {
@@ -34,7 +38,7 @@ export class IndexedDbHistoryRepository implements HistoryRepository {
       await this.database.settings.put({key,value:attempt,updatedAt:attempt.summary.updatedAt,schemaVersion:DATABASE_SCHEMA_VERSION});
       const entries = await this.database.settings.where("key").startsWith(HISTORY_STORAGE_PREFIX).toArray();
       entries.sort((a,b)=>b.updatedAt-a.updatedAt);
-      await this.database.settings.bulkDelete(entries.slice(HISTORY_ATTEMPT_LIMIT).map(item=>item.key));
+      for(const item of entries.slice(HISTORY_ATTEMPT_LIMIT))if(isStoredAttempt(item.value)&&item.value.events.length)await this.database.settings.put({...item,value:compactAttempt(item.value)});
     });
   }
 }
@@ -49,18 +53,15 @@ export class MemoryHistoryRepository implements HistoryRepository {
     if (!isStoredAttempt(attempt)) throw new Error("El intento de práctica no es válido.");
     const current = this.entries.get(attempt.summary.id);
     if (!current || current.summary.revision <= attempt.summary.revision) this.entries.set(attempt.summary.id,immutableCopy(attempt));
-    if (this.entries.size > HISTORY_ATTEMPT_LIMIT) {
-      const oldest = [...this.entries.values()].sort((a,b)=>a.summary.updatedAt-b.summary.updatedAt)[0];
-      if (oldest) this.entries.delete(oldest.summary.id);
-    }
+    for(const item of [...this.entries.values()].sort((a,b)=>b.summary.updatedAt-a.summary.updatedAt).slice(HISTORY_ATTEMPT_LIMIT))if(item.events.length)this.entries.set(item.summary.id,compactAttempt(item));
   }
 }
 export async function exportAttemptHistory(database: PianoTrainerDatabase = getDatabase()): Promise<readonly StoredAttempt[]> {
   const records = await database.settings.where("key").startsWith(HISTORY_STORAGE_PREFIX).toArray();
-  return records.map(item=>item.value).filter(isStoredAttempt).sort((a,b)=>b.summary.updatedAt-a.summary.updatedAt).slice(0,HISTORY_ATTEMPT_LIMIT);
+  return records.map(item=>item.value).filter(isStoredAttempt).sort((a,b)=>b.summary.updatedAt-a.summary.updatedAt);
 }
 export function validateAttemptHistoryExport(value: unknown): readonly StoredAttempt[] {
-  if (!Array.isArray(value) || value.length>HISTORY_ATTEMPT_LIMIT || !value.every(isStoredAttempt) || new Set(value.map(item=>item.summary.id)).size!==value.length) throw new Error("La copia contiene un historial de intentos no válido.");
+  if (!Array.isArray(value) || value.length>100_000 || !value.every(isStoredAttempt) || new Set(value.map(item=>item.summary.id)).size!==value.length) throw new Error("La copia contiene un historial no válido o supera 100 000 resúmenes. Conserva el archivo original.");
   return value;
 }
 export async function importAttemptHistory(value: unknown, database: PianoTrainerDatabase = getDatabase()): Promise<void> {
@@ -73,7 +74,7 @@ export async function importAttemptHistory(value: unknown, database: PianoTraine
     }
     const all = await database.settings.where("key").startsWith(HISTORY_STORAGE_PREFIX).toArray();
     all.sort((a,b)=>b.updatedAt-a.updatedAt);
-    await database.settings.bulkDelete(all.slice(HISTORY_ATTEMPT_LIMIT).map(item=>item.key));
+    for(const item of all.slice(HISTORY_ATTEMPT_LIMIT))if(isStoredAttempt(item.value)&&item.value.events.length)await database.settings.put({...item,value:compactAttempt(item.value)});
   });
   notify();
 }
